@@ -18,7 +18,21 @@
     return GROUND_ROSTER.slice();
   }
 
+  function getUnitCount(state, unitKey) {
+    var n = 0;
+    for (var i = 0; i < state.deployedUnits.length; i++) {
+      if (state.deployedUnits[i].key === unitKey) n++;
+    }
+    return n;
+  }
+
+  function getUnitCap(unitKey) {
+    var caps = RR.DATA.UNIT_CAPS || {};
+    return typeof caps[unitKey] === 'number' ? caps[unitKey] : 4;
+  }
+
   function canPlaceAt(state, x, y, unitKey) {
+    if (unitKey && getUnitCount(state, unitKey) >= getUnitCap(unitKey)) return false;
     var W = RR.DATA.WORLD.width;
     var H = RR.DATA.WORLD.height;
     if (x < 240 || x > W - 210 || y < 120 || y > H - 110) return false;
@@ -38,7 +52,13 @@
 
   function deploy(state, unitKey, x, y) {
     var def = getDefinition(unitKey);
-    if (!def || !canPlaceAt(state, x, y, unitKey)) return null;
+    if (!def) return null;
+    if (getUnitCount(state, unitKey) >= getUnitCap(unitKey)) {
+      state.toast.text = def.name + ' limit reached (' + getUnitCap(unitKey) + ' max)';
+      state.toast.timer = 1.8;
+      return null;
+    }
+    if (!canPlaceAt(state, x, y, unitKey)) return null;
     if (!RR.ECONOMY.spend(state, def.cost)) return null;
     var unit = {
       uid: 'unit_' + state.nextEntityId++,
@@ -603,6 +623,8 @@
     upgrade: upgrade,
     initRaid: initRaid,
     spawnRaider: spawnRaider,
+    getUnitCount: getUnitCount,
+    getUnitCap: getUnitCap,
     deploy: deploy,
     dismiss: dismiss,
     update: update

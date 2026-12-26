@@ -550,9 +550,10 @@
     g.ellipse(0, isFlying ? 32 : 17, isFlying ? 18 : 16, isFlying ? 7 : 6.5, 0, 0, Math.PI * 2);
     g.fill();
 
-    var sizeMult = key === 'elder_dragon' ? 1.12 : 1.28;
+    var sizeMult = (key === 'elder_dragon' || key === 'void_sovereign') ? 1.18 : 1.32;
     g.translate(0, (isFlying ? -10 : 0) + bob);
     g.scale(facing * sizeMult, breathe * sizeMult);
+    drawLoreDetails(g, key, animPhase);
 
     if (key === 'archmage') {
       drawArchmage(g, animPhase);
@@ -610,6 +611,14 @@
       drawIllusionist(g, animPhase);
     } else if (key === 'elder_dragon') {
       drawElderDragon(g, animPhase);
+    } else if (key === 'blight_stalker') {
+      drawBlightStalker(g, animPhase);
+    } else if (key === 'cinder_wyvern') {
+      drawCinderWyvern(g, animPhase);
+    } else if (key === 'dread_knight') {
+      drawDreadKnight(g, animPhase);
+    } else if (key === 'void_sovereign') {
+      drawVoidSovereign(g, animPhase);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -2730,6 +2739,80 @@
     var url = c.toDataURL('image/png');
     portraitCache[key] = url;
     return url;
+  }
+
+  function drawLoreDetails(g, key, t) {
+    var p = 0.5 + 0.5 * Math.sin(t * 3.4);
+    g.save();
+    if (key === 'archmage' || key === 'sorceress') {
+      // Orbiting arcane sigil ring
+      g.strokeStyle = 'rgba(130, 178, 224, ' + (0.28 + p * 0.25).toFixed(2) + ')';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, -14, 17 + p * 2, 0, Math.PI * 2); g.stroke();
+    } else if (key === 'druid' || key === 'hedge_witch') {
+      // Verdant moss-and-leaf ground circle
+      g.fillStyle = 'rgba(84, 148, 88, ' + (0.16 + p * 0.12).toFixed(2) + ')';
+      g.beginPath(); g.ellipse(0, 14, 17, 6, 0, 0, Math.PI * 2); g.fill();
+    } else if (key === 'elementalist' || key === 'young_dragon' || key === 'runesmith') {
+      // Forged ember / rune ground halo
+      g.strokeStyle = 'rgba(212, 124, 66, ' + (0.26 + p * 0.22).toFixed(2) + ')';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2); g.stroke();
+    } else if (key === 'exorcist' || key === 'seer') {
+      // Sanctified / astral halo behind shoulders
+      g.strokeStyle = 'rgba(224, 212, 148, ' + (0.3 + p * 0.22).toFixed(2) + ')';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, -13, 13, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawBlightStalker(g, t) {
+    var stride = Math.sin(t * 7) * 3;
+    g.fillStyle = '#2d3b26';
+    g.beginPath(); g.moveTo(-13, 14); g.lineTo(-5, -10); g.lineTo(10, -8); g.lineTo(13, 14); g.closePath(); g.fill();
+    g.fillStyle = '#587338';
+    g.beginPath(); g.arc(4, -12, 5.5, 0, Math.PI * 2); g.fill();
+    // Twin venom daggers
+    g.strokeStyle = '#9ed45b'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(9, 2 + stride); g.lineTo(18, -4 + stride); g.stroke();
+  }
+
+  function drawCinderWyvern(g, t) {
+    var wing = Math.sin(t * 5) * 10;
+    g.fillStyle = '#5e2b1d';
+    g.beginPath(); g.moveTo(-2, -4); g.lineTo(-24, -26 - wing); g.lineTo(4, -18 - wing * 0.6); g.lineTo(10, 0); g.closePath(); g.fill();
+    g.fillStyle = '#8f3e24';
+    g.beginPath(); g.ellipse(0, 2, 16, 9, -0.1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e09a48';
+    g.beginPath(); g.arc(17, -4, 4.5, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawDreadKnight(g, t) {
+    var march = Math.sin(t * 4) * 1.5;
+    // Heavy obsidian-plate torso & horned helm
+    g.fillStyle = '#343942';
+    g.fillRect(-12, -10 + march, 24, 24);
+    g.strokeStyle = '#6b7485'; g.lineWidth = 1.6;
+    g.strokeRect(-12, -10 + march, 24, 24);
+    g.fillStyle = '#242830';
+    g.beginPath(); g.arc(0, -15 + march, 6.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d45a3d';
+    g.fillRect(1, -16 + march, 4, 2);
+    // Tower shield
+    g.fillStyle = '#474e5c';
+    g.fillRect(9, -8 + march, 7, 19);
+  }
+
+  function drawVoidSovereign(g, t) {
+    var bob = Math.sin(t * 3) * 3;
+    g.strokeStyle = '#8b5cb8'; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(0, -4 + bob, 24, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#281b38';
+    g.beginPath(); g.moveTo(-18, 20); g.lineTo(-10, -18 + bob); g.lineTo(10, -18 + bob); g.lineTo(18, 20); g.closePath(); g.fill();
+    // Crown of obsidian horns
+    g.fillStyle = '#c49ee8';
+    g.beginPath(); g.moveTo(-8, -20 + bob); g.lineTo(-12, -31 + bob); g.lineTo(-3, -22 + bob); g.lineTo(0, -33 + bob); g.lineTo(3, -22 + bob); g.lineTo(12, -31 + bob); g.lineTo(8, -20 + bob); g.closePath(); g.fill();
   }
 
   /* === ANCHOR: RENDERER_EXPORTS === */

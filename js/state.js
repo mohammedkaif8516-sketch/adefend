@@ -125,6 +125,7 @@
       gameSpeed: 1,
       menuOpen: false,
       debugMode: false,
+      waveCycle: 1,
       /* === ANCHOR: STATE_EXTRA_FIELDS === */
       particles: []
     };

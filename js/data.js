@@ -588,7 +588,17 @@
         { key: 'gargoyle', count: 3, path: 'air', interval: 1.6 },
         { key: 'elder_dragon', count: 1, path: 'air', interval: 1.0 }
       ]
-    }
+    },
+    { id: 7, name: 'Blight Ambush', clearGold: 175, groups: [{ key: 'blight_stalker', count: 5, path: 'north', interval: 0.9 }, { key: 'hag', count: 2, path: 'main', interval: 1.4 }, { key: 'gargoyle', count: 3, path: 'air', interval: 1.3 }] },
+    { id: 8, name: 'Cinder Skies', clearGold: 195, groups: [{ key: 'cinder_wyvern', count: 3, path: 'air', interval: 1.6 }, { key: 'hexer', count: 3, path: 'main', interval: 1.2 }, { key: 'troll', count: 3, path: 'north', interval: 1.7 }] },
+    { id: 9, name: 'Iron Vanguard', clearGold: 215, groups: [{ key: 'dread_knight', count: 4, path: 'main', interval: 1.5 }, { key: 'illusionist', count: 3, path: 'north', interval: 1.3 }, { key: 'gem_golem', count: 2, path: 'main', interval: 2.0 }] },
+    { id: 10, name: 'Twin Wyrm Siege', clearGold: 240, groups: [{ key: 'elder_dragon', count: 2, path: 'air', interval: 2.4 }, { key: 'blight_stalker', count: 6, path: 'north', interval: 0.8 }, { key: 'warlock', count: 1, path: 'main', interval: 1.5 }] },
+    { id: 11, name: 'Plague & Plate', clearGold: 260, groups: [{ key: 'dread_knight', count: 5, path: 'main', interval: 1.3 }, { key: 'blight_stalker', count: 6, path: 'north', interval: 0.75 }, { key: 'hag', count: 3, path: 'main', interval: 1.2 }] },
+    { id: 12, name: 'Ashen Brood', clearGold: 280, groups: [{ key: 'cinder_wyvern', count: 5, path: 'air', interval: 1.2 }, { key: 'necromancer', count: 3, path: 'north', interval: 1.3 }, { key: 'skeleton', count: 10, path: 'main', interval: 0.55 }] },
+    { id: 13, name: 'Phantasm Legion', clearGold: 305, groups: [{ key: 'illusionist', count: 5, path: 'north', interval: 1.0 }, { key: 'hexer', count: 4, path: 'main', interval: 1.1 }, { key: 'dread_knight', count: 4, path: 'main', interval: 1.4 }] },
+    { id: 14, name: 'Coven of Ruin', clearGold: 330, groups: [{ key: 'warlock', count: 2, path: 'main', interval: 1.9 }, { key: 'cinder_wyvern', count: 4, path: 'air', interval: 1.3 }, { key: 'blight_stalker', count: 6, path: 'north', interval: 0.7 }] },
+    { id: 15, name: 'Skyway Cataclysm', clearGold: 360, groups: [{ key: 'elder_dragon', count: 2, path: 'air', interval: 1.9 }, { key: 'cinder_wyvern', count: 5, path: 'air', interval: 1.0 }, { key: 'dread_knight', count: 5, path: 'main', interval: 1.2 }] },
+    { id: 16, name: 'Void Sovereign', clearGold: 450, groups: [{ key: 'void_sovereign', count: 1, path: 'main', interval: 1.0 }, { key: 'elder_dragon', count: 1, path: 'air', interval: 2.0 }, { key: 'dread_knight', count: 4, path: 'north', interval: 1.3 }] }
   ];
 
   /* === ANCHOR: DATA_UPGRADES === */
@@ -796,6 +806,21 @@
         story: 'With Oakhaven secure, the Archmage leads a moonlit counterattack across the bridge to shatter the Warlock\'s citadel once and for all.'
       }
     ],
+    UNIT_CAPS: {
+      villager: 6,
+      druid: 4,
+      alchemist: 3,
+      archmage: 3,
+      elementalist: 3,
+      runesmith: 3,
+      enchantress: 3,
+      seer: 2,
+      exorcist: 3,
+      hedge_witch: 3,
+      sorceress: 3,
+      summoner: 2,
+      young_dragon: 2
+    },
     TUTORIAL_STEPS: [
       {
         title: '1. Tap a Stone Build Pad',
@@ -857,4 +882,27 @@
       { id: 'day_upgrades', name: 'Daily Fortification', desc: 'Perform 2 unit upgrades today.', stat: 'upgrades', target: 2, reward: { diamonds: 2, gold: 35 } }
     ]
   };
+
+  Object.assign(RR.DATA.ENEMIES, {
+    blight_stalker: {
+      name: 'Blight Stalker', type: 'ground', rangeColour: '#7da84b',
+      ability: 'Venom Dash (high speed & poison aura)', counter: 'Frost Wall & Druid',
+      stats: { hp: 230, speed: 82, armour: 3, damage: 22, gold: 28, villageDamage: 2 }
+    },
+    cinder_wyvern: {
+      name: 'Cinder Wyvern', type: 'flying', rangeColour: '#d46934',
+      ability: 'Scorched Scales (armoured flyer)', counter: 'Watchtower & Archmage',
+      stats: { hp: 420, speed: 60, armour: 8, damage: 30, gold: 44, villageDamage: 3 }
+    },
+    dread_knight: {
+      name: 'Dread Knight', type: 'ground', rangeColour: '#5c6573',
+      ability: 'Obsidian Plate (heavy armour juggernaut)', counter: 'Arcane Spire & Alchemist',
+      stats: { hp: 620, speed: 42, armour: 16, damage: 36, gold: 52, villageDamage: 3 }
+    },
+    void_sovereign: {
+      name: 'Void Sovereign', type: 'ground', rangeColour: '#7b4d9e',
+      ability: 'Abyssal Rift (endgame boss · curses ramparts)', counter: 'Full Ascended Roster & Runes',
+      stats: { hp: 2600, speed: 34, armour: 14, damage: 55, gold: 180, diamonds: 4, villageDamage: 8 }
+    }
+  });
 })(window.RR = window.RR || {});

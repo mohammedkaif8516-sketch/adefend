@@ -19,7 +19,9 @@
     var start = route.waypoints[0];
     var uid = 'foe_' + state.nextEntityId++;
     var ch = getCurrentChapter(state);
-    var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1));
+    var cyc = state.waveCycle || 1;
+    var cycleMult = 1 + (cyc - 1) * 0.35;
+    var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1) * cycleMult);
     var foe = {
       uid: uid,
       faction: 'enemy',
@@ -351,13 +353,17 @@
     RR.AUDIO.playUiClick(580);
 
     if (state.wave.current >= state.wave.total) {
-      state.wave.status = 'victory';
       RR.AUDIO.playVictory();
       state.siegeClears++;
       var hpPct = state.village.maxHp > 0 ? state.village.hp / state.village.maxHp : 0;
       var stars = hpPct >= 1 ? 3 : (hpPct >= 0.6 ? 2 : 1);
       awardChapterStars(state, stars);
-      showToast(state, 'Chapter Cleared! ' + stars + '/3 Stars', 3.2);
+      state.waveCycle = (state.waveCycle || 1) + 1;
+      state.wave.total = RR.DATA.WAVES.length;
+      state.wave.current = 0;
+      state.wave.status = 'ready';
+      RR.ECONOMY.earn(state, { gold: 140, nectar: 10 });
+      showToast(state, 'Cycle ' + state.waveCycle + ' Begins! (' + RR.DATA.WAVES.length + ' Waves) +140g', 3.6);
     } else {
       state.wave.status = 'between';
       state.wave.countdown = 12;

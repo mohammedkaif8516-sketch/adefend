@@ -668,7 +668,9 @@
     var tut = state.tutorial;
     var steps = RR.DATA.TUTORIAL_STEPS || [];
     els.btnTutorial.setAttribute('aria-pressed', tut.active ? 'true' : 'false');
-    els.tutorialCard.classList.toggle('hidden', !tut.active || !steps.length);
+    var tutVisible = !!(tut.active && steps.length);
+    els.tutorialCard.classList.toggle('hidden', !tutVisible);
+    document.body.classList.toggle('tut-open', tutVisible);
     if (!tut.active || !steps.length) return;
     var idx = Math.max(0, Math.min(steps.length - 1, tut.step));
     var cur = steps[idx];
@@ -777,7 +779,29 @@
     }
   }
 
+  function syncUnitCaps(state) {
+    var cards = document.querySelectorAll('#unit-dock-list .unit-card[data-unit-key]');
+    for (var i = 0; i < cards.length; i++) {
+      var key = cards[i].dataset.unitKey;
+      var cnt = RR.UNITS.getUnitCount(state, key);
+      var cap = RR.UNITS.getUnitCap(key);
+      var atCap = state.mode !== 'raid' && cnt >= cap;
+      cards[i].classList.toggle('at-cap', atCap);
+      var badge = cards[i].querySelector('.unit-cap-badge');
+      if (!badge) {
+        var costEl = cards[i].querySelector('.unit-card-cost');
+        if (costEl) {
+          badge = document.createElement('span');
+          badge.className = 'unit-cap-badge';
+          costEl.appendChild(badge);
+        }
+      }
+      if (badge) badge.textContent = cnt + '/' + cap;
+    }
+  }
+
   function syncUnitDock(state) {
+    syncUnitCaps(state);
     var cards = els.unitDockList.querySelectorAll('.unit-card');
     for (var i = 0; i < cards.length; i++) {
       var key = cards[i].dataset.unitKey;
@@ -901,7 +925,7 @@
     var boss = null;
     for (var i = 0; i < state.activeEnemies.length; i++) {
       var e = state.activeEnemies[i];
-      if (e.hp > 0 && (e.key === 'elder_dragon' || e.key === 'warlock')) {
+      if (e.hp > 0 && (e.key === 'elder_dragon' || e.key === 'warlock' || e.key === 'void_sovereign')) {
         boss = e;
         if (e.key === 'elder_dragon') break;
       }
