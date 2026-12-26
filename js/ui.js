@@ -925,7 +925,8 @@
     var boss = null;
     for (var i = 0; i < state.activeEnemies.length; i++) {
       var e = state.activeEnemies[i];
-      if (e.hp > 0 && (e.key === 'elder_dragon' || e.key === 'warlock' || e.key === 'void_sovereign')) {
+      if (e.hp > 0 && (e.key === 'elder_dragon' || e.key === 'warlock' || e.key === 'void_sovereign' ||
+        e.key === 'abyssal_behemoth' || e.key === 'dread_seraph' || e.key === 'eclipse_overlord')) {
         boss = e;
         if (e.key === 'elder_dragon') break;
       }

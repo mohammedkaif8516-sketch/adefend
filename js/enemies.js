@@ -22,7 +22,9 @@
     var cyc = state.waveCycle || 1;
     var cycleMult = 1 + (cyc - 1) * 0.35;
     /* COMBAT_CLARITY_ENEMIES */
-    var isBoss = key === 'warlock' || key === 'elder_dragon' || key === 'void_sovereign';
+    /* DEADLY_ENDGAME_FOES */
+    var isBoss = key === 'warlock' || key === 'elder_dragon' || key === 'void_sovereign' ||
+      key === 'abyssal_behemoth' || key === 'dread_seraph' || key === 'eclipse_overlord';
     var normalHpBoost = isBoss ? 1.0 : 1.6;
     var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1) * cycleMult * normalHpBoost);
     var foe = {
@@ -39,7 +41,7 @@
       speed: def.stats.speed,
       animSeed: Math.random() * 6.28,
       walkPhase: 0,
-      villageDamage: key === 'warlock' || key === 'elder_dragon' ? 3 : 1,
+      villageDamage: isBoss ? (key === 'eclipse_overlord' ? 5 : 3) : 1,
       abilityCooldown: 3.5,
       reassembled: false,
       stoneUsed: false,
@@ -99,9 +101,29 @@
           }
         }
       }
-      // Troll: Regenerate unless burning
-      if (foe.key === 'troll' && foe.hp > 0 && foe.hp < foe.maxHp && !(foe.burnTimer > 0)) {
-        foe.hp = Math.min(foe.maxHp, foe.hp + 9 * dt);
+      // Troll & Plague Colossus: Regenerate unless burning
+      if ((foe.key === 'troll' || foe.key === 'plague_colossus') && foe.hp > 0 && foe.hp < foe.maxHp && !(foe.burnTimer > 0)) {
+        foe.hp = Math.min(foe.maxHp, foe.hp + (foe.key === 'plague_colossus' ? 18 : 9) * dt);
+      }
+      // Deadly Boss Auras (Abyssal Behemoth, Dread Seraph, Eclipse Overlord)
+      if ((foe.key === 'abyssal_behemoth' || foe.key === 'dread_seraph' || foe.key === 'eclipse_overlord') && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = foe.key === 'eclipse_overlord' ? 4.8 : 5.5;
+          var bTargets = state.towers.concat(state.deployedUnits);
+          var bRad = foe.key === 'eclipse_overlord' ? 235 : 195;
+          for (var bt = 0; bt < bTargets.length; bt++) {
+            if (RR.COMBAT.distance(foe.x, foe.y, bTargets[bt].x, bTargets[bt].y) <= bRad) {
+              if (foe.key === 'abyssal_behemoth') bTargets[bt].weakenTimer = Math.max(bTargets[bt].weakenTimer || 0, 3.8);
+              else bTargets[bt].curseTimer = Math.max(bTargets[bt].curseTimer || 0, 3.8);
+            }
+          }
+          var bCol = foe.key === 'eclipse_overlord' ? '#d48a3b' : (foe.key === 'dread_seraph' ? '#c9493b' : '#a34368');
+          var bTxt = foe.key === 'eclipse_overlord' ? 'Eclipse Cataclysm!' : (foe.key === 'dread_seraph' ? 'Crimson Decree!' : 'Abyssal Quake!');
+          state.impactEffects.push({ x: foe.x, y: foe.y, r: 125, colour: bCol, life: 0.45, maxLife: 0.45 });
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 44, text: bTxt, colour: bCol, life: 1.25, maxLife: 1.25 });
+          RR.AUDIO.playUiClick(150);
+        }
       }
       // Gargoyle: Turn to Stone once below 45% HP
       if (foe.key === 'gargoyle' && !foe.stoneUsed && foe.hp > 0 && foe.hp < foe.maxHp * 0.45) {

@@ -669,7 +669,8 @@
       g.fill();
     }
 
-    var sizeMult = (key === 'elder_dragon' || key === 'void_sovereign') ? 1.18 : 1.32;
+    /* DEADLY_ENDGAME_ART */
+    var sizeMult = (key === 'elder_dragon' || key === 'void_sovereign' || key === 'abyssal_behemoth' || key === 'dread_seraph' || key === 'eclipse_overlord') ? 1.24 : 1.32;
     g.translate(0, (isFlying ? -10 : 0) + bob + deployLift);
     g.scale(facing * sizeMult * deployScale, breathe * sizeMult * deployScale);
     if (!isLow && !isPortrait) {
@@ -742,6 +743,22 @@
       drawDreadKnight(g, phase, opts);
     } else if (key === 'void_sovereign') {
       drawVoidSovereign(g, phase, opts);
+    } else if (key === 'blood_reaver') {
+      drawBloodReaver(g, phase, opts);
+    } else if (key === 'plague_colossus') {
+      drawPlagueColossus(g, phase, opts);
+    } else if (key === 'shadow_drake') {
+      drawShadowDrake(g, phase, opts);
+    } else if (key === 'bone_juggernaut') {
+      drawBoneJuggernaut(g, phase, opts);
+    } else if (key === 'soul_reaper') {
+      drawSoulReaper(g, phase, opts);
+    } else if (key === 'abyssal_behemoth') {
+      drawAbyssalBehemoth(g, phase, opts);
+    } else if (key === 'dread_seraph') {
+      drawDreadSeraph(g, phase, opts);
+    } else if (key === 'eclipse_overlord') {
+      drawEclipseOverlord(g, phase, opts);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -3353,6 +3370,15 @@
         g.arc(d.x - t * 18, d.y - t * 12, 3.2, 0, Math.PI * 2);
         g.arc(d.x + t * 16, d.y - t * 8, 2.8, 0, Math.PI * 2);
         g.fill();
+      } else if (d.key === 'blood_reaver' || d.key === 'dread_seraph') {
+        g.fillStyle = '#b8353d';
+        g.beginPath(); g.arc(d.x - t * 15, d.y + 4 - t * 8, 3.4, 0, Math.PI * 2); g.arc(d.x + t * 14, d.y + 8 - t * 6, 3, 0, Math.PI * 2); g.fill();
+      } else if (d.key === 'plague_colossus') {
+        g.fillStyle = 'rgba(116, 179, 64, 0.55)';
+        g.beginPath(); g.arc(d.x, d.y + 4 - t * 10, 9 + t * 14, 0, Math.PI * 2); g.fill();
+      } else if (d.key === 'abyssal_behemoth' || d.key === 'eclipse_overlord') {
+        g.strokeStyle = d.key === 'eclipse_overlord' ? '#e89c3c' : '#a34368'; g.lineWidth = 2.4;
+        g.beginPath(); g.arc(d.x, d.y, 14 + t * 24, 0, Math.PI * 2); g.stroke();
       } else {
         g.strokeStyle = (d.key === 'warlock' || d.key === 'hag' || d.key === 'hexer') ? '#7d5478' : '#c9bda5';
         g.lineWidth = 1.8;
@@ -3520,6 +3546,197 @@
     // Crown of obsidian horns
     g.fillStyle = '#c49ee8';
     g.beginPath(); g.moveTo(-8, -20 + bob); g.lineTo(-12, -31 + bob); g.lineTo(-3, -22 + bob); g.lineTo(0, -33 + bob); g.lineTo(3, -22 + bob); g.lineTo(12, -31 + bob); g.lineTo(8, -20 + bob); g.closePath(); g.fill();
+  }
+
+  function drawBloodReaver(g, t, opts) {
+    opts = opts || {};
+    var stride = Math.sin(t * 7.2) * 3.4;
+    g.save();
+    // Jagged crimson-black cloak
+    g.fillStyle = '#241418';
+    g.beginPath(); g.moveTo(-13, 15); g.lineTo(-8, -11); g.lineTo(8, -11); g.lineTo(13, 15); g.lineTo(5, 11); g.lineTo(0, 16); g.lineTo(-6, 11); g.closePath(); g.fill();
+    g.fillStyle = '#7a2029';
+    g.beginPath(); g.moveTo(-8, -10); g.lineTo(8, -10); g.lineTo(6, 7); g.lineTo(-6, 7); g.closePath(); g.fill();
+    // Horned iron mask & glowing red visor
+    g.fillStyle = '#2e292e'; g.beginPath(); g.arc(0, -14, 5.8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#eb4d4d'; g.fillRect(-1, -15, 4.5, 2);
+    g.strokeStyle = '#8a2a33'; g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(-4, -18); g.lineTo(-9, -24); g.moveTo(4, -18); g.lineTo(9, -24); g.stroke();
+    // Twin curved crimson-edged scythes
+    g.strokeStyle = '#c93a46'; g.lineWidth = 2.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(8, 2 + stride); g.quadraticCurveTo(19, -5 + stride, 15, -14 + stride); g.stroke();
+    g.beginPath(); g.moveTo(-9, 4 - stride); g.quadraticCurveTo(-18, -3 - stride, -14, -11 - stride); g.stroke();
+    if (!opts.low) drawSmallGlint(g, 16, -10 + stride, 3.2, 0.45, '#ff99a2');
+    g.restore();
+  }
+
+  function drawPlagueColossus(g, t, opts) {
+    opts = opts || {};
+    var lumber = Math.sin(t * 2.4) * 1.8;
+    g.save();
+    // Hulking corroded-iron & blight torso
+    g.fillStyle = '#343d2c';
+    g.beginPath(); g.ellipse(0, 1 + lumber * 0.4, 18, 16, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#1d2418'; g.lineWidth = 2; g.stroke();
+    // Glowing toxic plague vats on shoulders
+    g.fillStyle = '#6fa83b';
+    g.beginPath(); g.arc(-13, -10 + lumber * 0.4, 5.2, 0, Math.PI * 2); g.arc(13, -10 + lumber * 0.4, 5.2, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#2c3820'; g.lineWidth = 1.4; g.stroke();
+    // Iron-caged helm with toxic slit
+    g.fillStyle = '#3e423d'; g.beginPath(); g.arc(1, -14 + lumber * 0.5, 7.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#a8e65c'; g.fillRect(-2, -15 + lumber * 0.5, 6, 2.2);
+    // Heavy plague flail
+    g.strokeStyle = '#4d473d'; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(15, 4); g.lineTo(22, 13 + lumber); g.stroke();
+    g.fillStyle = '#84bf45'; g.beginPath(); g.arc(22, 14 + lumber, 5, 0, Math.PI * 2); g.fill();
+    if (!opts.low) {
+      var vp = (t * 1.3) % 1;
+      g.fillStyle = 'rgba(138, 204, 72, ' + (0.55 * (1 - vp)).toFixed(2) + ')';
+      g.beginPath(); g.arc(-13, -15 - vp * 10, 2.6 + vp * 2, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawShadowDrake(g, t, opts) {
+    opts = opts || {};
+    var wing = Math.sin(t * 5.6) * 12;
+    g.save();
+    // Back wing & barbed tail
+    g.fillStyle = '#2d1f3d';
+    g.beginPath(); g.moveTo(-2, -4); g.lineTo(-24, -26 - wing); g.lineTo(2, -16 - wing * 0.6); g.lineTo(8, 0); g.closePath(); g.fill();
+    g.strokeStyle = '#3e2c52'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-12, 4); g.quadraticCurveTo(-26, 12, -33, 3); g.stroke();
+    // Sleek obsidian-violet body
+    g.fillStyle = '#38284a'; g.beginPath(); g.ellipse(0, 2, 16, 8.5, -0.1, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#1d1329'; g.lineWidth = 1.5; g.stroke();
+    // Horned head with glowing amethyst jaw
+    g.fillStyle = '#47325e';
+    g.beginPath(); g.moveTo(10, -2); g.lineTo(24, -9); g.lineTo(26, -3); g.lineTo(13, 5); g.closePath(); g.fill();
+    g.fillStyle = '#c98cff'; g.beginPath(); g.arc(21, -5, 2.2, 0, Math.PI * 2); g.fill();
+    // Front wing with violet vein
+    g.fillStyle = '#4b3463';
+    g.beginPath(); g.moveTo(-1, -3); g.lineTo(-15, -28 + wing); g.lineTo(6, -18 + wing * 0.7); g.lineTo(9, 0); g.closePath(); g.fill();
+    if (!opts.low) drawSmallGlint(g, 22, -5, 3.6, 0.5, '#e8c7ff');
+    g.restore();
+  }
+
+  function drawBoneJuggernaut(g, t, opts) {
+    opts = opts || {};
+    var march = Math.sin(t * 3.6) * 1.8;
+    g.save();
+    // Spiked black-iron ribcage armour
+    g.fillStyle = '#2d3036'; g.fillRect(-14, -12 + march, 28, 27);
+    g.strokeStyle = '#d9d0bd'; g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(-10, -6 + march); g.lineTo(10, -6 + march);
+    g.moveTo(-9, 0 + march); g.lineTo(9, 0 + march);
+    g.moveTo(-8, 6 + march); g.lineTo(8, 6 + march);
+    g.stroke();
+    // Horned skull helm
+    g.fillStyle = '#e0d8c5'; g.beginPath(); g.arc(0, -17 + march, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d45a3d'; g.fillRect(-3, -18 + march, 2.2, 2); g.fillRect(1.5, -18 + march, 2.2, 2);
+    g.strokeStyle = '#6b707a'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(-6, -21 + march); g.lineTo(-13, -29 + march); g.moveTo(6, -21 + march); g.lineTo(13, -29 + march); g.stroke();
+    // Massive bone-cleaver blade
+    g.fillStyle = '#7e848f';
+    g.beginPath(); g.moveTo(13, 10 + march); g.lineTo(24, -14 + march); g.lineTo(18, -17 + march); g.lineTo(10, 6 + march); g.closePath(); g.fill();
+    g.restore();
+  }
+
+  function drawSoulReaper(g, t, opts) {
+    opts = opts || {};
+    var drift = Math.sin(t * 3.4) * 2.5;
+    g.save();
+    // Tattered spectral teal-black shroud
+    g.fillStyle = 'rgba(34, 58, 66, 0.9)';
+    g.beginPath(); g.moveTo(-13, 15 + drift); g.quadraticCurveTo(-14, -7, 0, -20); g.quadraticCurveTo(14, -7, 13, 15 - drift); g.lineTo(5, 9); g.lineTo(0, 17); g.lineTo(-5, 9); g.closePath(); g.fill();
+    g.strokeStyle = '#67c4d1'; g.lineWidth = 1.4; g.stroke();
+    // Void cowl & glowing cyan eyes
+    g.fillStyle = '#121d21'; g.beginPath(); g.arc(0, -12, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8ceeff'; g.fillRect(-2.6, -13, 2, 2); g.fillRect(1.6, -13, 2, 2);
+    // Crescent spectral scythe
+    g.strokeStyle = '#3d4f57'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(11, 16); g.lineTo(14, -22); g.stroke();
+    g.strokeStyle = '#80e0ed'; g.lineWidth = 2.8;
+    g.beginPath(); g.arc(13, -18, 9, -Math.PI * 0.85, Math.PI * 0.15); g.stroke();
+    if (!opts.low) drawSmallGlint(g, 19, -22, 3.8, 0.55, '#c9f8ff');
+    g.restore();
+  }
+
+  function drawAbyssalBehemoth(g, t, opts) {
+    opts = opts || {};
+    var stomp = Math.sin(t * 2.2) * 1.6;
+    g.save();
+    if (!opts.low) {
+      g.strokeStyle = 'rgba(163, 67, 104, 0.45)'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(0, 17, 25, 9, 0, 0, Math.PI * 2); g.stroke();
+    }
+    // Massive obsidian-plate colossus body
+    g.fillStyle = '#2c2430';
+    g.beginPath(); g.moveTo(-22, 18); g.lineTo(-26, -8 + stomp); g.lineTo(-14, -25 + stomp); g.lineTo(14, -25 + stomp); g.lineTo(26, -8 + stomp); g.lineTo(21, 18); g.closePath(); g.fill();
+    g.strokeStyle = '#17121a'; g.lineWidth = 2.2; g.stroke();
+    // Molten crimson-violet core fissure
+    g.strokeStyle = '#d94e7a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -14 + stomp); g.lineTo(-6, -3 + stomp); g.lineTo(6, -1 + stomp); g.lineTo(0, 10 + stomp); g.stroke();
+    // Sweeping obsidian bull horns & furnace eyes
+    g.strokeStyle = '#706478'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-10, -23 + stomp); g.quadraticCurveTo(-22, -32 + stomp, -18, -38 + stomp); g.moveTo(10, -23 + stomp); g.quadraticCurveTo(22, -32 + stomp, 18, -38 + stomp); g.stroke();
+    g.fillStyle = '#ff789e'; g.fillRect(-5, -20 + stomp, 3.5, 2.4); g.fillRect(2, -20 + stomp, 3.5, 2.4);
+    if (!opts.low) drawSmallGlint(g, 0, -2 + stomp, 5, 0.55, '#ffb3ca');
+    g.restore();
+  }
+
+  function drawDreadSeraph(g, t, opts) {
+    opts = opts || {};
+    var flap = Math.sin(t * 4.2) * 11;
+    g.save();
+    // Six dark-feathered fallen wings
+    g.fillStyle = '#33242b';
+    g.beginPath(); g.moveTo(-4, -6); g.lineTo(-34, -26 - flap); g.lineTo(-22, -2); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(4, -6); g.lineTo(34, -26 - flap); g.lineTo(22, -2); g.closePath(); g.fill();
+    g.fillStyle = '#572930';
+    g.beginPath(); g.moveTo(-4, 0); g.lineTo(-28, 8 + flap * 0.5); g.lineTo(-14, 12); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(4, 0); g.lineTo(28, 8 + flap * 0.5); g.lineTo(14, 12); g.closePath(); g.fill();
+    // Armoured crimson-and-iron archon body
+    g.fillStyle = '#472228';
+    g.beginPath(); g.moveTo(-12, 18); g.lineTo(-8, -14); g.lineTo(8, -14); g.lineTo(12, 18); g.closePath(); g.fill();
+    g.fillStyle = '#241d21'; g.beginPath(); g.arc(0, -18, 6.5, 0, Math.PI * 2); g.fill();
+    // Cracked crimson halo
+    g.strokeStyle = '#e05846'; g.lineWidth = 2.2;
+    g.beginPath(); g.ellipse(0, -29, 11, 3.6, 0, 0, Math.PI * 2); g.stroke();
+    // Iron halberd
+    g.strokeStyle = '#70747d'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(14, 18); g.lineTo(16, -26); g.stroke();
+    g.fillStyle = '#c9493b'; g.beginPath(); g.moveTo(16, -26); g.lineTo(25, -20); g.lineTo(16, -13); g.closePath(); g.fill();
+    if (!opts.low) drawSmallGlint(g, 0, -29, 4.6, 0.55, '#ffad9e');
+    g.restore();
+  }
+
+  function drawEclipseOverlord(g, t, opts) {
+    opts = opts || {};
+    var bob = Math.sin(t * 2.8) * 3;
+    g.save();
+    // Burning black-sun eclipse corona behind head
+    g.strokeStyle = '#e89c3c'; g.lineWidth = 2.8;
+    g.beginPath(); g.arc(0, -14 + bob, 20, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#120e17'; g.beginPath(); g.arc(0, -14 + bob, 16, 0, Math.PI * 2); g.fill();
+    // Floating obsidian royal vestments
+    g.fillStyle = '#1d1724';
+    g.beginPath(); g.moveTo(-20, 20); g.lineTo(-12, -16 + bob); g.lineTo(12, -16 + bob); g.lineTo(20, 20); g.closePath(); g.fill();
+    g.strokeStyle = '#d48a3b'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -12 + bob); g.lineTo(0, 18); g.stroke();
+    // Glowing solar eyes & orbiting monolith shards
+    g.fillStyle = '#ffcf75'; g.fillRect(-4.5, -16 + bob, 3, 2.2); g.fillRect(1.5, -16 + bob, 3, 2.2);
+    if (!opts.low) {
+      for (var m = 0; m < 3; m++) {
+        var ma = t * 1.9 + (m / 3) * Math.PI * 2;
+        var mx = Math.cos(ma) * 26, my = -4 + bob + Math.sin(ma) * 9;
+        g.fillStyle = '#382e45'; g.fillRect(mx - 3, my - 5, 6, 10);
+        g.strokeStyle = '#e89c3c'; g.lineWidth = 1.1; g.strokeRect(mx - 3, my - 5, 6, 10);
+      }
+      drawSmallGlint(g, 0, -34 + bob, 5.2, 0.65, '#ffe2a3');
+    }
+    g.restore();
   }
 
   /* === ANCHOR: RENDERER_EXPORTS === */

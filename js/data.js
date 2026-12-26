@@ -598,7 +598,23 @@
     { id: 13, name: 'Phantasm Legion', clearGold: 305, groups: [{ key: 'illusionist', count: 5, path: 'north', interval: 1.0 }, { key: 'hexer', count: 4, path: 'main', interval: 1.1 }, { key: 'dread_knight', count: 4, path: 'main', interval: 1.4 }] },
     { id: 14, name: 'Coven of Ruin', clearGold: 330, groups: [{ key: 'warlock', count: 2, path: 'main', interval: 1.9 }, { key: 'cinder_wyvern', count: 4, path: 'air', interval: 1.3 }, { key: 'blight_stalker', count: 6, path: 'north', interval: 0.7 }] },
     { id: 15, name: 'Skyway Cataclysm', clearGold: 360, groups: [{ key: 'elder_dragon', count: 2, path: 'air', interval: 1.9 }, { key: 'cinder_wyvern', count: 5, path: 'air', interval: 1.0 }, { key: 'dread_knight', count: 5, path: 'main', interval: 1.2 }] },
-    { id: 16, name: 'Void Sovereign', clearGold: 450, groups: [{ key: 'void_sovereign', count: 1, path: 'main', interval: 1.0 }, { key: 'elder_dragon', count: 1, path: 'air', interval: 2.0 }, { key: 'dread_knight', count: 4, path: 'north', interval: 1.3 }] }
+    { id: 16, name: 'Void Sovereign', clearGold: 450, groups: [{ key: 'void_sovereign', count: 1, path: 'main', interval: 1.0 }, { key: 'elder_dragon', count: 1, path: 'air', interval: 2.0 }, { key: 'dread_knight', count: 4, path: 'north', interval: 1.3 }] },
+    { id: 17, name: 'Crimson Reavers', clearGold: 480, groups: [{ key: 'blood_reaver', count: 7, path: 'north', interval: 0.72 }, { key: 'bone_juggernaut', count: 4, path: 'main', interval: 1.25 }, { key: 'shadow_drake', count: 4, path: 'air', interval: 1.15 }] },
+    { id: 18, name: 'Blighted March', clearGold: 505, groups: [{ key: 'plague_colossus', count: 5, path: 'main', interval: 1.4 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.65 }, { key: 'soul_reaper', count: 4, path: 'air', interval: 1.1 }] },
+    { id: 19, name: 'Shadow Wings', clearGold: 530, groups: [{ key: 'shadow_drake', count: 7, path: 'air', interval: 0.9 }, { key: 'soul_reaper', count: 5, path: 'air', interval: 1.0 }, { key: 'bone_juggernaut', count: 5, path: 'main', interval: 1.15 }] },
+    { id: 20, name: 'Abyssal Behemoth', clearGold: 590, groups: [{ key: 'abyssal_behemoth', count: 1, path: 'main', interval: 1.0 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.65 }, { key: 'plague_colossus', count: 3, path: 'main', interval: 1.5 }] },
+    { id: 21, name: 'Scythe & Bone', clearGold: 620, groups: [{ key: 'soul_reaper', count: 7, path: 'air', interval: 0.85 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 1.05 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.6 }] },
+    { id: 22, name: 'Venom Juggernauts', clearGold: 650, groups: [{ key: 'plague_colossus', count: 6, path: 'main', interval: 1.2 }, { key: 'shadow_drake', count: 6, path: 'air', interval: 0.9 }, { key: 'blood_reaver', count: 9, path: 'north', interval: 0.58 }] },
+    { id: 23, name: 'Obsidian Skies', clearGold: 685, groups: [{ key: 'shadow_drake', count: 8, path: 'air', interval: 0.8 }, { key: 'soul_reaper', count: 6, path: 'air', interval: 0.88 }, { key: 'plague_colossus', count: 5, path: 'main', interval: 1.25 }] },
+    { id: 24, name: 'Dread Seraph', clearGold: 740, groups: [{ key: 'dread_seraph', count: 1, path: 'air', interval: 1.0 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 1.0 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.58 }] },
+    { id: 25, name: 'Reaper Tide', clearGold: 775, groups: [{ key: 'soul_reaper', count: 9, path: 'air', interval: 0.72 }, { key: 'blood_reaver', count: 12, path: 'north', interval: 0.48 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 0.95 }] },
+    { id: 26, name: 'Plague Titans', clearGold: 815, groups: [{ key: 'plague_colossus', count: 8, path: 'main', interval: 1.05 }, { key: 'bone_juggernaut', count: 7, path: 'north', interval: 0.95 }, { key: 'shadow_drake', count: 7, path: 'air', interval: 0.82 }] },
+    { id: 27, name: 'Crimson Harvest', clearGold: 860, groups: [{ key: 'blood_reaver', count: 14, path: 'north', interval: 0.45 }, { key: 'soul_reaper', count: 8, path: 'air', interval: 0.72 }, { key: 'plague_colossus', count: 6, path: 'main', interval: 1.05 }] },
+    { id: 28, name: 'Twin Behemoths', clearGold: 920, groups: [{ key: 'abyssal_behemoth', count: 2, path: 'main', interval: 2.6 }, { key: 'shadow_drake', count: 8, path: 'air', interval: 0.75 }, { key: 'blood_reaver', count: 10, path: 'north', interval: 0.52 }] },
+    { id: 29, name: 'Bone Legion', clearGold: 960, groups: [{ key: 'bone_juggernaut', count: 10, path: 'main', interval: 0.8 }, { key: 'plague_colossus', count: 7, path: 'north', interval: 1.0 }, { key: 'soul_reaper', count: 8, path: 'air', interval: 0.7 }] },
+    { id: 30, name: 'Seraphim Judgment', clearGold: 1040, groups: [{ key: 'dread_seraph', count: 2, path: 'air', interval: 2.2 }, { key: 'abyssal_behemoth', count: 1, path: 'main', interval: 1.5 }, { key: 'blood_reaver', count: 10, path: 'north', interval: 0.5 }] },
+    { id: 31, name: 'Abyssal Vanguard', clearGold: 1120, groups: [{ key: 'bone_juggernaut', count: 9, path: 'main', interval: 0.75 }, { key: 'plague_colossus', count: 8, path: 'north', interval: 0.9 }, { key: 'shadow_drake', count: 9, path: 'air', interval: 0.68 }, { key: 'soul_reaper', count: 8, path: 'air', interval: 0.68 }] },
+    { id: 32, name: 'Eclipse of Oakhaven', clearGold: 1400, groups: [{ key: 'eclipse_overlord', count: 1, path: 'main', interval: 1.0 }, { key: 'dread_seraph', count: 1, path: 'air', interval: 2.0 }, { key: 'abyssal_behemoth', count: 1, path: 'north', interval: 2.0 }, { key: 'blood_reaver', count: 10, path: 'north', interval: 0.5 }] }
   ];
 
   /* === ANCHOR: DATA_UPGRADES === */
@@ -902,7 +918,72 @@
     void_sovereign: {
       name: 'Void Sovereign', type: 'ground', rangeColour: '#7b4d9e',
       ability: 'Abyssal Rift (endgame boss · curses ramparts)', counter: 'Full Ascended Roster & Runes',
-      stats: { hp: 2600, speed: 34, armour: 14, damage: 55, gold: 180, diamonds: 4, villageDamage: 8 }
+      stats: { hp: 2600, speed: 34, armour: 14, damage: 55, range: 190 },
+      rewards: { gold: 180, diamonds: 4 }
+    },
+    blood_reaver: {
+      id: 'blood_reaver', name: 'Blood Reaver', type: 'ground', targetType: 'ground',
+      role: 'Crimson-armoured assassin rushing lanes with twin curved scythes.',
+      ability: 'Crimson Blitz (swift lethal strikes)', counter: 'Frost Wall & Druid',
+      rangeColour: '#b8353d',
+      stats: { hp: 460, speed: 84, armour: 6, damage: 34, range: 72 },
+      rewards: { gold: 42, diamonds: 0 }
+    },
+    plague_colossus: {
+      id: 'plague_colossus', name: 'Plague Colossus', type: 'ground', targetType: 'ground',
+      role: 'Blight-armoured giant venting toxic miasma that knits its own wounds.',
+      ability: 'Blight Regeneration (heals unless burning)', counter: 'Fire Rune & Young Dragon',
+      rangeColour: '#6da33e',
+      stats: { hp: 920, speed: 34, armour: 14, damage: 42, range: 82 },
+      rewards: { gold: 64, diamonds: 0 }
+    },
+    shadow_drake: {
+      id: 'shadow_drake', name: 'Shadow Drake', type: 'flying', targetType: 'both',
+      role: 'Obsidian-scaled winged predator spitting violet shadowfire from above.',
+      ability: 'Void Swoop (fast armoured flyer)', counter: 'Watchtower, Archmage & Sorceress',
+      rangeColour: '#7f4fa8',
+      stats: { hp: 580, speed: 66, armour: 10, damage: 36, range: 135 },
+      rewards: { gold: 56, diamonds: 0 }
+    },
+    bone_juggernaut: {
+      id: 'bone_juggernaut', name: 'Bone Juggernaut', type: 'ground', targetType: 'ground',
+      role: 'Towering spiked skeleton-titan clad in black iron ribs.',
+      ability: 'Ironclad Marrow (heavy armour & cleaver)', counter: 'Exorcist & Alchemist',
+      rangeColour: '#c2b59b',
+      stats: { hp: 840, speed: 42, armour: 18, damage: 44, range: 78 },
+      rewards: { gold: 60, diamonds: 0 }
+    },
+    soul_reaper: {
+      id: 'soul_reaper', name: 'Soul Reaper', type: 'flying', targetType: 'both',
+      role: 'Spectral executioner gliding above ramparts with a crescent soul-scythe.',
+      ability: 'Ethereal Scythe (resists physical attacks)', counter: 'Exorcist, Archmage & Sorceress',
+      rangeColour: '#4fa3b0',
+      stats: { hp: 520, speed: 62, armour: 5, damage: 40, range: 145 },
+      rewards: { gold: 58, diamonds: 0 }
+    },
+    abyssal_behemoth: {
+      id: 'abyssal_behemoth', name: 'Abyssal Behemoth', type: 'ground', targetType: 'both',
+      role: 'Horned obsidian siege-boss forged from cracked magma and void-stone.',
+      ability: 'Abyssal Quake (boss · charm immune · weakens defenders)', counter: 'Alchemist, Arcane Spire & Runes',
+      rangeColour: '#a34368',
+      stats: { hp: 4200, speed: 28, armour: 20, damage: 64, range: 165 },
+      rewards: { gold: 260, diamonds: 8 }
+    },
+    dread_seraph: {
+      id: 'dread_seraph', name: 'Dread Seraph', type: 'flying', targetType: 'both',
+      role: 'Six-winged fallen archon bearing a cracked crimson halo and iron halberd.',
+      ability: 'Crimson Decree (flying boss · charm immune · curses ramparts)', counter: 'Young Dragon, Archmage & Ward Rune',
+      rangeColour: '#c9493b',
+      stats: { hp: 3800, speed: 42, armour: 15, damage: 68, range: 210 },
+      rewards: { gold: 300, diamonds: 10 }
+    },
+    eclipse_overlord: {
+      id: 'eclipse_overlord', name: 'Eclipse Overlord', type: 'ground', targetType: 'both',
+      role: 'Ancient sovereign of the black sun wreathed in orbiting obsidian monoliths.',
+      ability: 'Eclipse Cataclysm (final boss · charm immune · silences & curses)', counter: 'Ascended Lv 8 Roster & All Runes',
+      rangeColour: '#d48a3b',
+      stats: { hp: 6200, speed: 30, armour: 18, damage: 78, range: 225 },
+      rewards: { gold: 450, diamonds: 15 }
     }
   });
 })(window.RR = window.RR || {});

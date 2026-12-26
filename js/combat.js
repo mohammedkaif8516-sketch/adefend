@@ -143,8 +143,13 @@
         return;
       }
     }
+    /* BOSS_CHARM_IMMUNE */
     if (extra && extra.charm) {
-      foe.charmTimer = Math.max(foe.charmTimer || 0, extra.charm);
+      var isBossFoe = foe.key === 'warlock' || foe.key === 'elder_dragon' || foe.key === 'void_sovereign' ||
+        foe.key === 'abyssal_behemoth' || foe.key === 'dread_seraph' || foe.key === 'eclipse_overlord';
+      if (!isBossFoe) {
+        foe.charmTimer = Math.max(foe.charmTimer || 0, extra.charm);
+      }
     }
     if (foe.markTimer > 0) {
       dmg = Math.round(dmg * 1.25);
@@ -165,7 +170,7 @@
     }
     var mitigated = pierceArmour ? dmg : Math.max(2, dmg - armour * 0.6);
     // Wraiths resist physical (non-armour-piercing) attacks
-    if (foe.key === 'wraith' && !pierceArmour) {
+    if ((foe.key === 'wraith' || foe.key === 'soul_reaper') && !pierceArmour) {
       mitigated = Math.max(2, Math.round(mitigated * 0.5));
     }
     // Petrified Gargoyles shrug off 75% of incoming damage

@@ -439,6 +439,8 @@
         u.silenceTimer = Math.max(0, u.silenceTimer - dt);
         continue;
       }
+      /* HERO_SPECIAL_COOLDOWNS */
+      if (u.specialCooldown > 0) u.specialCooldown = Math.max(0, u.specialCooldown - dt);
       if (u.cooldown > 0) u.cooldown -= dt * (u.curseTimer > 0 ? 0.55 : 1);
       if (u.attackFlash > 0) u.attackFlash = Math.max(0, u.attackFlash - dt * 4);
       if (u.key === 'villager' && u.roleMode === 'worker') continue;
@@ -456,6 +458,19 @@
           if (u.key === 'archmage' && lv >= 3) baseSplash = Math.max(baseSplash, 32);
           if (u.key === 'elementalist' && lv >= 3) baseSplash = Math.max(baseSplash, 46);
           if (isUlt) baseSplash = Math.max(baseSplash + 24, 64);
+          var specialReady = !(u.specialCooldown > 0);
+          var specialCds = {
+            enchantress: 4.5,
+            seer: 4.0,
+            alchemist: 3.5,
+            hedge_witch: 3.5,
+            druid: 3.0,
+            exorcist: 3.0,
+            elementalist: 2.5
+          };
+          if (specialReady && specialCds[u.key]) {
+            u.specialCooldown = specialCds[u.key];
+          }
           var chainCnt = u.key === 'sorceress' ? (lv >= 8 ? 5 : (lv >= 5 ? 4 : (lv >= 3 ? 3 : 2))) : 0;
           var proj = {
             x: u.x,
@@ -469,11 +484,11 @@
             splashAll: u.key === 'young_dragon' || isUlt,
             chainCount: chainCnt,
             pierceArmour: u.key === 'archmage' || u.key === 'elementalist' || u.key === 'sorceress' || u.key === 'hedge_witch' || u.key === 'young_dragon' || u.key === 'enchantress' || u.key === 'seer' || u.key === 'exorcist' || u.key === 'summoner' || (u.key === 'villager' && lv >= 3),
-            slow: u.key === 'druid' ? (lv >= 3 ? 3.2 : 2.2) : (u.key === 'archmage' && lv >= 5 ? 1.0 : 0),
-            armourShred: u.key === 'alchemist' ? (lv >= 5 ? 9 : 5) : (u.key === 'young_dragon' && lv >= 5 ? 5 : 0),
-            charm: u.key === 'enchantress' ? (lv >= 3 ? 3.2 : 2.2) : 0,
-            mark: u.key === 'seer' ? (lv >= 3 ? 6.0 : 4.2) : 0,
-            antiUndead: u.key === 'exorcist',
+            slow: (u.key === 'druid' && specialReady) ? (lv >= 3 ? 3.2 : 2.2) : (u.key === 'archmage' && lv >= 5 ? 1.0 : 0),
+            armourShred: (u.key === 'alchemist' && specialReady) ? (lv >= 5 ? 9 : 5) : (u.key === 'young_dragon' && lv >= 5 ? 5 : 0),
+            charm: (u.key === 'enchantress' && specialReady) ? (lv >= 3 ? 3.2 : 2.2) : 0,
+            mark: (u.key === 'seer' && specialReady) ? (lv >= 3 ? 6.0 : 4.2) : 0,
+            antiUndead: u.key === 'exorcist' && specialReady,
             shatter: u.key === 'runesmith',
             element: u.key === 'young_dragon' ? 'fire' : null,
             colour: isUlt ? '#ebd07c' : def.rangeColour,
@@ -485,7 +500,7 @@
             });
           }
           // Hedge Witch & Lv 5 Druid mend nearby allies (and Lv 5 Hedge Witch cleanses curses)
-          if (u.key === 'hedge_witch' || (u.key === 'druid' && lv >= 5)) {
+          if (specialReady && (u.key === 'hedge_witch' || (u.key === 'druid' && lv >= 5))) {
             var healAmt = u.key === 'hedge_witch' ? (lv >= 3 ? 30 : 18) : 14;
             var allies = state.deployedUnits.concat(state.towers);
             for (var h = 0; h < allies.length; h++) {
@@ -496,7 +511,7 @@
               }
             }
           }
-          if (u.key === 'elementalist') {
+          if (specialReady && u.key === 'elementalist') {
             proj.element = u.elementNext;
             proj.colour = u.elementNext === 'fire' ? '#cc7839' : '#6ea4b8';
             u.elementNext = u.elementNext === 'fire' ? 'frost' : 'fire';
