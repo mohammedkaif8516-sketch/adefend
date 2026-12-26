@@ -19,8 +19,10 @@
     var start = route.waypoints[0];
     var uid = 'foe_' + state.nextEntityId++;
     var ch = getCurrentChapter(state);
+   // var cyc = state.waveCycle || 1;
+    //var cycleMult = 1 + (cyc - 1) * 0.35;
     var cyc = state.waveCycle || 1;
-    var cycleMult = 1 + (cyc - 1) * 0.35;
+    var cycleMult = 1 + (cyc - 1) * 0.55;
     /* COMBAT_CLARITY_ENEMIES */
     /* DEADLY_ENDGAME_FOES */
     var isBoss = key === 'warlock' || key === 'elder_dragon' || key === 'void_sovereign' ||
@@ -263,7 +265,9 @@
           foe.attackCooldown = Math.max(0, (foe.attackCooldown || 0) - dt);
           if (foe.attackCooldown <= 0) {
             foe.attackCooldown = 1.35;
-            var rawDmg = (fDef && fDef.stats && fDef.stats.damage) ? fDef.stats.damage : 14;
+            //var rawDmg = (fDef && fDef.stats && fDef.stats.damage) ? fDef.stats.damage : 14;
+            var dmgCycleMult = 1 + ((state.waveCycle || 1) - 1) * 0.30;
+            var rawDmg = Math.round(((fDef && fDef.stats && fDef.stats.damage) ? fDef.stats.damage : 14) * dmgCycleMult);
             var uStats = RR.UNITS.getStatsAtLevel(targetUnit.key, targetUnit.level || 1);
             var uArmour = uStats ? (uStats.armour || 0) : 0;
             var dealt = Math.max(4, Math.round(rawDmg - uArmour * 0.5));
