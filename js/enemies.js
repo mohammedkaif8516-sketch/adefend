@@ -41,6 +41,8 @@
       reassembled: false,
       stoneUsed: false,
       stoneTimer: 0,
+      targetsUnits: Math.random() < 0.6,
+      attackCooldown: 0,
       isActive: true
     };
     state.activeEnemies.push(foe);
@@ -211,7 +213,57 @@
           RR.AUDIO.playUiClick(155);
         }
       }
-      var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
+      // 60% of enemies engage nearby active defenders and drain their HP
+      var engagingUnit = false;
+      if (foe.targetsUnits && foe.hp > 0 && !(foe.stoneTimer > 0) && !(foe.charmTimer > 0) && state.deployedUnits.length > 0) {
+        var fDef = getDefinition(foe.key);
+        var aggroRange = Math.max(85, (fDef && fDef.stats && fDef.stats.range) ? fDef.stats.range : 70);
+        var targetUnit = null;
+        var bestUnitDist = aggroRange;
+        for (var duIdx = 0; duIdx < state.deployedUnits.length; duIdx++) {
+          var du = state.deployedUnits[duIdx];
+          if (du.statueTimer > 0 || du.hp <= 0) continue;
+          var uDef = RR.STATE.getEntityDef(du);
+          if (!uDef || !RR.COMBAT.canTarget((fDef && fDef.targetType) || 'both', uDef.type)) continue;
+          var uDist = RR.COMBAT.distance(foe.x, foe.y, du.x, du.y);
+          if (uDist <= bestUnitDist) {
+            bestUnitDist = uDist;
+            targetUnit = du;
+          }
+        }
+        if (targetUnit) {
+          engagingUnit = true;
+          foe.facing = targetUnit.x < foe.x ? -1 : 1;
+          foe.attackCooldown = Math.max(0, (foe.attackCooldown || 0) - dt);
+          if (foe.attackCooldown <= 0) {
+            foe.attackCooldown = 1.15;
+            var rawDmg = (fDef && fDef.stats && fDef.stats.damage) ? fDef.stats.damage : 14;
+            var uStats = RR.UNITS.getStatsAtLevel(targetUnit.key, targetUnit.level || 1);
+            var uArmour = uStats ? (uStats.armour || 0) : 0;
+            var dealt = Math.max(4, Math.round(rawDmg - uArmour * 0.5));
+            targetUnit.hp = Math.max(0, targetUnit.hp - dealt);
+            targetUnit.hurtFlash = 0.22;
+            state.impactEffects.push({
+              x: targetUnit.x, y: targetUnit.y - 8, r: 16,
+              colour: fDef ? fDef.rangeColour : '#b84b3e', life: 0.22, maxLife: 0.22
+            });
+            if (targetUnit.hp <= 0) {
+              var statueDur = 30 + Math.floor(Math.random() * 31);
+              targetUnit.statueTimer = statueDur;
+              targetUnit.statueMax = statueDur;
+              targetUnit.hp = 0;
+              state.floatingTexts.push({
+                x: targetUnit.x, y: targetUnit.y - 34,
+                text: 'Statued (' + statueDur + 's)!', colour: '#c2c7d0', life: 1.5, maxLife: 1.5
+              });
+              RR.AUDIO.playUiClick(165);
+              RR.STATE.savePreferences(state);
+              villageChanged = true;
+            }
+          }
+        }
+      }
+      var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0 || engagingUnit) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
       var step = effSpeed * dt;
       if (Math.abs(dx) > 0.5) {
         foe.facing = dx < 0 ? -1 : 1;

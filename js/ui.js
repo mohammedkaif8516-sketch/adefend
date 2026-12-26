@@ -861,7 +861,7 @@
 
     var st = ent.kind === 'unit' ? RR.UNITS.getStatsAtLevel(ent.key, ent.level || 1) : def.stats;
     var statList = [
-      { label: 'HP', val: ent.isActive ? Math.ceil(ent.hp) + '/' + ent.maxHp : st.hp },
+      { label: 'HP', val: (ent.kind === 'unit' && ent.statueTimer > 0) ? 'Statued (' + Math.ceil(ent.statueTimer) + 's)' : (ent.isActive ? Math.ceil(ent.hp) + '/' + ent.maxHp : st.hp) },
       { label: 'Damage', val: st.damage },
       { label: 'Range', val: st.range },
       { label: 'Armour', val: st.armour }
@@ -1090,6 +1090,7 @@
         }
         if (t.kind === 'tower') RR.COMBAT.sellTower(st, ent.uid);
         else RR.UNITS.dismiss(st, ent.uid);
+        RR.STATE.savePreferences(st);
         closeContextMenu();
         sync(st);
       });

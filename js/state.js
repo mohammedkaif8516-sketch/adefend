@@ -186,6 +186,154 @@
           state.records.claimedDaily = r.claimedDaily || {};
         }
       }
+      /* BOARD_PERSISTENCE */
+      if (typeof parsed.waveCycle === 'number' && parsed.waveCycle >= 1) {
+        state.waveCycle = parsed.waveCycle;
+      }
+      if (parsed.village && typeof parsed.village.hp === 'number') {
+        state.village.hp = Math.max(1, Math.min(state.village.maxHp, parsed.village.hp));
+      }
+      /* ENEMY_PERSISTENCE */
+      if (parsed.wave && typeof parsed.wave.current === 'number') {
+        state.wave.current = Math.max(0, Math.min(state.wave.total, parsed.wave.current));
+        state.wave.kills = parsed.wave.kills || 0;
+        if (typeof parsed.wave.villageHpAtStart === 'number') {
+          state.wave.villageHpAtStart = parsed.wave.villageHpAtStart;
+        }
+        if (Array.isArray(parsed.wave.spawnQueue)) {
+          state.wave.spawnQueue = parsed.wave.spawnQueue.filter(function (q) {
+            return q && q.key && RR.DATA.ENEMIES[q.key];
+          });
+        }
+        state.wave.spawnTimer = typeof parsed.wave.spawnTimer === 'number' ? parsed.wave.spawnTimer : 0.2;
+        var hasSavedEnemies = Array.isArray(parsed.activeEnemies) && parsed.activeEnemies.length > 0;
+        if (parsed.wave.status === 'running' && (hasSavedEnemies || state.wave.spawnQueue.length > 0)) {
+          state.wave.status = 'running';
+          state.wave.countdown = 0;
+        } else if (parsed.wave.status === 'between' && state.wave.current > 0) {
+          state.wave.status = 'between';
+          state.wave.countdown = typeof parsed.wave.countdown === 'number' ? parsed.wave.countdown : 12;
+        } else {
+          state.wave.status = state.wave.current > 0 ? 'between' : 'ready';
+          state.wave.countdown = state.wave.current > 0 ? 12 : 0;
+        }
+      }
+      var maxId = state.nextEntityId || 1;
+      if (typeof parsed.nextEntityId === 'number' && parsed.nextEntityId > maxId) {
+        maxId = parsed.nextEntityId;
+      }
+      if (Array.isArray(parsed.towers)) {
+        state.towers = [];
+        for (var ti = 0; ti < parsed.towers.length; ti++) {
+          var stw = parsed.towers[ti];
+          var tDef = stw && RR.DATA.TOWERS[stw.key];
+          if (!tDef) continue;
+          var tUid = stw.uid || ('tower_' + maxId++);
+          var tNum = parseInt(String(tUid).replace(/[^0-9]/g, ''), 10);
+          if (!isNaN(tNum) && tNum >= maxId) maxId = tNum + 1;
+          state.towers.push({
+            uid: tUid,
+            kind: 'tower',
+            faction: 'ally',
+            padId: stw.padId,
+            key: stw.key,
+            x: stw.x,
+            y: stw.y,
+            hp: typeof stw.hp === 'number' ? stw.hp : tDef.stats.hp,
+            maxHp: tDef.stats.hp,
+            cooldown: 0,
+            priority: stw.priority || 'first',
+            recoil: 0,
+            curseTimer: 0,
+            isActive: true
+          });
+        }
+      }
+      if (Array.isArray(parsed.deployedUnits)) {
+        state.deployedUnits = [];
+        for (var ui = 0; ui < parsed.deployedUnits.length; ui++) {
+          var su = parsed.deployedUnits[ui];
+          var uDef = su && RR.DATA.UNITS[su.key];
+          if (!uDef) continue;
+          var uLv = Math.max(1, Math.min(RR.DATA.UPGRADES.maxLevel, su.level || 1));
+          var uMaxHp = Math.round(uDef.stats.hp * (RR.DATA.UPGRADES.hpMult[uLv - 1] || 1));
+          var uUid = su.uid || ('unit_' + maxId++);
+          var uNum = parseInt(String(uUid).replace(/[^0-9]/g, ''), 10);
+          if (!isNaN(uNum) && uNum >= maxId) maxId = uNum + 1;
+          state.deployedUnits.push({
+            uid: uUid,
+            kind: 'unit',
+            faction: 'ally',
+            key: su.key,
+            x: su.x,
+            y: su.y,
+            facing: su.facing || 1,
+            level: uLv,
+            hp: typeof su.hp === 'number' ? Math.min(uMaxHp, su.hp) : uMaxHp,
+            maxHp: uMaxHp,
+            cooldown: 0,
+            priority: su.priority || 'first',
+            animSeed: Math.random() * 6.28,
+            attackFlash: 0,
+            elementNext: 'fire',
+            shotCount: 0,
+            totalGoldSpent: typeof su.totalGoldSpent === 'number' ? su.totalGoldSpent : (uDef.cost.gold || 0),
+            roleMode: su.key === 'villager' ? (su.roleMode || 'militia') : null,
+            harvestTimer: su.key === 'villager' ? 6.0 : 7.0,
+            statueTimer: typeof su.statueTimer === 'number' ? Math.max(0, su.statueTimer) : 0,
+            statueMax: typeof su.statueMax === 'number' ? Math.max(0, su.statueMax) : 0,
+            hurtFlash: 0,
+            isActive: true
+          });
+        }
+      }
+      if (Array.isArray(parsed.grimoireHand)) {
+        state.grimoireHand = parsed.grimoireHand.filter(function (c) {
+          return c && c.uid && c.pageId && RR.DATA.GRIMOIRE.pages[c.pageId];
+        });
+      }
+      if (Array.isArray(parsed.activeEnemies)) {
+        state.activeEnemies = [];
+        for (var ei = 0; ei < parsed.activeEnemies.length; ei++) {
+          var se = parsed.activeEnemies[ei];
+          var eDef = se && RR.DATA.ENEMIES[se.key];
+          if (!eDef || !(se.hp > 0)) continue;
+          var eUid = se.uid || ('foe_' + maxId++);
+          var eNum = parseInt(String(eUid).replace(/[^0-9]/g, ''), 10);
+          if (!isNaN(eNum) && eNum >= maxId) maxId = eNum + 1;
+          state.activeEnemies.push({
+            uid: eUid,
+            faction: 'enemy',
+            key: se.key,
+            pathId: se.pathId || 'main',
+            waypointIndex: typeof se.waypointIndex === 'number' ? se.waypointIndex : 1,
+            x: se.x,
+            y: se.y,
+            facing: se.facing || -1,
+            hp: se.hp,
+            maxHp: se.maxHp || eDef.stats.hp,
+            speed: se.speed || eDef.stats.speed,
+            animSeed: Math.random() * 6.28,
+            walkPhase: se.walkPhase || 0,
+            villageDamage: typeof se.villageDamage === 'number' ? se.villageDamage : 1,
+            abilityCooldown: typeof se.abilityCooldown === 'number' ? se.abilityCooldown : 3.5,
+            reassembled: !!se.reassembled,
+            stoneUsed: !!se.stoneUsed,
+            stoneTimer: se.stoneTimer || 0,
+            targetsUnits: typeof se.targetsUnits === 'boolean' ? se.targetsUnits : (Math.random() < 0.6),
+            attackCooldown: se.attackCooldown || 0,
+            isDecoy: !!se.isDecoy,
+            slowTimer: se.slowTimer || 0,
+            burnTimer: se.burnTimer || 0,
+            frostTimer: se.frostTimer || 0,
+            markTimer: se.markTimer || 0,
+            charmTimer: se.charmTimer || 0,
+            armourShred: se.armourShred || 0,
+            isActive: true
+          });
+        }
+      }
+      state.nextEntityId = maxId;
     } catch (err) {
       // Ignore storage errors in private browsing modes.
     }
@@ -211,7 +359,48 @@
         },
         siegeClears: state.siegeClears,
         tutorialCompleted: state.tutorial.completed,
-        records: state.records
+        records: state.records,
+        waveCycle: state.waveCycle || 1,
+        nextEntityId: state.nextEntityId || 1,
+        village: { hp: state.village.hp, maxHp: state.village.maxHp },
+        wave: {
+          current: state.wave.current,
+          kills: state.wave.kills,
+          status: state.wave.status,
+          spawnQueue: state.wave.spawnQueue || [],
+          spawnTimer: state.wave.spawnTimer || 0,
+          countdown: state.wave.countdown || 0,
+          villageHpAtStart: state.wave.villageHpAtStart
+        },
+        towers: state.towers.map(function (t) {
+          return { uid: t.uid, padId: t.padId, key: t.key, x: t.x, y: t.y, hp: t.hp, priority: t.priority };
+        }),
+        deployedUnits: state.deployedUnits.map(function (u) {
+          return {
+            uid: u.uid, key: u.key, x: u.x, y: u.y, facing: u.facing,
+            level: u.level || 1, hp: u.hp, priority: u.priority,
+            totalGoldSpent: u.totalGoldSpent || 0, roleMode: u.roleMode || null,
+            statueTimer: u.statueTimer || 0, statueMax: u.statueMax || 0
+          };
+        }),
+        grimoireHand: (state.grimoireHand || []).map(function (c) {
+          return { uid: c.uid, pageId: c.pageId };
+        }),
+        activeEnemies: (state.activeEnemies || []).filter(function (e) {
+          return e && e.hp > 0;
+        }).map(function (e) {
+          return {
+            uid: e.uid, key: e.key, pathId: e.pathId, waypointIndex: e.waypointIndex,
+            x: e.x, y: e.y, facing: e.facing, hp: e.hp, maxHp: e.maxHp, speed: e.speed,
+            walkPhase: e.walkPhase || 0, villageDamage: e.villageDamage,
+            abilityCooldown: e.abilityCooldown, reassembled: !!e.reassembled,
+            stoneUsed: !!e.stoneUsed, stoneTimer: e.stoneTimer || 0,
+            targetsUnits: !!e.targetsUnits, attackCooldown: e.attackCooldown || 0,
+            isDecoy: !!e.isDecoy, slowTimer: e.slowTimer || 0, burnTimer: e.burnTimer || 0,
+            frostTimer: e.frostTimer || 0, markTimer: e.markTimer || 0,
+            charmTimer: e.charmTimer || 0, armourShred: e.armourShred || 0
+          };
+        })
       };
       localStorage.setItem(RR.DATA.WORLD.saveKey, JSON.stringify(payload));
     } catch (err) {

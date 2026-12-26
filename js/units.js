@@ -80,6 +80,9 @@
       totalGoldSpent: def.cost.gold || 0,
       roleMode: unitKey === 'villager' ? 'militia' : null,
       harvestTimer: unitKey === 'villager' ? 6.0 : 7.0,
+      statueTimer: 0,
+      statueMax: 0,
+      hurtFlash: 0,
       isActive: true
     };
     state.deployedUnits.push(unit);
@@ -407,6 +410,21 @@
       var u = state.deployedUnits[i];
       var def = getDefinition(u.key);
       if (!def) continue;
+      if (u.hurtFlash > 0) u.hurtFlash = Math.max(0, u.hurtFlash - dt);
+      if (u.statueTimer > 0) {
+        u.statueTimer = Math.max(0, u.statueTimer - dt);
+        if (u.statueTimer <= 0) {
+          u.statueTimer = 0;
+          u.hp = u.maxHp;
+          u.cooldown = 0;
+          state.floatingTexts.push({
+            x: u.x, y: u.y - 34, text: 'Restored!', colour: '#ebd07c', life: 1.2, maxLife: 1.2
+          });
+          RR.AUDIO.playUiClick(520);
+          RR.STATE.savePreferences(state);
+        }
+        continue;
+      }
       if (u.curseTimer > 0) u.curseTimer = Math.max(0, u.curseTimer - dt);
       if (u.weakenTimer > 0) u.weakenTimer = Math.max(0, u.weakenTimer - dt);
       if (u.silenceTimer > 0) {
@@ -465,7 +483,7 @@
             for (var h = 0; h < allies.length; h++) {
               var ally = allies[h];
               if (RR.COMBAT.distance(u.x, u.y, ally.x, ally.y) <= st.range) {
-                if (ally.hp < ally.maxHp) ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+                if (!(ally.statueTimer > 0) && ally.hp < ally.maxHp) ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
                 if (u.key === 'hedge_witch' && lv >= 5 && ally.curseTimer > 0) ally.curseTimer = 0;
               }
             }
@@ -486,6 +504,7 @@
     // 1. Runesmith places runic traps; Summoner calls Spirit Wolves
     for (var i = 0; i < state.deployedUnits.length; i++) {
       var u = state.deployedUnits[i];
+      if (u.statueTimer > 0) continue;
       var lv = u.level || 1;
       if (u.key === 'runesmith') {
         u.trapTimer = (typeof u.trapTimer === 'number' ? u.trapTimer : 2.5) - dt;

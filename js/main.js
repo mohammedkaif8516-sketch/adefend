@@ -216,7 +216,9 @@
     }
     if (state.placingUnitKey) {
       var placed = RR.UNITS.deploy(state, state.placingUnitKey, wp.x, wp.y);
-      if (!placed) {
+      if (placed) {
+        RR.STATE.savePreferences(state);
+      } else {
         state.toast.text = 'Cannot deploy there — pick open meadow ground';
         state.toast.timer = 1.8;
         RR.AUDIO.playUiClick(180);
@@ -447,8 +449,17 @@
       }
     });
 
-    // Pause cleanly when browser tab is hidden
-    document.addEventListener('visibilitychange', syncPauseState);
+    // Pause cleanly when browser tab is hidden & flush board save on exit/refresh
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) RR.STATE.savePreferences(state);
+      syncPauseState();
+    });
+    window.addEventListener('beforeunload', function () {
+      RR.STATE.savePreferences(state);
+    });
+    window.addEventListener('pagehide', function () {
+      RR.STATE.savePreferences(state);
+    });
   }
 
   /* === ANCHOR: MAIN_LOOP === */
@@ -622,6 +633,7 @@
       onBuildTower: function (key) {
         if (state.selectedPadId) {
           RR.COMBAT.buildTower(state, state.selectedPadId, key);
+          RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }
       },
@@ -634,6 +646,7 @@
         var ent = RR.STATE.getSelectedEntity(state);
         if (ent && (ent.kind === 'tower' || ent.kind === 'unit')) {
           ent.priority = priority;
+          RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }
       },
@@ -642,6 +655,7 @@
           if (!RR.COMBAT.sellTower(state, state.selectedUid)) {
             RR.UNITS.dismiss(state, state.selectedUid);
           }
+          RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }
       },
@@ -677,6 +691,7 @@
         var ent = RR.STATE.getSelectedEntity(state);
         if (ent && ent.kind === 'unit' && ent.key === 'villager') {
           ent.roleMode = role;
+          RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }
       },
