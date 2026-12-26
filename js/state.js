@@ -40,7 +40,7 @@
         targetZoom: RR.DATA.WORLD.defaultZoom
       },
       showcaseEntities: [],
-      showPaths: true,
+      showPaths: false,
       village: {
         hp: RR.DATA.VILLAGE.maxHp,
         maxHp: RR.DATA.VILLAGE.maxHp,
@@ -123,6 +123,8 @@
         claimedDaily: {}
       },
       gameSpeed: 1,
+      menuOpen: false,
+      debugMode: false,
       /* === ANCHOR: STATE_EXTRA_FIELDS === */
       particles: []
     };

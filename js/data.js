@@ -798,34 +798,50 @@
     ],
     TUTORIAL_STEPS: [
       {
-        title: '1. Build Stone Towers',
-        body: 'Tap any stone build pad along the roads to construct Watchtowers (ground & air), Arcane Spires (pierce armour), or Ember Braziers (splash).',
-        highlightId: 'btn-start-wave'
+        title: '1. Tap a Stone Build Pad',
+        body: 'Tap the glowing stone pad beside the road to open the tower construction menu.',
+        action: 'select_pad',
+        hint: 'Tap the pulsing stone pad on the map',
+        worldTarget: { x: 485, y: 410, label: 'Tap Stone Pad' }
       },
       {
-        title: '2. Deploy Defenders',
-        body: 'Tap a hero in the bottom Defenders dock, then tap open meadow to deploy. Flying heroes (Air badge) can hover anywhere, even over water.',
-        highlightId: 'unit-dock'
+        title: '2. Build a Watchtower',
+        body: 'Tap Watchtower (50g) to guard both ground and air lanes with swift arrows.',
+        action: 'build_tower',
+        hint: 'Tap Watchtower in the build menu',
+        highlightSelector: '#build-options .build-card[data-tower-key="watchtower"]',
+        pointerText: 'Tap to Build'
       },
       {
-        title: '3. Upgrade to Level 8',
-        body: 'Tap any placed hero to inspect stats, switch targeting priority, or upgrade up to Level 8 for abilities (Lv 3 & 5) and an Ascended Ultimate (Lv 8).',
-        highlightId: 'btn-ranges-toggle'
+        title: '3. Pick a Defender',
+        body: 'Select Villagers (or any hero) from the bottom Defenders bar to prepare deployment.',
+        action: 'pick_unit',
+        hint: 'Tap a hero card in the bottom bar',
+        highlightSelector: '#unit-dock-list .unit-card',
+        pointerText: 'Tap Hero'
       },
       {
-        title: '4. Draw or Tap Runes',
-        body: 'Use the Runes bar to cast Ward, Lightning, Fire, or Frost Wall—or toggle Draw Rune to sketch shapes faster for up to 1.55x spell power!',
-        highlightId: 'rune-bar'
+        title: '4. Deploy on the Meadow',
+        body: 'Tap the marked meadow spot near the road to place your defender. Tap any placed hero later to upgrade to Lv 8!',
+        action: 'deploy_unit',
+        hint: 'Tap the pulsing meadow marker',
+        worldTarget: { x: 545, y: 465, label: 'Tap to Deploy' }
       },
       {
-        title: '5. Collect Grimoire Pages',
-        body: 'Defeated foes drop fluttering spellbook pages. Open Grimoire to summon free allies or unleash area spells.',
-        highlightId: 'btn-grimoire-toggle'
+        title: '5. Cast a Rune Spell',
+        body: 'Tap a rune button (Ward, Bolt, Fire, or Frost) then tap the road—or toggle Draw Rune to sketch shapes!',
+        action: 'cast_rune',
+        hint: 'Cast any rune on the battlefield',
+        highlightId: 'rune-bar',
+        pointerText: 'Tap a Rune'
       },
       {
-        title: '6. Campaign & Night Raid',
-        body: 'Open Campaign to play all 4 chapters for 3-star Diamond rewards, or toggle Siege/Raid to march east and shatter the Warlock\'s Lair. Your progress saves automatically!',
-        highlightId: 'btn-campaign-toggle'
+        title: '6. Start Wave 1!',
+        body: 'Tap Start Wave 1 to begin the siege. Collect dropped Grimoire pages and check Campaign for 4 chapters & Night Raid!',
+        action: 'start_wave',
+        hint: 'Tap Start Wave 1 to begin',
+        highlightId: 'btn-start-wave',
+        pointerText: 'Start Battle!'
       }
     ],
     ACHIEVEMENTS: [

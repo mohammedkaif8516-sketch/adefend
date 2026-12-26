@@ -121,7 +121,17 @@
       codexTabs: document.getElementById('codex-tabs'),
       codexBody: document.getElementById('codex-body'),
       btnSpeed: document.getElementById('btn-speed-toggle'),
-      labelSpeed: document.getElementById('label-speed')
+      labelSpeed: document.getElementById('label-speed'),
+      tutStatus: document.getElementById('tut-status'),
+      tutDots: document.getElementById('tut-dots'),
+      tutPointer: document.getElementById('tut-pointer'),
+      tutPointerText: document.getElementById('tut-pointer-text'),
+      btnMenu: document.getElementById('btn-menu-toggle'),
+      btnMenuClose: document.getElementById('btn-menu-close'),
+      gameMenuDrawer: document.getElementById('game-menu-drawer'),
+      gameMenuGrid: document.getElementById('game-menu-grid'),
+      btnDebug: document.getElementById('btn-debug-toggle'),
+      contextMenu: document.getElementById('context-menu')
     };
 
     els.btnTime.addEventListener('click', function () {
@@ -309,6 +319,29 @@
       handlers.onReplaySiege();
     });
     buildTowerMenu(state, handlers);
+    // Organize secondary controls inside the Menu drawer for a slim top bar
+    var menuBtnIds = [
+      'btn-campaign-toggle', 'btn-codex-toggle', 'btn-mode-toggle', 'btn-speed-toggle',
+      'btn-time-toggle', 'btn-ranges-toggle', 'btn-paths-toggle', 'btn-gfx-toggle',
+      'btn-audio-toggle', 'btn-tutorial-toggle', 'btn-showcase-toggle', 'btn-fullscreen-toggle',
+      'btn-spawn-test'
+    ];
+    for (var mb = 0; mb < menuBtnIds.length; mb++) {
+      var node = document.getElementById(menuBtnIds[mb]);
+      if (node && els.gameMenuGrid) els.gameMenuGrid.appendChild(node);
+    }
+    els.btnMenu.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(390);
+      handlers.onToggleMenu();
+    });
+    els.btnMenuClose.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(300);
+      handlers.onToggleMenu();
+    });
+    els.btnDebug.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(350);
+      handlers.onToggleDebug();
+    });
     buildUnitDock(state, handlers);
 
     buildShowcaseList(state, handlers);
@@ -432,6 +465,11 @@
     syncCampaign(state);
     syncTutorial(state);
     syncCodex(state);
+    els.btnMenu.setAttribute('aria-pressed', state.menuOpen ? 'true' : 'false');
+    els.gameMenuDrawer.classList.toggle('hidden', !state.menuOpen);
+    document.body.classList.toggle('debug-mode', !!state.debugMode);
+    els.btnDebug.setAttribute('aria-pressed', state.debugMode ? 'true' : 'false');
+    els.btnDebug.textContent = state.debugMode ? 'Debug: On (FPS & Send Foe)' : 'Debug: Off (FPS & Send Foe)';
     syncInspector(state);
     syncPerf(state);
   }
@@ -480,13 +518,17 @@
         if (def.cost.nectar) costParts.push(def.cost.nectar + 'n');
         if (def.cost.diamonds) costParts.push(def.cost.diamonds + '◆');
         var airBadge = def.type === 'flying' ? '<span class="air-badge">Air</span>' : '';
+        var portraitUrl = RR.RENDERER.renderUnitPortraitDataUrl(key);
         btn.innerHTML =
-          '<span class="unit-card-top">' +
-            '<span class="range-dot" style="background:' + def.rangeColour + '"></span>' +
-            '<span class="unit-card-name">' + def.name + '</span>' +
-            airBadge +
-          '</span>' +
-          '<span class="unit-card-cost">' + costParts.join(' · ') + '</span>';
+          '<img class="unit-portrait" src="' + portraitUrl + '" alt="" aria-hidden="true">' +
+          '<span class="unit-card-info">' +
+            '<span class="unit-card-top">' +
+              '<span class="range-dot" style="background:' + def.rangeColour + '"></span>' +
+              '<span class="unit-card-name">' + def.name + '</span>' +
+              airBadge +
+            '</span>' +
+            '<span class="unit-card-cost">' + costParts.join(' · ') + '</span>' +
+          '</span>';
         btn.addEventListener('click', function () {
           RR.AUDIO.playUiClick(390);
           handlers.onSelectPlaceUnit(key);
@@ -600,8 +642,10 @@
   }
 
   function syncTutorial(state) {
+    document.body.classList.toggle('low-gfx', state.graphics === 'low');
     var prev = document.querySelectorAll('.tut-highlight');
     for (var i = 0; i < prev.length; i++) prev[i].classList.remove('tut-highlight');
+    els.tutPointer.classList.add('hidden');
     var tut = state.tutorial;
     var steps = RR.DATA.TUTORIAL_STEPS || [];
     els.btnTutorial.setAttribute('aria-pressed', tut.active ? 'true' : 'false');
@@ -612,11 +656,35 @@
     els.tutStep.textContent = 'Step ' + (idx + 1) + ' / ' + steps.length;
     els.tutTitle.textContent = cur.title;
     els.tutBody.textContent = cur.body;
+    els.tutStatus.textContent = cur.hint || 'Follow the highlight to continue';
     els.btnTutPrev.disabled = idx === 0;
     els.btnTutNext.textContent = idx === steps.length - 1 ? 'Done' : 'Next';
-    if (cur.highlightId) {
-      var target = document.getElementById(cur.highlightId);
-      if (target) target.classList.add('tut-highlight');
+    var dotsHtml = '';
+    for (var d = 0; d < steps.length; d++) {
+      var cls = d < idx ? 'done' : (d === idx ? 'current' : '');
+      dotsHtml += '<span class="tut-dot ' + cls + '"></span>';
+    }
+    els.tutDots.innerHTML = dotsHtml;
+
+    // Highlight & attach floating pointer to target UI element
+    var target = null;
+    if (cur.highlightSelector) {
+      target = document.querySelector(cur.highlightSelector);
+    } else if (cur.highlightId) {
+      target = document.getElementById(cur.highlightId);
+    }
+    if (target) {
+      target.classList.add('tut-highlight');
+      var rect = target.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        var cx = Math.max(54, Math.min(window.innerWidth - 54, rect.left + rect.width * 0.5));
+        var placeBelow = rect.top < 70;
+        els.tutPointer.classList.toggle('below', placeBelow);
+        els.tutPointerText.textContent = cur.pointerText || 'Tap here';
+        els.tutPointer.style.left = Math.round(cx) + 'px';
+        els.tutPointer.style.top = Math.round(placeBelow ? rect.bottom + 6 : rect.top - 38) + 'px';
+        els.tutPointer.classList.remove('hidden');
+      }
     }
   }
 
@@ -829,9 +897,202 @@
     return str.charAt(0).toUpperCase() + str.slice(1);
   }
 
+  var ctxState = { open: false, target: null, confirmSell: false, handlers: null, state: null };
+
+  function closeContextMenu() {
+    ctxState.open = false;
+    ctxState.target = null;
+    ctxState.confirmSell = false;
+    if (els.contextMenu) {
+      els.contextMenu.classList.add('hidden');
+      els.contextMenu.innerHTML = '';
+    }
+  }
+
+  function positionContextMenu(clientX, clientY) {
+    var m = els.contextMenu;
+    m.style.left = '0px';
+    m.style.top = '0px';
+    m.classList.remove('hidden');
+    var rect = m.getBoundingClientRect();
+    var pad = 10;
+    var left = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, clientX));
+    var top = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, clientY));
+    m.style.left = Math.round(left) + 'px';
+    m.style.top = Math.round(top) + 'px';
+  }
+
+  function renderContextMenu(clientX, clientY) {
+    var t = ctxState.target;
+    var st = ctxState.state;
+    var m = els.contextMenu;
+    if (!t || !st || !m) return;
+    m.innerHTML = '';
+
+    if (t.kind === 'unit' || t.kind === 'tower') {
+      var ent = t.ref;
+      var def = RR.STATE.getEntityDef(ent);
+      if (!def) { closeContextMenu(); return; }
+      var isUnit = t.kind === 'unit';
+      var lv = isUnit ? (ent.level || 1) : 1;
+      var baseGold = isUnit ? (ent.totalGoldSpent || def.cost.gold || 0) : (def.cost.gold || 0);
+      var refund = Math.round(baseGold * 0.7);
+
+      var head = document.createElement('div');
+      head.className = 'ctx-head';
+      head.innerHTML = '<span class="ctx-title">' + def.name + '</span>' +
+        '<span class="ctx-sub">' + (isUnit ? 'Lv ' + lv + '/8' : 'Tower') + '</span>';
+      m.appendChild(head);
+
+      // Info
+      var btnInfo = document.createElement('button');
+      btnInfo.type = 'button';
+      btnInfo.className = 'iron-btn ctx-btn';
+      btnInfo.textContent = 'Info & Stats';
+      btnInfo.addEventListener('click', function () {
+        st.selectedUid = ent.uid;
+        st.selectedPadId = null;
+        RR.AUDIO.playUiClick(400);
+        closeContextMenu();
+        sync(st);
+      });
+      m.appendChild(btnInfo);
+
+      // Upgrade (for units)
+      if (isUnit) {
+        var btnUpg = document.createElement('button');
+        btnUpg.type = 'button';
+        btnUpg.className = 'iron-btn upgrade-btn ctx-btn';
+        if (lv >= RR.DATA.UPGRADES.maxLevel) {
+          btnUpg.textContent = 'Ascended (Max Lv 8)';
+          btnUpg.disabled = true;
+        } else {
+          var cost = RR.UNITS.getUpgradeCost(ent.key, lv + 1);
+          var cp = [];
+          if (cost.gold) cp.push(cost.gold + 'g');
+          if (cost.nectar) cp.push(cost.nectar + 'n');
+          if (cost.diamonds) cp.push(cost.diamonds + '◆');
+          btnUpg.textContent = 'Upgrade Lv ' + (lv + 1) + ' (' + cp.join(' · ') + ')';
+          btnUpg.disabled = !RR.ECONOMY.canAfford(st, cost);
+          btnUpg.addEventListener('click', function () {
+            if (RR.UNITS.upgrade(st, ent.uid)) {
+              RR.STATE.savePreferences(st);
+              closeContextMenu();
+              sync(st);
+            }
+          });
+        }
+        m.appendChild(btnUpg);
+      }
+
+      // Target Priority
+      var priRow = document.createElement('div');
+      priRow.className = 'ctx-pri-row';
+      var pris = [['first', 'First'], ['strongest', 'Strong'], ['closest', 'Close']];
+      for (var p = 0; p < pris.length; p++) {
+        (function (pair) {
+          var pb = document.createElement('button');
+          pb.type = 'button';
+          pb.className = 'iron-btn';
+          pb.textContent = pair[1];
+          pb.setAttribute('aria-pressed', ent.priority === pair[0] ? 'true' : 'false');
+          pb.addEventListener('click', function () {
+            ent.priority = pair[0];
+            RR.AUDIO.playUiClick(370);
+            closeContextMenu();
+            sync(st);
+          });
+          priRow.appendChild(pb);
+        })(pris[p]);
+      }
+      m.appendChild(priRow);
+
+      // Show Range
+      var btnRng = document.createElement('button');
+      btnRng.type = 'button';
+      btnRng.className = 'iron-btn ctx-btn';
+      btnRng.textContent = st.selectedUid === ent.uid ? 'Hide Range' : 'Show Range';
+      btnRng.addEventListener('click', function () {
+        st.selectedUid = st.selectedUid === ent.uid ? null : ent.uid;
+        RR.AUDIO.playUiClick(390);
+        closeContextMenu();
+        sync(st);
+      });
+      m.appendChild(btnRng);
+
+      // Sell / Dismiss with confirmation
+      var btnSell = document.createElement('button');
+      btnSell.type = 'button';
+      btnSell.className = 'iron-btn danger-btn ctx-btn';
+      btnSell.textContent = ctxState.confirmSell
+        ? 'Confirm Sell (+' + refund + 'g)?'
+        : 'Sell (+' + refund + 'g)';
+      btnSell.addEventListener('click', function () {
+        if (!ctxState.confirmSell) {
+          ctxState.confirmSell = true;
+          RR.AUDIO.playUiClick(300);
+          renderContextMenu(clientX, clientY);
+          return;
+        }
+        if (t.kind === 'tower') RR.COMBAT.sellTower(st, ent.uid);
+        else RR.UNITS.dismiss(st, ent.uid);
+        closeContextMenu();
+        sync(st);
+      });
+      m.appendChild(btnSell);
+    } else {
+      // Summons (Spirit Wolf), Runic Traps, and Ground Rune Effects
+      var lifeLeft = Math.max(0, t.ref.life || 0).toFixed(1) + 's left';
+      var head2 = document.createElement('div');
+      head2.className = 'ctx-head';
+      head2.innerHTML = '<span class="ctx-title">' + t.title + '</span>' +
+        '<span class="ctx-sub">' + lifeLeft + '</span>';
+      m.appendChild(head2);
+
+      var infoBox = document.createElement('div');
+      infoBox.className = 'ctx-info-box';
+      infoBox.textContent = t.desc;
+      m.appendChild(infoBox);
+
+      var btnDismiss = document.createElement('button');
+      btnDismiss.type = 'button';
+      btnDismiss.className = 'iron-btn danger-btn ctx-btn';
+      btnDismiss.textContent = 'Dismiss';
+      btnDismiss.addEventListener('click', function () {
+        if (t.kind === 'trap') {
+          var idxT = st.runicTraps.indexOf(t.ref);
+          if (idxT !== -1) st.runicTraps.splice(idxT, 1);
+        } else if (t.kind === 'wolf') {
+          var idxW = st.spiritWolves.indexOf(t.ref);
+          if (idxW !== -1) st.spiritWolves.splice(idxW, 1);
+        } else if (t.kind === 'rune') {
+          var idxR = st.activeRuneZones.indexOf(t.ref);
+          if (idxR !== -1) st.activeRuneZones.splice(idxR, 1);
+        }
+        RR.AUDIO.playUiClick(240);
+        closeContextMenu();
+        sync(st);
+      });
+      m.appendChild(btnDismiss);
+    }
+    positionContextMenu(clientX, clientY);
+  }
+
+  function openContextMenu(state, target, clientX, clientY) {
+    ctxState.open = true;
+    ctxState.state = state;
+    ctxState.target = target;
+    ctxState.confirmSell = false;
+    RR.AUDIO.playUiClick(410);
+    renderContextMenu(clientX, clientY);
+  }
+
   RR.UI = {
     init: init,
     sync: sync,
-    syncPerf: syncPerf
+    syncPerf: syncPerf,
+    openContextMenu: openContextMenu,
+    closeContextMenu: closeContextMenu,
+    isContextMenuOpen: function () { return ctxState.open; }
   };
 })(window.RR = window.RR || {});

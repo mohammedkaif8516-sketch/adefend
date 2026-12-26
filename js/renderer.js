@@ -99,7 +99,7 @@
       drawTree(g, treePositions[tr], P);
     }
 
-    // Clean meadow without scattered flower dots
+    drawScenicRocksAndBushes(g, P);
 
     mapCache = c;
   }
@@ -203,44 +203,47 @@
   function drawStoneBridge(g, cx, cy, P) {
     g.save();
     g.translate(cx, cy);
-    // Bridge shadow on water
-    g.fillStyle = 'rgba(15, 22, 26, 0.42)';
-    g.fillRect(-56, -34, 116, 78);
-
-    // Cobble deck
+    // Soft shadow & twin stone bridge arches over the water
+    g.fillStyle = 'rgba(15, 24, 28, 0.44)';
+    g.fillRect(-60, -34, 122, 84);
+    g.fillStyle = '#474b52';
+    g.fillRect(-60, 36, 120, 14);
+    g.fillStyle = P.waterDeep;
+    g.beginPath();
+    g.arc(-26, 50, 18, Math.PI, 0);
+    g.arc(26, 50, 18, Math.PI, 0);
+    g.fill();
+    g.strokeStyle = '#2d3036';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(-26, 50, 18, Math.PI, 0);
+    g.stroke();
+    g.beginPath();
+    g.arc(26, 50, 18, Math.PI, 0);
+    g.stroke();
+    // Weathered cobble deck
     g.fillStyle = P.stoneMid;
-    g.fillRect(-58, -36, 116, 72);
-
-    // Individual flagstone lines
+    g.fillRect(-60, -36, 120, 72);
     g.strokeStyle = P.stoneDark;
     g.lineWidth = 1.4;
     for (var x = -46; x <= 46; x += 18) {
-      g.beginPath();
-      g.moveTo(x, -34);
-      g.lineTo(x, 34);
-      g.stroke();
+      g.beginPath(); g.moveTo(x, -34); g.lineTo(x, 34); g.stroke();
     }
     for (var y = -18; y <= 18; y += 18) {
-      g.beginPath();
-      g.moveTo(-56, y);
-      g.lineTo(56, y);
-      g.stroke();
+      g.beginPath(); g.moveTo(-58, y); g.lineTo(58, y); g.stroke();
     }
-
-    // Stone parapets (top & bottom)
+    // Carved stone parapets & corner bollards
     g.fillStyle = P.stoneLight;
-    g.fillRect(-62, -44, 124, 11);
-    g.fillRect(-62, 33, 124, 11);
+    g.fillRect(-64, -44, 128, 11);
+    g.fillRect(-64, 33, 128, 11);
     g.strokeStyle = P.stoneDark;
-    g.strokeRect(-62, -44, 124, 11);
-    g.strokeRect(-62, 33, 124, 11);
-
-    // Corner bollards
-    var posts = [[-60, -44], [52, -44], [-60, 32], [52, 32]];
+    g.strokeRect(-64, -44, 128, 11);
+    g.strokeRect(-64, 33, 128, 11);
+    var posts = [[-62, -45], [52, -45], [-62, 32], [52, 32]];
     for (var i = 0; i < posts.length; i++) {
       g.fillStyle = '#8b8e8a';
-      g.fillRect(posts[i][0], posts[i][1] - 2, 10, 14);
-      g.strokeRect(posts[i][0], posts[i][1] - 2, 10, 14);
+      g.fillRect(posts[i][0], posts[i][1] - 2, 11, 15);
+      g.strokeRect(posts[i][0], posts[i][1] - 2, 11, 15);
     }
     g.restore();
   }
@@ -328,44 +331,69 @@
   function drawCottage(g, x, y, w, h, roofCol, P) {
     g.save();
     g.translate(x, y);
-    // Ground shadow
-    g.fillStyle = 'rgba(18, 16, 14, 0.34)';
-    g.fillRect(-w * 0.5 + 8, -h * 0.5 + 10, w, h);
-
-    // Timber-and-plaster walls
-    g.fillStyle = '#cbb997';
-    g.fillRect(-w * 0.5, -h * 0.5, w, h);
+    var hw = w * 0.5;
+    var wallH = h * 0.52;
+    // Ground contact shadow
+    g.fillStyle = 'rgba(18, 16, 14, 0.36)';
+    g.beginPath();
+    g.ellipse(8, wallH * 0.65, hw + 10, 18, 0, 0, Math.PI * 2);
+    g.fill();
+    // 3/4-view stone foundation & plaster front wall
+    g.fillStyle = '#cfc0a3';
+    g.fillRect(-hw, -4, w, wallH);
+    g.fillStyle = P.stoneMid;
+    g.fillRect(-hw, wallH - 11, w, 9);
+    // Timber beams
     g.strokeStyle = P.woodDark;
-    g.lineWidth = 3;
-    g.strokeRect(-w * 0.5, -h * 0.5, w, h);
-
-    // Pitched storybook roof
+    g.lineWidth = 2.6;
+    g.strokeRect(-hw, -4, w, wallH);
+    g.beginPath();
+    g.moveTo(-hw + 14, -4); g.lineTo(-hw + 14, wallH - 4);
+    g.moveTo(hw - 14, -4); g.lineTo(hw - 14, wallH - 4);
+    g.stroke();
+    // Arched oak door
+    g.fillStyle = P.woodMid;
+    g.beginPath();
+    g.roundRect(-8, 6, 16, wallH - 10, [8, 8, 0, 0]);
+    g.fill();
+    g.strokeStyle = P.woodDark;
+    g.lineWidth = 1.6;
+    g.stroke();
+    // Warm lit storybook windows with mullions
+    var winX = [-hw + 22, hw - 32];
+    for (var i = 0; i < winX.length; i++) {
+      g.fillStyle = '#d9a857';
+      g.fillRect(winX[i], 6, 11, 11);
+      g.strokeStyle = P.woodDark;
+      g.lineWidth = 1.3;
+      g.strokeRect(winX[i], 6, 11, 11);
+      g.beginPath();
+      g.moveTo(winX[i] + 5.5, 6); g.lineTo(winX[i] + 5.5, 17);
+      g.moveTo(winX[i], 11.5); g.lineTo(winX[i] + 11, 11.5);
+      g.stroke();
+    }
+    // 3/4-view pitched thatch/slate roof with overhanging eaves
     g.fillStyle = roofCol;
     g.beginPath();
-    g.moveTo(-w * 0.56, -h * 0.52);
-    g.lineTo(w * 0.56, -h * 0.52);
-    g.lineTo(w * 0.46, h * 0.52);
-    g.lineTo(-w * 0.46, h * 0.52);
+    g.moveTo(-hw - 8, 0);
+    g.lineTo(-hw + 10, -h * 0.52);
+    g.lineTo(hw - 10, -h * 0.52);
+    g.lineTo(hw + 8, 0);
     g.closePath();
     g.fill();
-    g.strokeStyle = '#3a2d21';
+    g.strokeStyle = '#382b20';
     g.lineWidth = 2;
     g.stroke();
-
-    // Roof ridge beam
+    // Ridge beam
     g.strokeStyle = '#4e3927';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(-w * 0.5, 0);
-    g.lineTo(w * 0.5, 0);
-    g.stroke();
-
-    // Stone chimney
+    g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(-hw + 10, -h * 0.52); g.lineTo(hw - 10, -h * 0.52); g.stroke();
+    // Stone chimney rising above roof
     g.fillStyle = P.stoneMid;
-    g.fillRect(w * 0.16, -h * 0.34, 14, 14);
+    g.fillRect(hw * 0.34, -h * 0.68, 13, 20);
     g.strokeStyle = P.stoneDark;
     g.lineWidth = 1.5;
-    g.strokeRect(w * 0.16, -h * 0.34, 14, 14);
+    g.strokeRect(hw * 0.34, -h * 0.68, 13, 20);
     g.restore();
   }
 
@@ -522,8 +550,9 @@
     g.ellipse(0, isFlying ? 32 : 17, isFlying ? 18 : 16, isFlying ? 7 : 6.5, 0, 0, Math.PI * 2);
     g.fill();
 
+    var sizeMult = key === 'elder_dragon' ? 1.12 : 1.28;
     g.translate(0, (isFlying ? -10 : 0) + bob);
-    g.scale(facing, breathe);
+    g.scale(facing * sizeMult, breathe * sizeMult);
 
     if (key === 'archmage') {
       drawArchmage(g, animPhase);
@@ -1123,6 +1152,7 @@
     drawProjectilesAndEffects(ctx, state);
     drawRuneZonesAndStroke(ctx, state);
     drawGrimoireDrops(ctx, state);
+    drawTutorialBeacon(ctx, state);
     drawFloatingTexts(ctx, state);
     ctx.restore();
 
@@ -1331,28 +1361,28 @@
           var pDef = RR.DATA.TOWERS[state.previewTowerKey];
           drawRangeCircle(g, pad.x, pad.y, pDef.stats.range, pDef.rangeColour, false, true);
         }
-        // Weathered mossy stone build foundation
+        // Weathered stone plinth (highlights only while selected or placing)
+        var highlightPlinth = isSelPad || !!state.placingUnitKey;
         g.save();
-        g.fillStyle = 'rgba(18, 20, 17, 0.34)';
+        g.fillStyle = 'rgba(18, 20, 17, 0.3)';
         g.beginPath();
-        g.ellipse(pad.x + 2, pad.y + 4, 24, 17, 0, 0, Math.PI * 2);
+        g.ellipse(pad.x + 2, pad.y + 4, 23, 15, 0, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = isSelPad ? '#7d7564' : '#595c5e';
+        g.fillStyle = highlightPlinth ? '#7a7362' : '#565a5c';
         g.beginPath();
-        g.ellipse(pad.x, pad.y, 22, 15, 0, 0, Math.PI * 2);
+        g.ellipse(pad.x, pad.y, 21, 13.5, 0, 0, Math.PI * 2);
         g.fill();
-        g.strokeStyle = isSelPad ? '#d9b468' : '#373a3d';
-        g.lineWidth = isSelPad ? 2.4 : 1.6;
+        g.strokeStyle = highlightPlinth ? '#d9b468' : '#3a3d40';
+        g.lineWidth = highlightPlinth ? 2.4 : 1.4;
         g.stroke();
-        // Carved iron cross-socket
-        g.strokeStyle = isSelPad ? '#f0d89e' : '#8a867c';
-        g.lineWidth = 1.8;
-        g.beginPath();
-        g.moveTo(pad.x - 6, pad.y);
-        g.lineTo(pad.x + 6, pad.y);
-        g.moveTo(pad.x, pad.y - 4.5);
-        g.lineTo(pad.x, pad.y + 4.5);
-        g.stroke();
+        if (highlightPlinth) {
+          g.strokeStyle = '#f0d89e';
+          g.lineWidth = 1.8;
+          g.beginPath();
+          g.moveTo(pad.x - 6, pad.y); g.lineTo(pad.x + 6, pad.y);
+          g.moveTo(pad.x, pad.y - 4.5); g.lineTo(pad.x, pad.y + 4.5);
+          g.stroke();
+        }
         g.restore();
       }
     }
@@ -2602,11 +2632,112 @@
     }
   }
 
+  function drawTutorialBeacon(g, state) {
+    if (!state.tutorial || !state.tutorial.active) return;
+    var steps = RR.DATA.TUTORIAL_STEPS || [];
+    var step = steps[state.tutorial.step];
+    if (!step || !step.worldTarget) return;
+    var tx = step.worldTarget.x;
+    var ty = step.worldTarget.y;
+    var isHigh = state.graphics === 'high';
+    var pulse = isHigh ? (state.elapsed * 1.6) % 1 : 0.45;
+    var bob = isHigh ? Math.sin(state.elapsed * 5.2) * 7 : 0;
+
+    g.save();
+    // Expanding golden beacon ring
+    g.strokeStyle = '#ebd07c';
+    g.globalAlpha = 0.85 * (1 - pulse * 0.65);
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(tx, ty, 20 + pulse * 26, 0, Math.PI * 2);
+    g.stroke();
+
+    // Crisp inner target ring
+    g.globalAlpha = 0.95;
+    g.strokeStyle = '#d9b259';
+    g.lineWidth = 2.4;
+    g.setLineDash([6, 4]);
+    g.beginPath();
+    g.arc(tx, ty, 22, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+
+    // Bouncing downward arrow above target
+    var ay = ty - 34 + bob;
+    g.fillStyle = '#ebd07c';
+    g.strokeStyle = '#2b241c';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(tx, ay + 12);
+    g.lineTo(tx - 11, ay - 2);
+    g.lineTo(tx - 4, ay - 2);
+    g.lineTo(tx - 4, ay - 14);
+    g.lineTo(tx + 4, ay - 14);
+    g.lineTo(tx + 4, ay - 2);
+    g.lineTo(tx + 11, ay - 2);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    if (step.worldTarget.label) {
+      drawRuneLabel(g, tx, ay - 22, step.worldTarget.label, '#d9b259');
+    }
+    g.restore();
+  }
+
+  function drawScenicRocksAndBushes(g, P) {
+    // Hedgerow bushes & mossy boulders placed cleanly away from the roads
+    var bushes = [
+      { x: 430, y: 245, r: 22 }, { x: 590, y: 215, r: 24 }, { x: 875, y: 215, r: 20 },
+      { x: 385, y: 745, r: 24 }, { x: 645, y: 715, r: 22 }, { x: 895, y: 695, r: 24 }
+    ];
+    for (var b = 0; b < bushes.length; b++) {
+      var bs = bushes[b];
+      g.fillStyle = 'rgba(18, 24, 18, 0.3)';
+      g.beginPath(); g.ellipse(bs.x + 4, bs.y + 7, bs.r, bs.r * 0.65, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2b452e';
+      g.beginPath(); g.arc(bs.x, bs.y, bs.r * 0.85, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#3b5c3c';
+      g.beginPath(); g.arc(bs.x - 6, bs.y - 4, bs.r * 0.58, 0, Math.PI * 2); g.arc(bs.x + 7, bs.y - 2, bs.r * 0.52, 0, Math.PI * 2); g.fill();
+    }
+    var rocks = [
+      { x: 690, y: 205, rx: 18, ry: 12 }, { x: 1090, y: 265, rx: 22, ry: 14 },
+      { x: 990, y: 710, rx: 24, ry: 15 }, { x: 1185, y: 690, rx: 20, ry: 13 }
+    ];
+    for (var r = 0; r < rocks.length; r++) {
+      var rk = rocks[r];
+      g.fillStyle = 'rgba(18, 20, 18, 0.32)';
+      g.beginPath(); g.ellipse(rk.x + 4, rk.y + 5, rk.rx, rk.ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = P.stoneMid;
+      g.beginPath(); g.ellipse(rk.x, rk.y, rk.rx, rk.ry, -0.15, 0, Math.PI * 2); g.fill();
+      g.fillStyle = P.stoneLight;
+      g.beginPath(); g.ellipse(rk.x - 4, rk.y - 3, rk.rx * 0.55, rk.ry * 0.5, -0.15, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  var portraitCache = {};
+  function renderUnitPortraitDataUrl(key) {
+    if (portraitCache[key]) return portraitCache[key];
+    var def = RR.DATA.UNITS[key];
+    var isFlying = def && def.type === 'flying';
+    var c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    var g = c.getContext('2d');
+    g.translate(32, isFlying ? 38 : 36);
+    g.scale(0.85, 0.85);
+    drawCharacter(g, key, 1, 0, isFlying);
+    var url = c.toDataURL('image/png');
+    portraitCache[key] = url;
+    return url;
+  }
+
   /* === ANCHOR: RENDERER_EXPORTS === */
   RR.RENDERER = {
     buildMapCache: buildMapCache,
     initParticles: initParticles,
     updateParticles: updateParticles,
+    renderUnitPortraitDataUrl: renderUnitPortraitDataUrl,
     render: render
   };
 })(window.RR = window.RR || {});

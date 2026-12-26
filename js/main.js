@@ -11,6 +11,9 @@
   var pinchStartDist = 0;
   var pinchStartZoom = 1;
   var didMovePointer = false;
+  var longPressTimer = null;
+  var longPressTriggered = false;
+  var longPressOrigin = null;
   var lastFrameTime = 0;
   var lastLowRender = 0;
   var perfTimer = 0;
@@ -142,6 +145,63 @@
   }
 
   /* === ANCHOR: MAIN_INPUT === */
+  function cancelLongPress() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    longPressOrigin = null;
+  }
+
+  function distToSegment(px, py, ax, ay, bx, by) {
+    var dx = bx - ax;
+    var dy = by - ay;
+    var lenSq = dx * dx + dy * dy;
+    if (lenSq < 1) return RR.COMBAT.distance(px, py, ax, ay);
+    var t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return RR.COMBAT.distance(px, py, ax + t * dx, ay + t * dy);
+  }
+
+  function findContextTarget(wx, wy) {
+    for (var u = 0; u < state.deployedUnits.length; u++) {
+      if (RR.COMBAT.distance(wx, wy, state.deployedUnits[u].x, state.deployedUnits[u].y) <= 32) {
+        return { kind: 'unit', ref: state.deployedUnits[u] };
+      }
+    }
+    for (var t = 0; t < state.towers.length; t++) {
+      if (RR.COMBAT.distance(wx, wy, state.towers[t].x, state.towers[t].y) <= 32) {
+        return { kind: 'tower', ref: state.towers[t] };
+      }
+    }
+    for (var w = 0; w < state.spiritWolves.length; w++) {
+      if (RR.COMBAT.distance(wx, wy, state.spiritWolves[w].x, state.spiritWolves[w].y) <= 26) {
+        return { kind: 'wolf', ref: state.spiritWolves[w], title: 'Spirit Wolf', desc: 'Summoned companion prowling and biting nearby ground foes.' };
+      }
+    }
+    for (var tr = 0; tr < state.runicTraps.length; tr++) {
+      if (RR.COMBAT.distance(wx, wy, state.runicTraps[tr].x, state.runicTraps[tr].y) <= 24) {
+        return { kind: 'trap', ref: state.runicTraps[tr], title: 'Runic Trap', desc: 'Detonates on ground foes and triggers Shatter on frosted targets.' };
+      }
+    }
+    for (var r = 0; r < state.activeRuneZones.length; r++) {
+      var z = state.activeRuneZones[r];
+      if (z.type === 'frost_wall') {
+        if (distToSegment(wx, wy, z.ax, z.ay, z.bx, z.by) <= 26) {
+          return { kind: 'rune', ref: z, title: 'Frost Wall', desc: 'Chills, slows, and damages enemies crossing the ice barrier.' };
+        }
+      } else if (RR.COMBAT.distance(wx, wy, z.x, z.y) <= Math.min(54, z.radius)) {
+        var infoMap = {
+          ward: ['Ward Rune', 'Heals and cleanses allies while slowing enemies inside.'],
+          lightning_rune: ['Lightning Rune', 'Periodically zaps nearby enemies with chain lightning.'],
+          fire_rune: ['Fire Rune', 'Pulses ember heat that burns and damages foes in range.']
+        };
+        var meta = infoMap[z.type] || ['Rune Effect', 'Active ground rune spell.'];
+        return { kind: 'rune', ref: z, title: meta[0], desc: meta[1] };
+      }
+    }
+    return null;
+  }
+
   function handleCanvasTap(clientX, clientY) {
     var wp = screenToWorld(clientX, clientY);
     if (state.activeGrimoireCardId) {
@@ -197,10 +257,35 @@
   }
 
   function bindInput() {
+    document.addEventListener('pointerdown', function (ev) {
+      if (RR.UI.isContextMenuOpen() && !ev.target.closest('#context-menu')) {
+        RR.UI.closeContextMenu();
+      }
+    });
+
     canvas.addEventListener('pointerdown', function (ev) {
+      if (ev.button === 2) return;
       canvas.setPointerCapture(ev.pointerId);
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var ids = Object.keys(pointers);
+      longPressTriggered = false;
+      cancelLongPress();
+      if (ids.length === 1) {
+        longPressOrigin = { x: ev.clientX, y: ev.clientY };
+        longPressTimer = setTimeout(function () {
+          longPressTimer = null;
+          if (Object.keys(pointers).length !== 1) return;
+          var wpLp = screenToWorld(ev.clientX, ev.clientY);
+          var hit = findContextTarget(wpLp.x, wpLp.y);
+          if (hit) {
+            longPressTriggered = true;
+            didMovePointer = true;
+            dragStart = null;
+            state.runeStroke = [];
+            RR.UI.openContextMenu(state, hit, ev.clientX, ev.clientY);
+          }
+        }, 500);
+      }
       if (ids.length === 1 && state.runeMode) {
         var startW = screenToWorld(ev.clientX, ev.clientY);
         state.runeStroke = [startW];
@@ -237,6 +322,11 @@
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var ids = Object.keys(pointers);
 
+      if (ids.length > 1) cancelLongPress();
+      if (longPressOrigin && RR.COMBAT.distance(longPressOrigin.x, longPressOrigin.y, ev.clientX, ev.clientY) > 8) {
+        cancelLongPress();
+      }
+      if (longPressTriggered) return;
       if (ids.length === 2 && pinchStartDist > 0) {
         var p1 = pointers[ids[0]];
         var p2 = pointers[ids[1]];
@@ -271,6 +361,16 @@
     });
 
     function releasePointer(ev) {
+      cancelLongPress();
+      if (longPressTriggered) {
+        delete pointers[ev.pointerId];
+        if (Object.keys(pointers).length === 0) {
+          longPressTriggered = false;
+          dragStart = null;
+          canvas.classList.remove('dragging');
+        }
+        return;
+      }
       if (state.runeMode && state.runeStroke.length > 0) {
         RR.RUNES.finishStroke(state);
         delete pointers[ev.pointerId];
@@ -320,6 +420,8 @@
         state.grimoireOpen = false;
         state.campaign.open = false;
         state.codex.open = false;
+        state.menuOpen = false;
+        RR.UI.closeContextMenu();
         RR.UI.sync(state);
       }
     });
@@ -333,9 +435,16 @@
       setTimeout(resizeCanvas, 120);
     });
 
-    // Prevent long-press context menu on battlefield canvas
+    // Desktop right-click opens context menu on units, towers, traps, wolves, or runes
     canvas.addEventListener('contextmenu', function (ev) {
       ev.preventDefault();
+      var wp = screenToWorld(ev.clientX, ev.clientY);
+      var hit = findContextTarget(wp.x, wp.y);
+      if (hit) {
+        RR.UI.openContextMenu(state, hit, ev.clientX, ev.clientY);
+      } else {
+        RR.UI.closeContextMenu();
+      }
     });
 
     // Pause cleanly when browser tab is hidden
@@ -343,6 +452,53 @@
   }
 
   /* === ANCHOR: MAIN_LOOP === */
+  function focusTutorialStep() {
+    if (!state.tutorial || !state.tutorial.active) return;
+    var steps = RR.DATA.TUTORIAL_STEPS || [];
+    var cur = steps[state.tutorial.step];
+    if (cur && cur.worldTarget) {
+      state.camera.targetX = cur.worldTarget.x;
+      state.camera.targetY = cur.worldTarget.y;
+      clampCamera();
+    }
+  }
+
+  function checkTutorialProgress() {
+    if (!state.tutorial || !state.tutorial.active) return;
+    var steps = RR.DATA.TUTORIAL_STEPS || [];
+    var cur = steps[state.tutorial.step];
+    if (!cur || !cur.action) return;
+    var done = false;
+    if (cur.action === 'select_pad') {
+      done = !!state.selectedPadId || state.towers.length > 0;
+    } else if (cur.action === 'build_tower') {
+      done = state.towers.length > 0;
+    } else if (cur.action === 'pick_unit') {
+      done = !!state.placingUnitKey || state.deployedUnits.length > 0;
+    } else if (cur.action === 'deploy_unit') {
+      done = state.deployedUnits.length > 0;
+    } else if (cur.action === 'cast_rune') {
+      done = (state.activeRuneZones && state.activeRuneZones.length > 0) ||
+        (state.records && state.records.runesCast > (state.tutorial.startRunes || 0));
+    } else if (cur.action === 'start_wave') {
+      done = state.wave.current >= 1 || state.wave.status === 'running';
+    }
+    if (done) {
+      RR.AUDIO.playGold();
+      if (state.tutorial.step + 1 >= steps.length) {
+        state.tutorial.active = false;
+        state.tutorial.completed = true;
+        state.toast.text = 'Tutorial Complete! Good luck, Archmage!';
+        state.toast.timer = 2.6;
+        RR.STATE.savePreferences(state);
+      } else {
+        state.tutorial.step++;
+        focusTutorialStep();
+      }
+      RR.UI.sync(state);
+    }
+  }
+
   function updateCamera(dt) {
     var panSpeed = 480 / state.camera.zoom;
     if (keysDown['w'] || keysDown['arrowup']) state.camera.targetY -= panSpeed * dt;
@@ -384,6 +540,7 @@
     RR.COMBAT.update(state, simDt);
     RR.GRIMOIRE.update(state, simDt);
     RR.RUNES.update(state, simDt);
+    checkTutorialProgress();
 
     RR.RENDERER.render(ctx, canvas, state);
 
@@ -611,7 +768,12 @@
       },
       onToggleTutorial: function () {
         state.tutorial.active = !state.tutorial.active;
-        if (state.tutorial.active) state.tutorial.step = 0;
+        if (state.tutorial.active) {
+          state.tutorial.step = 0;
+          state.tutorial.startRunes = state.records ? state.records.runesCast : 0;
+          state.dockCollapsed = false;
+          focusTutorialStep();
+        }
         RR.UI.sync(state);
       },
       onTutorialStep: function (delta) {
@@ -623,6 +785,7 @@
           RR.STATE.savePreferences(state);
         } else {
           state.tutorial.step = Math.max(0, next);
+          focusTutorialStep();
         }
         RR.UI.sync(state);
       },
@@ -647,6 +810,20 @@
       },
       onToggleSpeed: function () {
         state.gameSpeed = state.gameSpeed === 1 ? 2 : 1;
+        RR.UI.sync(state);
+      },
+      onToggleMenu: function () {
+        state.menuOpen = !state.menuOpen;
+        if (state.menuOpen) {
+          state.showcaseOpen = false;
+          state.grimoireOpen = false;
+          state.campaign.open = false;
+          state.codex.open = false;
+        }
+        RR.UI.sync(state);
+      },
+      onToggleDebug: function () {
+        state.debugMode = !state.debugMode;
         RR.UI.sync(state);
       },
       onClaimQuest: function (kind, id) {

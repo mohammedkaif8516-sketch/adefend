@@ -205,6 +205,14 @@
         <button id="btn-speed-toggle" class="iron-btn" type="button" aria-pressed="false" title="Toggle 1x / 2x Battle Speed">
           <span id="label-speed" class="btn-label" style="display:inline">1&times;</span>
         </button>
+        <button id="btn-menu-toggle" class="iron-btn" type="button" aria-pressed="false" title="Open Game Menu">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/>
+            </svg>
+          </span>
+          <span class="btn-label">Menu</span>
+        </button>
         <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->
       </div>
     </header>
@@ -397,6 +405,8 @@
       </div>
       <h3 id="tut-title" class="tut-title">Fortify the Ramparts</h3>
       <p id="tut-body" class="tut-body"></p>
+      <div id="tut-status" class="tut-status">Do the highlighted action to continue</div>
+      <div id="tut-dots" class="tut-dots" aria-hidden="true"></div>
       <div class="tut-actions">
         <button id="btn-tut-prev" class="iron-btn compact-pill" type="button">Back</button>
         <button id="btn-tut-next" class="iron-btn wave-btn compact-pill" type="button">Next</button>
@@ -415,6 +425,23 @@
       </div>
       <div id="codex-body" class="grimoire-list"></div>
     </aside>
+    <!-- Animated Tutorial UI Pointer -->
+    <div id="tut-pointer" class="tut-pointer hidden" aria-hidden="true">
+      <span id="tut-pointer-text" class="tut-pointer-text">Tap here</span>
+      <span class="tut-pointer-arrow"></span>
+    </div>
+    <!-- Game Menu Drawer (Secondary Controls & Debug Setting) -->
+    <aside id="game-menu-drawer" class="parchment-panel hidden" aria-label="Game Menu">
+      <div class="panel-header">
+        <h2>Menu</h2>
+        <button id="btn-menu-close" class="iron-btn icon-only compact" type="button" aria-label="Close Menu">&times;</button>
+      </div>
+      <div id="game-menu-grid" class="menu-grid"></div>
+      <div class="panel-divider"></div>
+      <button id="btn-debug-toggle" class="iron-btn menu-debug-btn" type="button" aria-pressed="false">Debug: Off (FPS &amp; Send Foe)</button>
+    </aside>
+    <!-- Right-Click / Long-Press Context Menu -->
+    <div id="context-menu" class="parchment-panel hidden" role="menu" aria-label="Context Menu"></div>
     <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->
   </div>
 

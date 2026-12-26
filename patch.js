@@ -9,277 +9,456 @@ var ROOT = __dirname;
 
 var PATCHES = [
   {
-    file: 'js/runes.js',
-    marker: 'type: \'lightning_rune\'',
+    file: 'index.html',
+    marker: 'id="context-menu"',
     edits: [
       {
-        search:
-          '      state.impactEffects.push({ x: x, y: y, r: 64, colour: cfg.colour, life: 0.28, maxLife: 0.28 });\n' +
-          '      RR.AUDIO.playUiClick(620);\n' +
-          '    } else if (type === \'triangle\') {',
+        search: '    <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->',
         replace:
-          '      state.activeRuneZones.push({\n' +
-          '        type: \'lightning_rune\',\n' +
-          '        x: x,\n' +
-          '        y: y,\n' +
-          '        radius: cfg.radius * 0.85,\n' +
-          '        damage: Math.round(dmg * 0.45),\n' +
-          '        tickTimer: 1.0,\n' +
-          '        life: 4.5 * q,\n' +
-          '        maxLife: 4.5 * q,\n' +
-          '        colour: cfg.colour\n' +
-          '      });\n' +
-          '      state.impactEffects.push({ x: x, y: y, r: 64, colour: cfg.colour, life: 0.28, maxLife: 0.28 });\n' +
-          '      RR.AUDIO.playUiClick(620);\n' +
-          '    } else if (type === \'triangle\') {'
-      },
-      {
-        search:
-          '      state.impactEffects.push({ x: x, y: y, r: fRad, colour: cfg.colour, life: 0.38, maxLife: 0.38 });\n' +
-          '      RR.AUDIO.playUiClick(240);\n' +
-          '    } else if (type === \'line\') {',
-        replace:
-          '      state.activeRuneZones.push({\n' +
-          '        type: \'fire_rune\',\n' +
-          '        x: x,\n' +
-          '        y: y,\n' +
-          '        radius: fRad * 0.78,\n' +
-          '        dps: Math.round(24 * q),\n' +
-          '        tickTimer: 0.7,\n' +
-          '        life: 5.0 * q,\n' +
-          '        maxLife: 5.0 * q,\n' +
-          '        colour: cfg.colour\n' +
-          '      });\n' +
-          '      state.impactEffects.push({ x: x, y: y, r: fRad, colour: cfg.colour, life: 0.38, maxLife: 0.38 });\n' +
-          '      RR.AUDIO.playUiClick(240);\n' +
-          '    } else if (type === \'line\') {'
-      },
-      {
-        search:
-          '      } else if (zone.type === \'ward\') {\n' +
-          '        for (var w = 0; w < state.activeEnemies.length; w++) {\n' +
-          '          var wf = state.activeEnemies[w];\n' +
-          '          if (RR.COMBAT.distance(zone.x, zone.y, wf.x, wf.y) <= zone.radius) {\n' +
-          '            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.5);\n' +
-          '          }\n' +
-          '        }\n' +
-          '      }\n' +
-          '      alive.push(zone);',
-        replace:
-          '      } else if (zone.type === \'ward\') {\n' +
-          '        for (var w = 0; w < state.activeEnemies.length; w++) {\n' +
-          '          var wf = state.activeEnemies[w];\n' +
-          '          if (RR.COMBAT.distance(zone.x, zone.y, wf.x, wf.y) <= zone.radius) {\n' +
-          '            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.6);\n' +
-          '          }\n' +
-          '        }\n' +
-          '        zone.healTick = (typeof zone.healTick === \'number\' ? zone.healTick : 1.1) - dt;\n' +
-          '        if (zone.healTick <= 0) {\n' +
-          '          zone.healTick = 1.2;\n' +
-          '          var allies = state.deployedUnits.concat(state.towers);\n' +
-          '          for (var a = 0; a < allies.length; a++) {\n' +
-          '            if (RR.COMBAT.distance(zone.x, zone.y, allies[a].x, allies[a].y) <= zone.radius) {\n' +
-          '              if (allies[a].hp < allies[a].maxHp) allies[a].hp = Math.min(allies[a].maxHp, allies[a].hp + 12);\n' +
-          '              allies[a].curseTimer = 0;\n' +
-          '            }\n' +
-          '          }\n' +
-          '        }\n' +
-          '      } else if (zone.type === \'lightning_rune\') {\n' +
-          '        zone.tickTimer -= dt;\n' +
-          '        if (zone.tickTimer <= 0) {\n' +
-          '          zone.tickTimer = 1.1;\n' +
-          '          var nearest = null;\n' +
-          '          var bestD = zone.radius;\n' +
-          '          for (var le = 0; le < state.activeEnemies.length; le++) {\n' +
-          '            var lf = state.activeEnemies[le];\n' +
-          '            if (lf.hp <= 0) continue;\n' +
-          '            var ld = RR.COMBAT.distance(zone.x, zone.y, lf.x, lf.y);\n' +
-          '            if (ld <= bestD) {\n' +
-          '              bestD = ld;\n' +
-          '              nearest = lf;\n' +
-          '            }\n' +
-          '          }\n' +
-          '          if (nearest) {\n' +
-          '            nearest.hp = Math.max(0, nearest.hp - zone.damage);\n' +
-          '            nearest.hitFlash = 0.2;\n' +
-          '            state.impactEffects.push({\n' +
-          '              type: \'chain\', x: zone.x, y: zone.y, tx: nearest.x, ty: nearest.y - 8, colour: zone.colour, life: 0.25, maxLife: 0.25\n' +
-          '            });\n' +
-          '          }\n' +
-          '        }\n' +
-          '      } else if (zone.type === \'fire_rune\') {\n' +
-          '        zone.tickTimer -= dt;\n' +
-          '        if (zone.tickTimer <= 0) {\n' +
-          '          zone.tickTimer = 0.75;\n' +
-          '          var burnedAny = false;\n' +
-          '          for (var fe = 0; fe < state.activeEnemies.length; fe++) {\n' +
-          '            var ff = state.activeEnemies[fe];\n' +
-          '            if (ff.hp <= 0) continue;\n' +
-          '            if (RR.COMBAT.distance(zone.x, zone.y, ff.x, ff.y) <= zone.radius) {\n' +
-          '              ff.hp = Math.max(0, ff.hp - Math.round(zone.dps * 0.75));\n' +
-          '              ff.burnTimer = Math.max(ff.burnTimer || 0, 2.5);\n' +
-          '              ff.hitFlash = 0.16;\n' +
-          '              burnedAny = true;\n' +
-          '            }\n' +
-          '          }\n' +
-          '          if (burnedAny) {\n' +
-          '            state.impactEffects.push({ x: zone.x, y: zone.y, r: zone.radius, colour: zone.colour, life: 0.28, maxLife: 0.28 });\n' +
-          '          }\n' +
-          '        }\n' +
-          '      }\n' +
-          '      alive.push(zone);'
+          '    <!-- Right-Click / Long-Press Context Menu -->\n' +
+          '    <div id="context-menu" class="parchment-panel hidden" role="menu" aria-label="Context Menu"></div>\n' +
+          '    <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->'
       }
     ]
   },
   {
-    file: 'js/renderer.js',
-    marker: 'function drawRuneLabel(g, x, y, text, colour)',
+    file: 'styles.css',
+    marker: '/* CONTEXT_MENU */',
     edits: [
       {
-        search:
-          '  function drawRuneZonesAndStroke(g, state) {\n' +
-          '    // Active Ward rings and Frost Walls\n' +
-          '    if (state.activeRuneZones && state.activeRuneZones.length) {\n' +
-          '      for (var i = 0; i < state.activeRuneZones.length; i++) {\n' +
-          '        var z = state.activeRuneZones[i];\n' +
-          '        var alpha = Math.min(1, z.life / Math.min(1.5, z.maxLife));\n' +
-          '        g.save();\n' +
-          '        g.globalAlpha = alpha * 0.78;\n' +
-          '        if (z.type === \'ward\') {\n' +
-          '          g.fillStyle = \'rgba(209, 178, 98, 0.14)\';\n' +
-          '          g.beginPath();\n' +
-          '          g.arc(z.x, z.y, z.radius, 0, Math.PI * 2);\n' +
-          '          g.fill();\n' +
-          '          g.strokeStyle = z.colour;\n' +
-          '          g.lineWidth = 2.6;\n' +
-          '          g.stroke();\n' +
-          '        } else if (z.type === \'frost_wall\') {\n' +
-          '          g.strokeStyle = \'#345869\';\n' +
-          '          g.lineWidth = 14;\n' +
-          '          g.lineCap = \'round\';\n' +
-          '          g.beginPath();\n' +
-          '          g.moveTo(z.ax, z.ay);\n' +
-          '          g.lineTo(z.bx, z.by);\n' +
-          '          g.stroke();\n' +
-          '          g.strokeStyle = \'#9bc6d9\';\n' +
-          '          g.lineWidth = 7;\n' +
-          '          g.stroke();\n' +
-          '        }\n' +
-          '        g.restore();\n' +
-          '      }\n' +
-          '    }',
+        search: '/* === ANCHOR: CSS_RESPONSIVE === */',
         replace:
-          '  function drawRuneLabel(g, x, y, text, colour) {\n' +
-          '    g.save();\n' +
-          '    g.font = \'700 10px "Trebuchet MS", sans-serif\';\n' +
-          '    g.textAlign = \'center\';\n' +
-          '    var tw = g.measureText(text).width + 12;\n' +
-          '    g.fillStyle = \'rgba(28, 24, 20, 0.84)\';\n' +
-          '    g.fillRect(x - tw * 0.5, y - 9, tw, 15);\n' +
-          '    g.strokeStyle = colour;\n' +
-          '    g.lineWidth = 1.2;\n' +
-          '    g.strokeRect(x - tw * 0.5, y - 9, tw, 15);\n' +
-          '    g.fillStyle = \'#f2e5c9\';\n' +
-          '    g.fillText(text, x, y + 2);\n' +
-          '    g.restore();\n' +
+          '/* CONTEXT_MENU */\n' +
+          '#context-menu {\n' +
+          '  position: fixed;\n' +
+          '  min-width: 210px;\n' +
+          '  max-width: min(260px, calc(100vw - 20px));\n' +
+          '  padding: 8px 9px;\n' +
+          '  display: flex;\n' +
+          '  flex-direction: column;\n' +
+          '  gap: 5px;\n' +
+          '  z-index: 52;\n' +
+          '}\n\n' +
+          '.ctx-head {\n' +
+          '  display: flex;\n' +
+          '  align-items: center;\n' +
+          '  justify-content: space-between;\n' +
+          '  gap: 6px;\n' +
+          '  padding-bottom: 5px;\n' +
+          '  border-bottom: 1px solid rgba(87, 70, 54, 0.35);\n' +
+          '}\n\n' +
+          '.ctx-title {\n' +
+          '  font-family: var(--font-serif);\n' +
+          '  font-size: 13.5px;\n' +
+          '  font-weight: 700;\n' +
+          '  color: var(--ink-dark);\n' +
+          '}\n\n' +
+          '.ctx-sub {\n' +
+          '  font-size: 11px;\n' +
+          '  font-weight: 700;\n' +
+          '  color: var(--ink-muted);\n' +
+          '}\n\n' +
+          '.ctx-info-box {\n' +
+          '  padding: 5px 7px;\n' +
+          '  border-radius: 5px;\n' +
+          '  background: rgba(255, 249, 236, 0.65);\n' +
+          '  border: 1px solid rgba(92, 74, 54, 0.32);\n' +
+          '  font-size: 11.5px;\n' +
+          '  line-height: 1.35;\n' +
+          '  color: var(--ink-dark);\n' +
+          '}\n\n' +
+          '.ctx-btn {\n' +
+          '  width: 100%;\n' +
+          '  min-height: 40px;\n' +
+          '  justify-content: space-between;\n' +
+          '  padding: 6px 10px;\n' +
+          '  font-size: 12px;\n' +
+          '}\n\n' +
+          '.ctx-pri-row {\n' +
+          '  display: grid;\n' +
+          '  grid-template-columns: repeat(3, 1fr);\n' +
+          '  gap: 4px;\n' +
+          '}\n\n' +
+          '.ctx-pri-row .iron-btn {\n' +
+          '  min-height: 40px;\n' +
+          '  min-width: 0;\n' +
+          '  padding: 4px 4px;\n' +
+          '  font-size: 11px;\n' +
+          '}\n\n' +
+          '/* === ANCHOR: CSS_RESPONSIVE === */'
+      }
+    ]
+  },
+  {
+    file: 'js/ui.js',
+    marker: 'function openContextMenu(',
+    edits: [
+      {
+        search: '      btnDebug: document.getElementById(\'btn-debug-toggle\')',
+        replace:
+          '      btnDebug: document.getElementById(\'btn-debug-toggle\'),\n' +
+          '      contextMenu: document.getElementById(\'context-menu\')'
+      },
+      {
+        search:
+          '  RR.UI = {\n' +
+          '    init: init,\n' +
+          '    sync: sync,\n' +
+          '    syncPerf: syncPerf\n' +
+          '  };',
+        replace:
+          '  var ctxState = { open: false, target: null, confirmSell: false, handlers: null, state: null };\n\n' +
+          '  function closeContextMenu() {\n' +
+          '    ctxState.open = false;\n' +
+          '    ctxState.target = null;\n' +
+          '    ctxState.confirmSell = false;\n' +
+          '    if (els.contextMenu) {\n' +
+          '      els.contextMenu.classList.add(\'hidden\');\n' +
+          '      els.contextMenu.innerHTML = \'\';\n' +
+          '    }\n' +
           '  }\n\n' +
-          '  function drawRuneZonesAndStroke(g, state) {\n' +
-          '    var isHigh = state.graphics === \'high\';\n' +
-          '    var pulse = isHigh ? 0.5 + 0.5 * Math.sin(state.elapsed * 4.2) : 0.5;\n' +
-          '    // Inscribed ground runes showing their active area & effect\n' +
-          '    if (state.activeRuneZones && state.activeRuneZones.length) {\n' +
-          '      for (var i = 0; i < state.activeRuneZones.length; i++) {\n' +
-          '        var z = state.activeRuneZones[i];\n' +
-          '        var pct = z.maxLife > 0 ? Math.max(0, Math.min(1, z.life / z.maxLife)) : 0;\n' +
-          '        var alpha = Math.min(1, z.life / Math.min(1.2, z.maxLife));\n' +
-          '        g.save();\n' +
-          '        g.globalAlpha = alpha * 0.88;\n' +
-          '        if (z.type === \'ward\') {\n' +
-          '          // Inscribed golden Ward circle + inner shield cross + duration arc\n' +
-          '          g.fillStyle = \'rgba(209, 178, 98, 0.14)\';\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
-          '          g.strokeStyle = \'rgba(209, 178, 98, 0.45)\';\n' +
-          '          g.lineWidth = 1.6;\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius * 0.78, 0, Math.PI * 2); g.stroke();\n' +
-          '          g.strokeStyle = z.colour;\n' +
-          '          g.lineWidth = 3;\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
-          '          // Center heal cross\n' +
-          '          g.strokeStyle = \'#ebd38a\';\n' +
-          '          g.lineWidth = 2.6;\n' +
-          '          g.beginPath();\n' +
-          '          g.moveTo(z.x - 9, z.y); g.lineTo(z.x + 9, z.y);\n' +
-          '          g.moveTo(z.x, z.y - 9); g.lineTo(z.x, z.y + 9);\n' +
-          '          g.stroke();\n' +
-          '          drawRuneLabel(g, z.x, z.y + 24, \'WARD · Heal & Slow\', z.colour);\n' +
-          '        } else if (z.type === \'lightning_rune\') {\n' +
-          '          // Inscribed storm-blue Zigzag rune on the ground\n' +
-          '          g.fillStyle = \'rgba(139, 180, 212, 0.11)\';\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
-          '          g.strokeStyle = z.colour;\n' +
-          '          g.lineWidth = 2.4;\n' +
-          '          g.setLineDash([7, 5]);\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
-          '          g.setLineDash([]);\n' +
-          '          // Carved lightning bolt sigil\n' +
-          '          g.strokeStyle = \'#b5d7f0\';\n' +
-          '          g.lineWidth = 3.2;\n' +
-          '          g.lineJoin = \'miter\';\n' +
-          '          g.beginPath();\n' +
-          '          g.moveTo(z.x - 14, z.y - 16);\n' +
-          '          g.lineTo(z.x + 6, z.y - 3);\n' +
-          '          g.lineTo(z.x - 6, z.y + 3);\n' +
-          '          g.lineTo(z.x + 14, z.y + 16);\n' +
-          '          g.stroke();\n' +
-          '          drawRuneLabel(g, z.x, z.y + 28, \'LIGHTNING · Zaps Foes\', z.colour);\n' +
-          '        } else if (z.type === \'fire_rune\') {\n' +
-          '          // Inscribed ember Triangle rune on the ground\n' +
-          '          g.fillStyle = \'rgba(201, 98, 52, \' + (0.14 + pulse * 0.06).toFixed(2) + \')\';\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
-          '          g.strokeStyle = z.colour;\n' +
-          '          g.lineWidth = 2.6;\n' +
-          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
-          '          // Carved equilateral fire triangle\n' +
-          '          var tr = 22;\n' +
-          '          g.strokeStyle = \'#e68c57\';\n' +
-          '          g.lineWidth = 3;\n' +
-          '          g.beginPath();\n' +
-          '          g.moveTo(z.x, z.y - tr);\n' +
-          '          g.lineTo(z.x + tr * 0.88, z.y + tr * 0.65);\n' +
-          '          g.lineTo(z.x - tr * 0.88, z.y + tr * 0.65);\n' +
-          '          g.closePath();\n' +
-          '          g.stroke();\n' +
-          '          drawRuneLabel(g, z.x, z.y + 28, \'FIRE · Burns Area\', z.colour);\n' +
-          '        } else if (z.type === \'frost_wall\') {\n' +
-          '          // Crystalline Frost Wall barrier + ice spikes along the drawn line\n' +
-          '          g.strokeStyle = \'#2f5061\';\n' +
-          '          g.lineWidth = 16;\n' +
-          '          g.lineCap = \'round\';\n' +
-          '          g.beginPath(); g.moveTo(z.ax, z.ay); g.lineTo(z.bx, z.by); g.stroke();\n' +
-          '          g.strokeStyle = \'#9bc6d9\';\n' +
-          '          g.lineWidth = 8;\n' +
-          '          g.stroke();\n' +
-          '          // Faceted ice crystals along the wall\n' +
-          '          var mx = (z.ax + z.bx) * 0.5;\n' +
-          '          var my = (z.ay + z.by) * 0.5;\n' +
-          '          g.fillStyle = \'#cde6f0\';\n' +
-          '          for (var c = 0; c <= 4; c++) {\n' +
-          '            var frac = c / 4;\n' +
-          '            var cx = z.ax + (z.bx - z.ax) * frac;\n' +
-          '            var cy = z.ay + (z.by - z.ay) * frac;\n' +
-          '            g.beginPath();\n' +
-          '            g.moveTo(cx, cy - 11);\n' +
-          '            g.lineTo(cx + 5, cy);\n' +
-          '            g.lineTo(cx, cy + 7);\n' +
-          '            g.lineTo(cx - 5, cy);\n' +
-          '            g.closePath();\n' +
-          '            g.fill();\n' +
-          '          }\n' +
-          '          drawRuneLabel(g, mx, my + 24, \'FROST WALL · Chills\', z.colour);\n' +
+          '  function positionContextMenu(clientX, clientY) {\n' +
+          '    var m = els.contextMenu;\n' +
+          '    m.style.left = \'0px\';\n' +
+          '    m.style.top = \'0px\';\n' +
+          '    m.classList.remove(\'hidden\');\n' +
+          '    var rect = m.getBoundingClientRect();\n' +
+          '    var pad = 10;\n' +
+          '    var left = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, clientX));\n' +
+          '    var top = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, clientY));\n' +
+          '    m.style.left = Math.round(left) + \'px\';\n' +
+          '    m.style.top = Math.round(top) + \'px\';\n' +
+          '  }\n\n' +
+          '  function renderContextMenu(clientX, clientY) {\n' +
+          '    var t = ctxState.target;\n' +
+          '    var st = ctxState.state;\n' +
+          '    var m = els.contextMenu;\n' +
+          '    if (!t || !st || !m) return;\n' +
+          '    m.innerHTML = \'\';\n\n' +
+          '    if (t.kind === \'unit\' || t.kind === \'tower\') {\n' +
+          '      var ent = t.ref;\n' +
+          '      var def = RR.STATE.getEntityDef(ent);\n' +
+          '      if (!def) { closeContextMenu(); return; }\n' +
+          '      var isUnit = t.kind === \'unit\';\n' +
+          '      var lv = isUnit ? (ent.level || 1) : 1;\n' +
+          '      var baseGold = isUnit ? (ent.totalGoldSpent || def.cost.gold || 0) : (def.cost.gold || 0);\n' +
+          '      var refund = Math.round(baseGold * 0.7);\n\n' +
+          '      var head = document.createElement(\'div\');\n' +
+          '      head.className = \'ctx-head\';\n' +
+          '      head.innerHTML = \'<span class="ctx-title">\' + def.name + \'</span>\' +\n' +
+          '        \'<span class="ctx-sub">\' + (isUnit ? \'Lv \' + lv + \'/8\' : \'Tower\') + \'</span>\';\n' +
+          '      m.appendChild(head);\n\n' +
+          '      // Info\n' +
+          '      var btnInfo = document.createElement(\'button\');\n' +
+          '      btnInfo.type = \'button\';\n' +
+          '      btnInfo.className = \'iron-btn ctx-btn\';\n' +
+          '      btnInfo.textContent = \'Info & Stats\';\n' +
+          '      btnInfo.addEventListener(\'click\', function () {\n' +
+          '        st.selectedUid = ent.uid;\n' +
+          '        st.selectedPadId = null;\n' +
+          '        RR.AUDIO.playUiClick(400);\n' +
+          '        closeContextMenu();\n' +
+          '        sync(st);\n' +
+          '      });\n' +
+          '      m.appendChild(btnInfo);\n\n' +
+          '      // Upgrade (for units)\n' +
+          '      if (isUnit) {\n' +
+          '        var btnUpg = document.createElement(\'button\');\n' +
+          '        btnUpg.type = \'button\';\n' +
+          '        btnUpg.className = \'iron-btn upgrade-btn ctx-btn\';\n' +
+          '        if (lv >= RR.DATA.UPGRADES.maxLevel) {\n' +
+          '          btnUpg.textContent = \'Ascended (Max Lv 8)\';\n' +
+          '          btnUpg.disabled = true;\n' +
+          '        } else {\n' +
+          '          var cost = RR.UNITS.getUpgradeCost(ent.key, lv + 1);\n' +
+          '          var cp = [];\n' +
+          '          if (cost.gold) cp.push(cost.gold + \'g\');\n' +
+          '          if (cost.nectar) cp.push(cost.nectar + \'n\');\n' +
+          '          if (cost.diamonds) cp.push(cost.diamonds + \'◆\');\n' +
+          '          btnUpg.textContent = \'Upgrade Lv \' + (lv + 1) + \' (\' + cp.join(\' · \') + \')\';\n' +
+          '          btnUpg.disabled = !RR.ECONOMY.canAfford(st, cost);\n' +
+          '          btnUpg.addEventListener(\'click\', function () {\n' +
+          '            if (RR.UNITS.upgrade(st, ent.uid)) {\n' +
+          '              RR.STATE.savePreferences(st);\n' +
+          '              closeContextMenu();\n' +
+          '              sync(st);\n' +
+          '            }\n' +
+          '          });\n' +
           '        }\n' +
-          '        g.restore();\n' +
+          '        m.appendChild(btnUpg);\n' +
+          '      }\n\n' +
+          '      // Target Priority\n' +
+          '      var priRow = document.createElement(\'div\');\n' +
+          '      priRow.className = \'ctx-pri-row\';\n' +
+          '      var pris = [[\'first\', \'First\'], [\'strongest\', \'Strong\'], [\'closest\', \'Close\']];\n' +
+          '      for (var p = 0; p < pris.length; p++) {\n' +
+          '        (function (pair) {\n' +
+          '          var pb = document.createElement(\'button\');\n' +
+          '          pb.type = \'button\';\n' +
+          '          pb.className = \'iron-btn\';\n' +
+          '          pb.textContent = pair[1];\n' +
+          '          pb.setAttribute(\'aria-pressed\', ent.priority === pair[0] ? \'true\' : \'false\');\n' +
+          '          pb.addEventListener(\'click\', function () {\n' +
+          '            ent.priority = pair[0];\n' +
+          '            RR.AUDIO.playUiClick(370);\n' +
+          '            closeContextMenu();\n' +
+          '            sync(st);\n' +
+          '          });\n' +
+          '          priRow.appendChild(pb);\n' +
+          '        })(pris[p]);\n' +
           '      }\n' +
-          '    }'
+          '      m.appendChild(priRow);\n\n' +
+          '      // Show Range\n' +
+          '      var btnRng = document.createElement(\'button\');\n' +
+          '      btnRng.type = \'button\';\n' +
+          '      btnRng.className = \'iron-btn ctx-btn\';\n' +
+          '      btnRng.textContent = st.selectedUid === ent.uid ? \'Hide Range\' : \'Show Range\';\n' +
+          '      btnRng.addEventListener(\'click\', function () {\n' +
+          '        st.selectedUid = st.selectedUid === ent.uid ? null : ent.uid;\n' +
+          '        RR.AUDIO.playUiClick(390);\n' +
+          '        closeContextMenu();\n' +
+          '        sync(st);\n' +
+          '      });\n' +
+          '      m.appendChild(btnRng);\n\n' +
+          '      // Sell / Dismiss with confirmation\n' +
+          '      var btnSell = document.createElement(\'button\');\n' +
+          '      btnSell.type = \'button\';\n' +
+          '      btnSell.className = \'iron-btn danger-btn ctx-btn\';\n' +
+          '      btnSell.textContent = ctxState.confirmSell\n' +
+          '        ? \'Confirm Sell (+\' + refund + \'g)?\'\n' +
+          '        : \'Sell (+\' + refund + \'g)\';\n' +
+          '      btnSell.addEventListener(\'click\', function () {\n' +
+          '        if (!ctxState.confirmSell) {\n' +
+          '          ctxState.confirmSell = true;\n' +
+          '          RR.AUDIO.playUiClick(300);\n' +
+          '          renderContextMenu(clientX, clientY);\n' +
+          '          return;\n' +
+          '        }\n' +
+          '        if (t.kind === \'tower\') RR.COMBAT.sellTower(st, ent.uid);\n' +
+          '        else RR.UNITS.dismiss(st, ent.uid);\n' +
+          '        closeContextMenu();\n' +
+          '        sync(st);\n' +
+          '      });\n' +
+          '      m.appendChild(btnSell);\n' +
+          '    } else {\n' +
+          '      // Summons (Spirit Wolf), Runic Traps, and Ground Rune Effects\n' +
+          '      var lifeLeft = Math.max(0, t.ref.life || 0).toFixed(1) + \'s left\';\n' +
+          '      var head2 = document.createElement(\'div\');\n' +
+          '      head2.className = \'ctx-head\';\n' +
+          '      head2.innerHTML = \'<span class="ctx-title">\' + t.title + \'</span>\' +\n' +
+          '        \'<span class="ctx-sub">\' + lifeLeft + \'</span>\';\n' +
+          '      m.appendChild(head2);\n\n' +
+          '      var infoBox = document.createElement(\'div\');\n' +
+          '      infoBox.className = \'ctx-info-box\';\n' +
+          '      infoBox.textContent = t.desc;\n' +
+          '      m.appendChild(infoBox);\n\n' +
+          '      var btnDismiss = document.createElement(\'button\');\n' +
+          '      btnDismiss.type = \'button\';\n' +
+          '      btnDismiss.className = \'iron-btn danger-btn ctx-btn\';\n' +
+          '      btnDismiss.textContent = \'Dismiss\';\n' +
+          '      btnDismiss.addEventListener(\'click\', function () {\n' +
+          '        if (t.kind === \'trap\') {\n' +
+          '          var idxT = st.runicTraps.indexOf(t.ref);\n' +
+          '          if (idxT !== -1) st.runicTraps.splice(idxT, 1);\n' +
+          '        } else if (t.kind === \'wolf\') {\n' +
+          '          var idxW = st.spiritWolves.indexOf(t.ref);\n' +
+          '          if (idxW !== -1) st.spiritWolves.splice(idxW, 1);\n' +
+          '        } else if (t.kind === \'rune\') {\n' +
+          '          var idxR = st.activeRuneZones.indexOf(t.ref);\n' +
+          '          if (idxR !== -1) st.activeRuneZones.splice(idxR, 1);\n' +
+          '        }\n' +
+          '        RR.AUDIO.playUiClick(240);\n' +
+          '        closeContextMenu();\n' +
+          '        sync(st);\n' +
+          '      });\n' +
+          '      m.appendChild(btnDismiss);\n' +
+          '    }\n' +
+          '    positionContextMenu(clientX, clientY);\n' +
+          '  }\n\n' +
+          '  function openContextMenu(state, target, clientX, clientY) {\n' +
+          '    ctxState.open = true;\n' +
+          '    ctxState.state = state;\n' +
+          '    ctxState.target = target;\n' +
+          '    ctxState.confirmSell = false;\n' +
+          '    RR.AUDIO.playUiClick(410);\n' +
+          '    renderContextMenu(clientX, clientY);\n' +
+          '  }\n\n' +
+          '  RR.UI = {\n' +
+          '    init: init,\n' +
+          '    sync: sync,\n' +
+          '    syncPerf: syncPerf,\n' +
+          '    openContextMenu: openContextMenu,\n' +
+          '    closeContextMenu: closeContextMenu,\n' +
+          '    isContextMenuOpen: function () { return ctxState.open; }\n' +
+          '  };'
+      }
+    ]
+  },
+  {
+    file: 'js/main.js',
+    marker: 'function findContextTarget(wx, wy)',
+    edits: [
+      {
+        search: '  var didMovePointer = false;',
+        replace:
+          '  var didMovePointer = false;\n' +
+          '  var longPressTimer = null;\n' +
+          '  var longPressTriggered = false;\n' +
+          '  var longPressOrigin = null;'
+      },
+      {
+        search: '  function handleCanvasTap(clientX, clientY) {',
+        replace:
+          '  function cancelLongPress() {\n' +
+          '    if (longPressTimer) {\n' +
+          '      clearTimeout(longPressTimer);\n' +
+          '      longPressTimer = null;\n' +
+          '    }\n' +
+          '    longPressOrigin = null;\n' +
+          '  }\n\n' +
+          '  function distToSegment(px, py, ax, ay, bx, by) {\n' +
+          '    var dx = bx - ax;\n' +
+          '    var dy = by - ay;\n' +
+          '    var lenSq = dx * dx + dy * dy;\n' +
+          '    if (lenSq < 1) return RR.COMBAT.distance(px, py, ax, ay);\n' +
+          '    var t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));\n' +
+          '    return RR.COMBAT.distance(px, py, ax + t * dx, ay + t * dy);\n' +
+          '  }\n\n' +
+          '  function findContextTarget(wx, wy) {\n' +
+          '    for (var u = 0; u < state.deployedUnits.length; u++) {\n' +
+          '      if (RR.COMBAT.distance(wx, wy, state.deployedUnits[u].x, state.deployedUnits[u].y) <= 32) {\n' +
+          '        return { kind: \'unit\', ref: state.deployedUnits[u] };\n' +
+          '      }\n' +
+          '    }\n' +
+          '    for (var t = 0; t < state.towers.length; t++) {\n' +
+          '      if (RR.COMBAT.distance(wx, wy, state.towers[t].x, state.towers[t].y) <= 32) {\n' +
+          '        return { kind: \'tower\', ref: state.towers[t] };\n' +
+          '      }\n' +
+          '    }\n' +
+          '    for (var w = 0; w < state.spiritWolves.length; w++) {\n' +
+          '      if (RR.COMBAT.distance(wx, wy, state.spiritWolves[w].x, state.spiritWolves[w].y) <= 26) {\n' +
+          '        return { kind: \'wolf\', ref: state.spiritWolves[w], title: \'Spirit Wolf\', desc: \'Summoned companion prowling and biting nearby ground foes.\' };\n' +
+          '      }\n' +
+          '    }\n' +
+          '    for (var tr = 0; tr < state.runicTraps.length; tr++) {\n' +
+          '      if (RR.COMBAT.distance(wx, wy, state.runicTraps[tr].x, state.runicTraps[tr].y) <= 24) {\n' +
+          '        return { kind: \'trap\', ref: state.runicTraps[tr], title: \'Runic Trap\', desc: \'Detonates on ground foes and triggers Shatter on frosted targets.\' };\n' +
+          '      }\n' +
+          '    }\n' +
+          '    for (var r = 0; r < state.activeRuneZones.length; r++) {\n' +
+          '      var z = state.activeRuneZones[r];\n' +
+          '      if (z.type === \'frost_wall\') {\n' +
+          '        if (distToSegment(wx, wy, z.ax, z.ay, z.bx, z.by) <= 26) {\n' +
+          '          return { kind: \'rune\', ref: z, title: \'Frost Wall\', desc: \'Chills, slows, and damages enemies crossing the ice barrier.\' };\n' +
+          '        }\n' +
+          '      } else if (RR.COMBAT.distance(wx, wy, z.x, z.y) <= Math.min(54, z.radius)) {\n' +
+          '        var infoMap = {\n' +
+          '          ward: [\'Ward Rune\', \'Heals and cleanses allies while slowing enemies inside.\'],\n' +
+          '          lightning_rune: [\'Lightning Rune\', \'Periodically zaps nearby enemies with chain lightning.\'],\n' +
+          '          fire_rune: [\'Fire Rune\', \'Pulses ember heat that burns and damages foes in range.\']\n' +
+          '        };\n' +
+          '        var meta = infoMap[z.type] || [\'Rune Effect\', \'Active ground rune spell.\'];\n' +
+          '        return { kind: \'rune\', ref: z, title: meta[0], desc: meta[1] };\n' +
+          '      }\n' +
+          '    }\n' +
+          '    return null;\n' +
+          '  }\n\n' +
+          '  function handleCanvasTap(clientX, clientY) {'
+      },
+      {
+        search:
+          '    canvas.addEventListener(\'pointerdown\', function (ev) {\n' +
+          '      canvas.setPointerCapture(ev.pointerId);\n' +
+          '      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };\n' +
+          '      var ids = Object.keys(pointers);',
+        replace:
+          '    document.addEventListener(\'pointerdown\', function (ev) {\n' +
+          '      if (RR.UI.isContextMenuOpen() && !ev.target.closest(\'#context-menu\')) {\n' +
+          '        RR.UI.closeContextMenu();\n' +
+          '      }\n' +
+          '    });\n\n' +
+          '    canvas.addEventListener(\'pointerdown\', function (ev) {\n' +
+          '      if (ev.button === 2) return;\n' +
+          '      canvas.setPointerCapture(ev.pointerId);\n' +
+          '      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };\n' +
+          '      var ids = Object.keys(pointers);\n' +
+          '      longPressTriggered = false;\n' +
+          '      cancelLongPress();\n' +
+          '      if (ids.length === 1) {\n' +
+          '        longPressOrigin = { x: ev.clientX, y: ev.clientY };\n' +
+          '        longPressTimer = setTimeout(function () {\n' +
+          '          longPressTimer = null;\n' +
+          '          if (Object.keys(pointers).length !== 1) return;\n' +
+          '          var wpLp = screenToWorld(ev.clientX, ev.clientY);\n' +
+          '          var hit = findContextTarget(wpLp.x, wpLp.y);\n' +
+          '          if (hit) {\n' +
+          '            longPressTriggered = true;\n' +
+          '            didMovePointer = true;\n' +
+          '            dragStart = null;\n' +
+          '            state.runeStroke = [];\n' +
+          '            RR.UI.openContextMenu(state, hit, ev.clientX, ev.clientY);\n' +
+          '          }\n' +
+          '        }, 500);\n' +
+          '      }'
+      },
+      {
+        search:
+          '      if (ids.length === 2 && pinchStartDist > 0) {',
+        replace:
+          '      if (ids.length > 1) cancelLongPress();\n' +
+          '      if (longPressOrigin && RR.COMBAT.distance(longPressOrigin.x, longPressOrigin.y, ev.clientX, ev.clientY) > 8) {\n' +
+          '        cancelLongPress();\n' +
+          '      }\n' +
+          '      if (longPressTriggered) return;\n' +
+          '      if (ids.length === 2 && pinchStartDist > 0) {'
+      },
+      {
+        search:
+          '    function releasePointer(ev) {\n' +
+          '      if (state.runeMode && state.runeStroke.length > 0) {',
+        replace:
+          '    function releasePointer(ev) {\n' +
+          '      cancelLongPress();\n' +
+          '      if (longPressTriggered) {\n' +
+          '        delete pointers[ev.pointerId];\n' +
+          '        if (Object.keys(pointers).length === 0) {\n' +
+          '          longPressTriggered = false;\n' +
+          '          dragStart = null;\n' +
+          '          canvas.classList.remove(\'dragging\');\n' +
+          '        }\n' +
+          '        return;\n' +
+          '      }\n' +
+          '      if (state.runeMode && state.runeStroke.length > 0) {'
+      },
+      {
+        search:
+          '    // Prevent long-press context menu on battlefield canvas\n' +
+          '    canvas.addEventListener(\'contextmenu\', function (ev) {\n' +
+          '      ev.preventDefault();\n' +
+          '    });',
+        replace:
+          '    // Desktop right-click opens context menu on units, towers, traps, wolves, or runes\n' +
+          '    canvas.addEventListener(\'contextmenu\', function (ev) {\n' +
+          '      ev.preventDefault();\n' +
+          '      var wp = screenToWorld(ev.clientX, ev.clientY);\n' +
+          '      var hit = findContextTarget(wp.x, wp.y);\n' +
+          '      if (hit) {\n' +
+          '        RR.UI.openContextMenu(state, hit, ev.clientX, ev.clientY);\n' +
+          '      } else {\n' +
+          '        RR.UI.closeContextMenu();\n' +
+          '      }\n' +
+          '    });'
+      },
+      {
+        search:
+          '        state.codex.open = false;\n' +
+          '        state.menuOpen = false;\n' +
+          '        RR.UI.sync(state);',
+        replace:
+          '        state.codex.open = false;\n' +
+          '        state.menuOpen = false;\n' +
+          '        RR.UI.closeContextMenu();\n' +
+          '        RR.UI.sync(state);'
       }
     ]
   }
@@ -347,7 +526,7 @@ function run() {
   }
 
   if (!plans.length) {
-    console.log('\nRune visual patch is already applied (' + alreadyApplied + ' files).');
+    console.log('\nPart B (Context Menu) is already applied (' + alreadyApplied + ' files).');
     return;
   }
 
@@ -364,7 +543,7 @@ function run() {
     fs.writeFileSync(plans[w].fullPath, plans[w].output, 'utf8');
     console.log('[WROTE] ' + plans[w].file);
   }
-  console.log('\nGround rune visuals applied successfully.');
+  console.log('\nPart B (Context Menu) applied successfully.');
 }
 
 run();
