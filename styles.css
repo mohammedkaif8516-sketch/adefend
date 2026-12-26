@@ -1643,6 +1643,84 @@ body.debug-mode #btn-spawn-test {
   font-size: 11px;
 }
 
+/* MOBILE_TUT_COMPACT */
+@media (max-height: 500px) and (orientation: landscape) {
+  #tutorial-card {
+    top: calc(48px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(268px, calc(100vw - 148px));
+    max-height: calc(100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    padding: 6px 8px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  .tut-head {
+    margin-bottom: 3px;
+  }
+
+  .tut-title {
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+
+  .tut-body {
+    font-size: 11px;
+    line-height: 1.3;
+    margin-bottom: 5px;
+  }
+
+  .tut-status {
+    font-size: 10px;
+    padding: 3px 6px;
+    margin-bottom: 5px;
+  }
+
+  .tut-dots {
+    margin-bottom: 5px;
+    gap: 4px;
+  }
+
+  .tut-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .tut-actions {
+    gap: 6px;
+  }
+
+  .tut-actions .iron-btn,
+  .tut-head .iron-btn {
+    min-height: 32px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .tut-pointer-text {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+}
+
+/* BUILD_CARD_DESC */
+.build-card-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .build-card-desc {
+    font-size: 10px;
+  }
+}
+
 /* === ANCHOR: CSS_RESPONSIVE === */
 @media (max-width: 760px) {
   .game-subtitle {

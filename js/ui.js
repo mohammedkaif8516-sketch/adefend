@@ -470,6 +470,25 @@
     document.body.classList.toggle('debug-mode', !!state.debugMode);
     els.btnDebug.setAttribute('aria-pressed', state.debugMode ? 'true' : 'false');
     els.btnDebug.textContent = state.debugMode ? 'Debug: On (FPS & Send Foe)' : 'Debug: Off (FPS & Send Foe)';
+    var buildOpts = document.getElementById('build-options');
+    if (buildOpts) {
+      var towerDescs = {
+        watchtower: 'Ground & air · Swift arrows',
+        arcane_spire: 'Magic bolts · Pierces armour',
+        ember_brazier: 'Splash fire · Burns crowds'
+      };
+      var cards = buildOpts.querySelectorAll('.build-card[data-tower-key]');
+      for (var bc = 0; bc < cards.length; bc++) {
+        if (cards[bc].querySelector('.build-card-desc')) continue;
+        var descText = towerDescs[cards[bc].dataset.towerKey];
+        if (descText) {
+          var span = document.createElement('span');
+          span.className = 'build-card-desc';
+          span.textContent = descText;
+          cards[bc].appendChild(span);
+        }
+      }
+    }
     syncInspector(state);
     syncPerf(state);
   }
@@ -717,7 +736,18 @@
     if (state.codex.tab === 'codex') {
       var uKeys = Object.keys(RR.DATA.UNITS);
       var eKeys = Object.keys(RR.DATA.ENEMIES);
-      var html = '<div class="codex-section-label">Our Defenders (' + uKeys.length + ')</div>';
+      var buildings = [
+        { name: 'Watchtower', tag: 'Ground & Air', desc: 'Fires rapid arrows at both marching and flying foes. Best all-round opener.' },
+        { name: 'Arcane Spire', tag: 'Armour Pierce', desc: 'Fires magic bolts that ignore heavy armour. Counters Golems and Trolls.' },
+        { name: 'Ember Brazier', tag: 'Splash AoE', desc: 'Lobs fiery shells that damage and burn clustered ground enemies.' },
+        { name: 'Nectar Garden', tag: 'Economy', desc: 'Generates Nectar automatically over time; Druids nearby boost its harvest.' },
+        { name: 'Village Ramparts', tag: 'Keep', desc: 'Your stronghold on the west edge. Keep its HP above 0 to win (100% HP = 3 Stars).' }
+      ];
+      var html = '<div class="codex-section-label">Buildings &amp; Towers (' + buildings.length + ')</div>';
+      for (var b = 0; b < buildings.length; b++) {
+        html += '<div class="quest-card"><span class="page-card-top"><span class="page-card-title">' + buildings[b].name + '</span><span class="page-kind summon">' + buildings[b].tag + '</span></span><span class="page-desc">' + buildings[b].desc + '</span></div>';
+      }
+      html += '<div class="codex-section-label">Our Defenders (' + uKeys.length + ')</div>';
       for (var u = 0; u < uKeys.length; u++) {
         var ud = RR.DATA.UNITS[uKeys[u]];
         html += '<div class="quest-card"><span class="page-card-top"><span class="page-card-title"><span class="range-dot" style="background:' + ud.rangeColour + ';margin-right:6px"></span>' + ud.name + '</span><span class="page-kind summon">' + ud.type + '</span></span><span class="page-desc">' + ud.role + '</span></div>';

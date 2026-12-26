@@ -806,7 +806,7 @@
       },
       {
         title: '2. Build a Watchtower',
-        body: 'Tap Watchtower (50g) to guard both ground and air lanes with swift arrows.',
+        body: 'Watchtower (50g): swift ground & air arrows. Arcane Spire: pierces heavy armour. Ember Brazier: splash fire for crowds. Tap Watchtower to build!',
         action: 'build_tower',
         hint: 'Tap Watchtower in the build menu',
         highlightSelector: '#build-options .build-card[data-tower-key="watchtower"]',
