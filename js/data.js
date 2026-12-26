@@ -413,6 +413,168 @@
     { uid: 'sc_warlock', faction: 'enemy', key: 'warlock', x: 1215, y: 430, facing: -1 }
   ];
 
+  /* === ANCHOR: DATA_PATHS_VILLAGE === */
+  var VILLAGE = {
+    x: 310,
+    y: 485,
+    gateX: 408,
+    gateY: 485,
+    maxHp: 20,
+    radius: 52
+  };
+
+  var PATHS = {
+    main: {
+      id: 'main',
+      name: 'Main Bridge Road',
+      waypoints: [
+        { x: 1375, y: 475 },
+        { x: 1210, y: 488 },
+        { x: 1050, y: 492 },
+        { x: 895, y: 478 },
+        { x: 760, y: 480 },
+        { x: 615, y: 486 },
+        { x: 475, y: 484 },
+        { x: 408, y: 485 },
+        { x: 318, y: 485 }
+      ]
+    },
+    north: {
+      id: 'north',
+      name: 'North Flank Trail',
+      waypoints: [
+        { x: 1375, y: 475 },
+        { x: 1210, y: 484 },
+        { x: 1080, y: 472 },
+        { x: 965, y: 392 },
+        { x: 830, y: 342 },
+        { x: 685, y: 348 },
+        { x: 575, y: 408 },
+        { x: 520, y: 482 },
+        { x: 408, y: 485 },
+        { x: 318, y: 485 }
+      ]
+    },
+    air: {
+      id: 'air',
+      name: 'Highland Skyway',
+      isAir: true,
+      waypoints: [
+        { x: 1410, y: 390 },
+        { x: 1160, y: 310 },
+        { x: 880, y: 270 },
+        { x: 640, y: 330 },
+        { x: 440, y: 430 },
+        { x: 318, y: 485 }
+      ]
+    }
+  };
+
+  /* === ANCHOR: DATA_TOWERS === */
+  var TOWERS = {
+    watchtower: {
+      id: 'watchtower',
+      name: 'Watchtower',
+      type: 'ground',
+      targetType: 'both',
+      role: 'Timber-and-stone lookout firing swift fletched arrows at ground and air.',
+      rangeColour: '#c7a565',
+      cost: { gold: 50, nectar: 0, diamonds: 0 },
+      stats: { hp: 300, damage: 18, range: 190, attackSpeed: 1.35, armour: 8, projectileSpeed: 420, splash: 0, pierceArmour: false }
+    },
+    arcane_spire: {
+      id: 'arcane_spire',
+      name: 'Arcane Spire',
+      type: 'ground',
+      targetType: 'both',
+      role: 'Slate-roofed spire launching armour-piercing bolts of twilight magic.',
+      rangeColour: '#6d8fb8',
+      cost: { gold: 75, nectar: 0, diamonds: 0 },
+      stats: { hp: 260, damage: 28, range: 205, attackSpeed: 0.9, armour: 6, projectileSpeed: 360, splash: 0, pierceArmour: true }
+    },
+    ember_brazier: {
+      id: 'ember_brazier',
+      name: 'Ember Brazier',
+      type: 'ground',
+      targetType: 'ground',
+      role: 'Iron hearth mortar lobbing burning pitch shells that splash ground packs.',
+      rangeColour: '#c46233',
+      cost: { gold: 85, nectar: 0, diamonds: 0 },
+      stats: { hp: 320, damage: 34, range: 175, attackSpeed: 0.65, armour: 10, projectileSpeed: 280, splash: 58, pierceArmour: false }
+    }
+  };
+
+  var BUILD_PADS = [
+    { id: 'pad_1', x: 485, y: 410 },
+    { id: 'pad_2', x: 560, y: 552 },
+    { id: 'pad_3', x: 675, y: 412 },
+    { id: 'pad_4', x: 855, y: 412 },
+    { id: 'pad_5', x: 870, y: 555 },
+    { id: 'pad_6', x: 1030, y: 565 },
+    { id: 'pad_7', x: 755, y: 282 },
+    { id: 'pad_8', x: 965, y: 318 }
+  ];
+
+  /* === ANCHOR: DATA_WAVES === */
+  var WAVES = [
+    {
+      id: 1,
+      name: 'Goblin Scouts',
+      clearGold: 35,
+      groups: [
+        { key: 'goblin', count: 6, path: 'main', interval: 1.05 }
+      ]
+    },
+    {
+      id: 2,
+      name: 'Rattling Vanguard',
+      clearGold: 45,
+      groups: [
+        { key: 'goblin', count: 5, path: 'north', interval: 0.9 },
+        { key: 'bat_swarm', count: 4, path: 'air', interval: 0.85 },
+        { key: 'skeleton', count: 5, path: 'main', interval: 1.15 }
+      ]
+    },
+    {
+      id: 3,
+      name: 'Moss & Granite',
+      clearGold: 60,
+      groups: [
+        { key: 'skeleton', count: 6, path: 'north', interval: 0.95 },
+        { key: 'troll', count: 2, path: 'main', interval: 2.2 },
+        { key: 'harpy', count: 4, path: 'air', interval: 1.1 },
+        { key: 'gargoyle', count: 2, path: 'air', interval: 2.1 },
+        { key: 'goblin', count: 5, path: 'main', interval: 0.8 }
+      ]
+    },
+    {
+      id: 4,
+      name: 'Ironbound March',
+      clearGold: 75,
+      groups: [
+        { key: 'golem', count: 2, path: 'main', interval: 2.6 },
+        { key: 'troll', count: 2, path: 'north', interval: 2.0 },
+        { key: 'wraith', count: 4, path: 'air', interval: 1.25 },
+        { key: 'necromancer', count: 1, path: 'main', interval: 1.8 },
+        { key: 'skeleton', count: 6, path: 'main', interval: 0.85 }
+      ]
+    },
+    {
+      id: 5,
+      name: 'Warlock\'s Assault',
+      clearGold: 110,
+      groups: [
+        { key: 'goblin', count: 8, path: 'north', interval: 0.65 },
+        { key: 'golem', count: 2, path: 'main', interval: 2.4 },
+        { key: 'wraith', count: 3, path: 'air', interval: 1.1 },
+        { key: 'harpy', count: 3, path: 'air', interval: 0.95 },
+        { key: 'gargoyle', count: 2, path: 'air', interval: 1.8 },
+        { key: 'necromancer', count: 1, path: 'north', interval: 1.5 },
+        { key: 'warlock', count: 1, path: 'main', interval: 1.0 }
+      ]
+    }
+  ];
+
   /* === ANCHOR: DATA_EXPORTS === */
   RR.DATA = {
     PALETTE: PALETTE,
@@ -420,6 +582,11 @@
     ECONOMY: ECONOMY,
     UNITS: UNITS,
     ENEMIES: ENEMIES,
-    SHOWCASE_ENTITIES: SHOWCASE_ENTITIES
+    SHOWCASE_ENTITIES: SHOWCASE_ENTITIES,
+    VILLAGE: VILLAGE,
+    PATHS: PATHS,
+    TOWERS: TOWERS,
+    BUILD_PADS: BUILD_PADS,
+    WAVES: WAVES
   };
 })(window.RR = window.RR || {});

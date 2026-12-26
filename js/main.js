@@ -94,10 +94,37 @@
   /* === ANCHOR: MAIN_INPUT === */
   function handleCanvasTap(clientX, clientY) {
     var wp = screenToWorld(clientX, clientY);
+    if (state.placingUnitKey) {
+      var placed = RR.UNITS.deploy(state, state.placingUnitKey, wp.x, wp.y);
+      if (!placed) {
+        state.toast.text = 'Cannot deploy there — pick open meadow ground';
+        state.toast.timer = 1.8;
+        RR.AUDIO.playUiClick(180);
+      }
+      RR.UI.sync(state);
+      return;
+    }
+    // 1. Check empty build pads first
+    var pads = RR.DATA.BUILD_PADS;
+    for (var p = 0; p < pads.length; p++) {
+      if (RR.COMBAT.getTowerOnPad(state, pads[p].id)) continue;
+      if (RR.COMBAT.distance(wp.x, wp.y, pads[p].x, pads[p].y) < 30) {
+        state.selectedPadId = pads[p].id;
+        state.previewTowerKey = 'watchtower';
+        state.selectedUid = null;
+        RR.AUDIO.playUiClick(440);
+        RR.UI.sync(state);
+        return;
+      }
+    }
+    // 2. Otherwise check towers, active enemies, and showcase units
+    state.selectedPadId = null;
+    state.previewTowerKey = null;
     var best = null;
     var bestDist = 36;
-    for (var i = 0; i < state.showcaseEntities.length; i++) {
-      var e = state.showcaseEntities[i];
+    var pool = state.deployedUnits.concat(state.towers, state.activeEnemies, state.showcaseEntities);
+    for (var i = 0; i < pool.length; i++) {
+      var e = pool[i];
       var dist = RR.COMBAT.distance(wp.x, wp.y, e.x, e.y);
       if (dist < bestDist) {
         bestDist = dist;
@@ -133,6 +160,12 @@
     });
 
     canvas.addEventListener('pointermove', function (ev) {
+      if (state.placingUnitKey) {
+        var hw = screenToWorld(ev.clientX, ev.clientY);
+        state.hoverWorld.x = hw.x;
+        state.hoverWorld.y = hw.y;
+        state.hoverWorld.active = true;
+      }
       if (!pointers[ev.pointerId]) return;
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var ids = Object.keys(pointers);
@@ -305,7 +338,56 @@
         state.selectedUid = uid;
         RR.UI.sync(state);
       },
-      onFocusEntity: focusEntity
+      onFocusEntity: focusEntity,
+      onTogglePaths: function () {
+        state.showPaths = !state.showPaths;
+        RR.UI.sync(state);
+      },
+      onSpawnTestFoe: function () {
+        RR.ENEMIES.spawnTestFoe(state);
+        RR.UI.sync(state);
+      },
+      onPreviewTower: function (key) {
+        state.previewTowerKey = key;
+      },
+      onBuildTower: function (key) {
+        if (state.selectedPadId) {
+          RR.COMBAT.buildTower(state, state.selectedPadId, key);
+          RR.UI.sync(state);
+        }
+      },
+      onCloseBuildBar: function () {
+        state.selectedPadId = null;
+        state.previewTowerKey = null;
+        RR.UI.sync(state);
+      },
+      onSetTowerPriority: function (priority) {
+        var ent = RR.STATE.getSelectedEntity(state);
+        if (ent && (ent.kind === 'tower' || ent.kind === 'unit')) {
+          ent.priority = priority;
+          RR.UI.sync(state);
+        }
+      },
+      onSellSelectedTower: function () {
+        if (state.selectedUid) {
+          if (!RR.COMBAT.sellTower(state, state.selectedUid)) {
+            RR.UNITS.dismiss(state, state.selectedUid);
+          }
+          RR.UI.sync(state);
+        }
+      },
+      onSelectPlaceUnit: function (key) {
+        state.placingUnitKey = state.placingUnitKey === key ? null : key;
+        state.selectedPadId = null;
+        state.selectedUid = null;
+        RR.UI.sync(state);
+      },
+      onStartWave: function () {
+        RR.ENEMIES.startNextWave(state, true);
+      },
+      onReplaySiege: function () {
+        RR.ENEMIES.resetSiege(state);
+      }
     });
 
     requestAnimationFrame(tick);

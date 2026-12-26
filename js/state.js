@@ -5,7 +5,7 @@
   function createInitialState() {
     var econ = RR.DATA.ECONOMY.starting;
     return {
-      phase: 1,
+      phase: 7,
       mode: 'siege',
       timeOfDay: 'day',
       graphics: 'high',
@@ -39,6 +39,36 @@
           animSeed: idx * 1.37
         };
       }),
+      showPaths: true,
+      village: {
+        hp: RR.DATA.VILLAGE.maxHp,
+        maxHp: RR.DATA.VILLAGE.maxHp,
+        hurtFlash: 0
+      },
+      activeEnemies: [],
+      nextEntityId: 1,
+      testSpawnCounter: 0,
+      towers: [],
+      projectiles: [],
+      impactEffects: [],
+      selectedPadId: null,
+      previewTowerKey: null,
+      wave: {
+        current: 0,
+        total: RR.DATA.WAVES.length,
+        status: 'ready',
+        spawnQueue: [],
+        spawnTimer: 0,
+        countdown: 0,
+        villageHpAtStart: RR.DATA.VILLAGE.maxHp,
+        kills: 0
+      },
+      siegeClears: 0,
+      floatingTexts: [],
+      toast: { text: '', timer: 0 },
+      deployedUnits: [],
+      placingUnitKey: null,
+      hoverWorld: { x: 640, y: 480, active: false },
       /* === ANCHOR: STATE_EXTRA_FIELDS === */
       particles: []
     };
@@ -82,6 +112,9 @@
   /* === ANCHOR: STATE_HELPERS === */
   function getEntityDef(entity) {
     if (!entity) return null;
+    if (entity.kind === 'tower') {
+      return RR.DATA.TOWERS[entity.key] || null;
+    }
     if (entity.faction === 'ally') {
       return RR.DATA.UNITS[entity.key] || null;
     }
@@ -90,6 +123,21 @@
 
   function getSelectedEntity(state) {
     if (!state.selectedUid) return null;
+    for (var u = 0; u < state.deployedUnits.length; u++) {
+      if (state.deployedUnits[u].uid === state.selectedUid) {
+        return state.deployedUnits[u];
+      }
+    }
+    for (var t = 0; t < state.towers.length; t++) {
+      if (state.towers[t].uid === state.selectedUid) {
+        return state.towers[t];
+      }
+    }
+    for (var j = 0; j < state.activeEnemies.length; j++) {
+      if (state.activeEnemies[j].uid === state.selectedUid) {
+        return state.activeEnemies[j];
+      }
+    }
     for (var i = 0; i < state.showcaseEntities.length; i++) {
       if (state.showcaseEntities[i].uid === state.selectedUid) {
         return state.showcaseEntities[i];

@@ -22,7 +22,7 @@
         </span>
         <div class="title-stack">
           <h1 class="game-title">Runes &amp; Ramparts</h1>
-          <span id="phase-subtitle" class="game-subtitle">Phase 1 · Storybook Atlas</span>
+          <span id="phase-subtitle" class="game-subtitle">Phase 7 · Enemy Abilities</span>
         </div>
       </div>
 
@@ -47,6 +47,19 @@
             <polyline points="3.5,8.5 10,9.5 16.5,8.5" fill="none" stroke="#c3dced" stroke-width="1"/>
           </svg>
           <span id="res-diamonds">5</span>
+        </div>
+        <div class="res-pill village-pill" id="village-hp-pill" title="Village Health">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M10 2.5L3.5 5.5v4.8c0 4.1 2.8 7.1 6.5 8.2 3.7-1.1 6.5-4.1 6.5-8.2V5.5L10 2.5z" fill="#9c4838" stroke="#471f18" stroke-width="1.4"/>
+            <path d="M7.5 10.2l1.8 1.8 3.4-3.6" fill="none" stroke="#f0dfc0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="res-village-hp">20/20</span>
+        </div>
+        <div class="res-pill wave-pill" title="Current Wave">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M4 3v14M4 4h11l-2.5 3.5L15 11H4" fill="#b57c3a" stroke="#e6c47a" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span id="res-wave">Wave 0/5</span>
         </div>
         <!-- === ANCHOR: HTML_TOP_RESOURCES_END === -->
       </div>
@@ -82,6 +95,31 @@
             </svg>
           </span>
           <span class="btn-label">Atlas</span>
+        </button>
+        <button id="btn-paths-toggle" class="iron-btn" type="button" aria-pressed="true" title="Toggle Enemy Paths">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 15c3-6 5-2 8-7s4-3 6-3" stroke-dasharray="3 2"/>
+              <circle cx="17" cy="5" r="1.5" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="btn-label">Paths</span>
+        </button>
+        <button id="btn-spawn-test" class="iron-btn accent-btn" type="button" title="Send a Marching Test Enemy">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 10h11M11 6l4 4-4 4"/>
+            </svg>
+          </span>
+          <span class="btn-label">Send Foe</span>
+        </button>
+        <button id="btn-start-wave" class="iron-btn wave-btn" type="button" title="Start Next Wave (Early call grants bonus gold)">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+              <polygon points="6,4 16,10 6,16" fill="currentColor"/>
+            </svg>
+          </span>
+          <span id="label-wave-btn" class="btn-label">Start Wave</span>
         </button>
         <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->
       </div>
@@ -140,13 +178,48 @@
         <button id="btn-insp-close" class="iron-btn icon-only compact" type="button" aria-label="Close Inspector">&times;</button>
       </div>
       <p id="insp-role" class="insp-role"></p>
+      <p id="insp-ability" class="insp-ability hidden"></p>
       <div id="insp-stats" class="insp-stats"></div>
+      <div id="insp-tower-actions" class="insp-actions hidden">
+        <div class="priority-row" role="group" aria-label="Targeting Priority">
+          <span class="priority-label">Target:</span>
+          <button class="iron-btn compact-pill" data-priority="first" type="button">First</button>
+          <button class="iron-btn compact-pill" data-priority="strongest" type="button">Strong</button>
+          <button class="iron-btn compact-pill" data-priority="closest" type="button">Close</button>
+        </div>
+        <button id="btn-sell-tower" class="iron-btn danger-btn compact-pill" type="button">Sell</button>
+      </div>
       <!-- === ANCHOR: HTML_INSPECTOR_ACTIONS === -->
     </section>
 
     <!-- Pause Overlay when tab is hidden / paused -->
     <div id="pause-banner" class="parchment-pill hidden">Paused</div>
 
+    <!-- Tower Build Bar (Shown when a stone build pad is tapped) -->
+    <section id="build-bar" class="parchment-panel hidden" aria-label="Build Tower">
+      <div class="build-bar-head">
+        <span class="build-bar-title">Construct Tower</span>
+        <button id="btn-build-close" class="iron-btn icon-only compact" type="button" aria-label="Close Build Menu">&times;</button>
+      </div>
+      <div id="build-options" class="build-options"></div>
+    </section>
+    <!-- Wave Notification Toast -->
+    <div id="wave-toast" class="parchment-pill hidden" role="status" aria-live="polite"></div>
+
+    <!-- Siege Result Overlay (Victory / Defeat + Replay) -->
+    <section id="result-modal" class="parchment-panel hidden" aria-label="Siege Result">
+      <h2 id="result-title">Village Defended!</h2>
+      <p id="result-body"></p>
+      <button id="btn-replay-siege" class="iron-btn wave-btn" type="button">Replay Siege</button>
+    </section>
+    <!-- Ground Defenders Deployment Dock -->
+    <nav id="unit-dock" class="parchment-panel" aria-label="Deploy Ground Defenders">
+      <div class="dock-head">
+        <span class="dock-title">Defenders</span>
+        <span id="dock-hint" class="dock-hint">Tap a hero, then tap meadow to deploy</span>
+      </div>
+      <div id="unit-dock-list" class="dock-list"></div>
+    </nav>
     <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->
   </div>
 

@@ -12,15 +12,279 @@
     });
   }
 
+  function spawn(state, key, pathId) {
+    var def = getDefinition(key);
+    var route = RR.DATA.PATHS[pathId] || RR.DATA.PATHS.main;
+    if (!def || !route || !route.waypoints.length) return null;
+    var start = route.waypoints[0];
+    var uid = 'foe_' + state.nextEntityId++;
+    var foe = {
+      uid: uid,
+      faction: 'enemy',
+      key: key,
+      pathId: route.id,
+      waypointIndex: 1,
+      x: start.x,
+      y: start.y,
+      facing: -1,
+      hp: def.stats.hp,
+      maxHp: def.stats.hp,
+      speed: def.stats.speed,
+      animSeed: Math.random() * 6.28,
+      walkPhase: 0,
+      villageDamage: key === 'warlock' || key === 'elder_dragon' ? 3 : 1,
+      abilityCooldown: 3.5,
+      reassembled: false,
+      stoneUsed: false,
+      stoneTimer: 0,
+      isActive: true
+    };
+    state.activeEnemies.push(foe);
+    return foe;
+  }
+
+  function spawnTestFoe(state) {
+    var roster = ['skeleton', 'troll', 'gargoyle', 'necromancer', 'warlock', 'goblin'];
+    var idx = state.testSpawnCounter++;
+    var key = roster[idx % roster.length];
+    var def = getDefinition(key);
+    var pathId = def && def.type === 'flying' ? 'air' : (idx % 2 === 0 ? 'main' : 'north');
+    return spawn(state, key, pathId);
+  }
+
   function update(state, dt) {
     /* === ANCHOR: ENEMIES_UPDATE === */
-    void state;
-    void dt;
+    if (state.village.hurtFlash > 0) {
+      state.village.hurtFlash = Math.max(0, state.village.hurtFlash - dt);
+    }
+    var remaining = [];
+    var villageChanged = false;
+    for (var i = 0; i < state.activeEnemies.length; i++) {
+      var foe = state.activeEnemies[i];
+      var route = RR.DATA.PATHS[foe.pathId] || RR.DATA.PATHS.main;
+      var wp = route.waypoints[foe.waypointIndex];
+      if (!wp) {
+        state.village.hp = Math.max(0, state.village.hp - foe.villageDamage);
+        state.village.hurtFlash = 0.5;
+        villageChanged = true;
+        if (state.selectedUid === foe.uid) {
+          state.selectedUid = null;
+        }
+        RR.AUDIO.playUiClick(145);
+        continue;
+      }
+      var dx = wp.x - foe.x;
+      var dy = wp.y - foe.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (foe.slowTimer > 0) foe.slowTimer = Math.max(0, foe.slowTimer - dt);
+      if (foe.burnTimer > 0) foe.burnTimer = Math.max(0, foe.burnTimer - dt);
+      if (foe.frostTimer > 0) foe.frostTimer = Math.max(0, foe.frostTimer - dt);
+      // Troll: Regenerate unless burning
+      if (foe.key === 'troll' && foe.hp > 0 && foe.hp < foe.maxHp && !(foe.burnTimer > 0)) {
+        foe.hp = Math.min(foe.maxHp, foe.hp + 9 * dt);
+      }
+      // Gargoyle: Turn to Stone once below 45% HP
+      if (foe.key === 'gargoyle' && !foe.stoneUsed && foe.hp > 0 && foe.hp < foe.maxHp * 0.45) {
+        foe.stoneUsed = true;
+        foe.stoneTimer = 3.2;
+        state.floatingTexts.push({
+          x: foe.x, y: foe.y - 34, text: 'Stone Form!', colour: '#c2c0cc', life: 1.0, maxLife: 1.0
+        });
+      }
+      if (foe.stoneTimer > 0) {
+        foe.stoneTimer = Math.max(0, foe.stoneTimer - dt);
+        foe.hp = Math.min(foe.maxHp, foe.hp + foe.maxHp * 0.08 * dt);
+      }
+      // Necromancer: Raise Fallen skeleton on its path
+      if (foe.key === 'necromancer' && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 6.5;
+          var raised = spawn(state, 'skeleton', foe.pathId);
+          if (raised) {
+            raised.x = foe.x - 18;
+            raised.y = foe.y + 4;
+            raised.waypointIndex = foe.waypointIndex;
+            raised.reassembled = true;
+          }
+          state.floatingTexts.push({
+            x: foe.x, y: foe.y - 34, text: 'Raise Fallen!', colour: '#a9c49e', life: 1.1, maxLife: 1.1
+          });
+          RR.AUDIO.playUiClick(210);
+        }
+      }
+      // Warlock: Hex Curse slows nearby defenders & towers
+      if (foe.key === 'warlock' && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 5.0;
+          var wDef = getDefinition('warlock');
+          var cursedAny = false;
+          var allies = state.towers.concat(state.deployedUnits);
+          for (var a = 0; a < allies.length; a++) {
+            if (RR.COMBAT.distance(foe.x, foe.y, allies[a].x, allies[a].y) <= wDef.stats.range) {
+              allies[a].curseTimer = 4.0;
+              cursedAny = true;
+            }
+          }
+          if (cursedAny) {
+            state.floatingTexts.push({
+              x: foe.x, y: foe.y - 36, text: 'Hex Curse!', colour: '#c78bb8', life: 1.1, maxLife: 1.1
+            });
+            RR.AUDIO.playUiClick(175);
+          }
+        }
+      }
+      var effSpeed = foe.stoneTimer > 0 ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
+      var step = effSpeed * dt;
+      if (Math.abs(dx) > 0.5) {
+        foe.facing = dx < 0 ? -1 : 1;
+      }
+      foe.walkPhase += dt * (foe.speed * 0.14);
+      if (dist <= step) {
+        foe.x = wp.x;
+        foe.y = wp.y;
+        foe.waypointIndex++;
+      } else {
+        foe.x += (dx / dist) * step;
+        foe.y += (dy / dist) * step;
+      }
+      remaining.push(foe);
+    }
+    state.activeEnemies = remaining;
+    // Check village defeat
+    if (state.village.hp <= 0 && state.wave.status !== 'defeat') {
+      state.wave.status = 'defeat';
+      state.wave.spawnQueue = [];
+      villageChanged = true;
+    }
+
+    // Process active wave spawner & between-wave countdown
+    if (state.wave.status === 'running') {
+      if (state.wave.spawnQueue.length > 0) {
+        state.wave.spawnTimer -= dt;
+        if (state.wave.spawnTimer <= 0) {
+          var nextItem = state.wave.spawnQueue.shift();
+          spawn(state, nextItem.key, nextItem.path);
+          state.wave.spawnTimer = nextItem.interval;
+        }
+      } else if (state.activeEnemies.length === 0) {
+        completeCurrentWave(state);
+        villageChanged = true;
+      }
+    } else if (state.wave.status === 'between') {
+      state.wave.countdown -= dt;
+      if (state.wave.countdown <= 0) {
+        startNextWave(state, false);
+        villageChanged = true;
+      }
+    }
+
+    if (villageChanged) {
+      RR.UI.sync(state);
+    }
+  }
+
+  function showToast(state, msg, duration) {
+    state.toast.text = msg;
+    state.toast.timer = duration || 2.8;
+  }
+
+  function startNextWave(state, isEarlyCall) {
+    if (state.wave.status === 'running' || state.wave.status === 'victory' || state.wave.status === 'defeat') {
+      return false;
+    }
+    var nextIndex = state.wave.current;
+    var waveDef = RR.DATA.WAVES[nextIndex];
+    if (!waveDef) return false;
+
+    if (isEarlyCall && state.wave.status === 'between' && state.wave.countdown > 0.5) {
+      var bonus = RR.DATA.ECONOMY.rewards.earlyCallBonus;
+      RR.ECONOMY.earn(state, { gold: bonus });
+      state.floatingTexts.push({
+        x: RR.DATA.VILLAGE.gateX,
+        y: RR.DATA.VILLAGE.gateY - 40,
+        text: '+' + bonus + 'g Early Call',
+        colour: '#e6c47a',
+        life: 1.4,
+        maxLife: 1.4
+      });
+    }
+
+    state.wave.current = nextIndex + 1;
+    state.wave.status = 'running';
+    state.wave.villageHpAtStart = state.village.hp;
+    state.wave.spawnQueue = [];
+    for (var g = 0; g < waveDef.groups.length; g++) {
+      var grp = waveDef.groups[g];
+      for (var c = 0; c < grp.count; c++) {
+        state.wave.spawnQueue.push({
+          key: grp.key,
+          path: grp.path,
+          interval: grp.interval
+        });
+      }
+    }
+    state.wave.spawnTimer = 0.2;
+    showToast(state, 'Wave ' + state.wave.current + ': ' + waveDef.name, 2.6);
+    RR.AUDIO.playUiClick(460);
+    RR.UI.sync(state);
+    return true;
+  }
+
+  function completeCurrentWave(state) {
+    var waveDef = RR.DATA.WAVES[state.wave.current - 1];
+    var clearGold = waveDef ? waveDef.clearGold : RR.DATA.ECONOMY.rewards.waveClearBase;
+    if (state.siegeClears > 0) {
+      clearGold = Math.round(clearGold * RR.DATA.ECONOMY.rewards.replayGoldRatio);
+    }
+    var noHarm = state.village.hp >= state.wave.villageHpAtStart;
+    var noHarmBonus = noHarm ? RR.DATA.ECONOMY.rewards.noHarmBonus : 0;
+    RR.ECONOMY.earn(state, { gold: clearGold + noHarmBonus });
+    state.floatingTexts.push({
+      x: RR.DATA.VILLAGE.x,
+      y: RR.DATA.VILLAGE.y - 82,
+      text: '+' + (clearGold + noHarmBonus) + 'g' + (noHarm ? ' (No Harm!)' : ''),
+      colour: '#e8c776',
+      life: 1.8,
+      maxLife: 1.8
+    });
+    RR.AUDIO.playUiClick(580);
+
+    if (state.wave.current >= state.wave.total) {
+      state.wave.status = 'victory';
+      state.siegeClears++;
+      showToast(state, 'All Waves Cleared! Village Saved!', 3.2);
+    } else {
+      state.wave.status = 'between';
+      state.wave.countdown = 12;
+      showToast(state, 'Wave ' + state.wave.current + ' Cleared! +' + (clearGold + noHarmBonus) + 'g', 2.6);
+    }
+  }
+
+  function resetSiege(state) {
+    state.village.hp = state.village.maxHp;
+    state.village.hurtFlash = 0;
+    state.activeEnemies = [];
+    state.projectiles = [];
+    state.impactEffects = [];
+    state.selectedUid = null;
+    state.wave.current = 0;
+    state.wave.status = 'ready';
+    state.wave.spawnQueue = [];
+    state.wave.countdown = 0;
+    state.wave.kills = 0;
+    showToast(state, 'Siege Ready — Place towers & start Wave 1', 2.6);
+    RR.UI.sync(state);
   }
 
   RR.ENEMIES = {
     getDefinition: getDefinition,
     listAll: listAll,
+    spawn: spawn,
+    spawnTestFoe: spawnTestFoe,
+    startNextWave: startNextWave,
+    resetSiege: resetSiege,
     update: update
   };
 })(window.RR = window.RR || {});

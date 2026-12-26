@@ -567,6 +567,30 @@
       drawGoblin(g, animPhase);
     } else if (key === 'golem') {
       drawStoneGolem(g, animPhase);
+    } else if (key === 'skeleton') {
+      drawSkeleton(g, animPhase);
+    } else if (key === 'troll') {
+      drawTroll(g, animPhase);
+    } else if (key === 'elementalist') {
+      drawElementalist(g, animPhase);
+    } else if (key === 'alchemist') {
+      drawAlchemist(g, animPhase);
+    } else if (key === 'villager') {
+      drawVillager(g, animPhase);
+    } else if (key === 'sorceress') {
+      drawSorceress(g, animPhase);
+    } else if (key === 'hedge_witch') {
+      drawHedgeWitch(g, animPhase);
+    } else if (key === 'wraith') {
+      drawWraith(g, animPhase);
+    } else if (key === 'harpy') {
+      drawHarpy(g, animPhase);
+    } else if (key === 'bat_swarm') {
+      drawBatSwarm(g, animPhase);
+    } else if (key === 'necromancer') {
+      drawNecromancer(g, animPhase);
+    } else if (key === 'gargoyle') {
+      drawGargoyle(g, animPhase);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -1115,6 +1139,14 @@
     }
 
     /* === ANCHOR: RENDERER_WORLD_OVERLAYS === */
+    drawPathGuides(ctx, state);
+    drawBuildPadsAndTowers(ctx, state);
+    drawDeployedUnits(ctx, state);
+    drawPlacementPreview(ctx, state);
+    drawVillageStatus(ctx, state);
+    drawActiveEnemies(ctx, state);
+    drawProjectilesAndEffects(ctx, state);
+    drawFloatingTexts(ctx, state);
     ctx.restore();
 
     // 6. Day / Night atmospheric lighting wash & soft vignette
@@ -1136,6 +1168,796 @@
     ctx.fillRect(0, 0, viewW, viewH);
 
     ctx.restore();
+  }
+
+  function drawPathGuides(g, state) {
+    if (!state.showPaths) return;
+    var pathKeys = Object.keys(RR.DATA.PATHS);
+    for (var p = 0; p < pathKeys.length; p++) {
+      var route = RR.DATA.PATHS[pathKeys[p]];
+      var pts = route.waypoints;
+      if (!pts || pts.length < 2) continue;
+      g.save();
+      g.strokeStyle = route.id === 'main' ? 'rgba(214, 184, 122, 0.42)' : 'rgba(186, 152, 114, 0.34)';
+      g.lineWidth = 2.6;
+      g.setLineDash([10, 8]);
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < pts.length; i++) {
+        g.lineTo(pts[i].x, pts[i].y);
+      }
+      g.stroke();
+      g.setLineDash([]);
+      // Directional chevrons along each segment
+      g.fillStyle = 'rgba(229, 214, 184, 0.55)';
+      for (var k = 0; k < pts.length - 1; k += 2) {
+        var mx = (pts[k].x + pts[k + 1].x) * 0.5;
+        var my = (pts[k].y + pts[k + 1].y) * 0.5;
+        var ang = Math.atan2(pts[k + 1].y - pts[k].y, pts[k + 1].x - pts[k].x);
+        g.save();
+        g.translate(mx, my);
+        g.rotate(ang);
+        g.beginPath();
+        g.moveTo(6, 0);
+        g.lineTo(-4, -4.5);
+        g.lineTo(-4, 4.5);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
+      g.restore();
+    }
+  }
+
+  function drawVillageStatus(g, state) {
+    var v = RR.DATA.VILLAGE;
+    var ratio = state.village.maxHp > 0 ? state.village.hp / state.village.maxHp : 0;
+    g.save();
+    if (state.village.hurtFlash > 0) {
+      g.fillStyle = 'rgba(184, 72, 46, ' + (state.village.hurtFlash * 0.55).toFixed(2) + ')';
+      g.beginPath();
+      g.arc(v.gateX, v.gateY, 54, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Parchment-and-iron HP plate above the village gate
+    var bx = v.x - 48;
+    var by = v.y - 68;
+    var bw = 96;
+    var bh = 12;
+    g.fillStyle = 'rgba(34, 30, 26, 0.86)';
+    g.fillRect(bx - 2, by - 16, bw + 4, bh + 18);
+    g.strokeStyle = '#6e6254';
+    g.lineWidth = 1.4;
+    g.strokeRect(bx - 2, by - 16, bw + 4, bh + 18);
+    g.font = '700 10px "Trebuchet MS", sans-serif';
+    g.fillStyle = '#efe2c6';
+    g.textAlign = 'center';
+    g.fillText('VILLAGE ' + state.village.hp + '/' + state.village.maxHp, v.x, by - 5);
+    g.fillStyle = '#3a2722';
+    g.fillRect(bx, by, bw, bh);
+    g.fillStyle = ratio > 0.45 ? '#5f8f54' : (ratio > 0.2 ? '#c4913f' : '#b54936');
+    g.fillRect(bx, by, Math.max(0, bw * ratio), bh);
+    g.restore();
+  }
+
+  function drawActiveEnemies(g, state) {
+    if (!state.activeEnemies || !state.activeEnemies.length) return;
+    var sorted = state.activeEnemies.slice().sort(function (a, b) {
+      return a.y - b.y;
+    });
+    for (var i = 0; i < sorted.length; i++) {
+      var foe = sorted[i];
+      var def = RR.STATE.getEntityDef(foe);
+      if (!def) continue;
+      var isSel = state.selectedUid === foe.uid;
+      if (state.showAllRanges || isSel) {
+        drawRangeCircle(g, foe.x, foe.y, def.stats.range, def.rangeColour, true, isSel);
+      }
+      if (isSel) {
+        g.save();
+        g.strokeStyle = '#e8cf97';
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.ellipse(foe.x, foe.y + 15, 22, 9.5, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      var flying = def.type === 'flying';
+      if (state.graphics === 'high') {
+        g.save();
+        g.translate(foe.x, foe.y);
+        drawCharacter(g, foe.key, foe.facing, foe.walkPhase + foe.animSeed, flying);
+        g.restore();
+      } else {
+        var spr = getCachedStaticSprite(foe.key, flying);
+        g.save();
+        g.translate(foe.x, foe.y);
+        g.scale(foe.facing, 1);
+        g.drawImage(spr, -48, -52);
+        g.restore();
+      }
+      // Stone Form / Burn / Frost subtle status cues
+      if (foe.stoneTimer > 0) {
+        g.save();
+        g.strokeStyle = '#9fa2ab';
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.arc(foe.x, foe.y - 8, 22, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      // Overhead enemy HP bar
+      var ratio = foe.maxHp > 0 ? foe.hp / foe.maxHp : 0;
+      g.save();
+      g.fillStyle = 'rgba(24, 20, 18, 0.8)';
+      g.fillRect(foe.x - 19, foe.y - 38, 38, 6);
+      g.fillStyle = foe.stoneTimer > 0 ? '#8e929c' : '#b84b3e';
+      g.fillRect(foe.x - 18, foe.y - 37, Math.max(0, 36 * ratio), 4);
+      g.restore();
+    }
+  }
+
+  function drawBuildPadsAndTowers(g, state) {
+    var pads = RR.DATA.BUILD_PADS;
+    for (var i = 0; i < pads.length; i++) {
+      var pad = pads[i];
+      var occupied = RR.COMBAT.getTowerOnPad(state, pad.id);
+      var isSelPad = state.selectedPadId === pad.id;
+      if (!occupied) {
+        // Placement preview range ring when hovering/choosing a tower
+        if (isSelPad && state.previewTowerKey && RR.DATA.TOWERS[state.previewTowerKey]) {
+          var pDef = RR.DATA.TOWERS[state.previewTowerKey];
+          drawRangeCircle(g, pad.x, pad.y, pDef.stats.range, pDef.rangeColour, false, true);
+        }
+        // Weathered mossy stone build foundation
+        g.save();
+        g.fillStyle = 'rgba(18, 20, 17, 0.34)';
+        g.beginPath();
+        g.ellipse(pad.x + 2, pad.y + 4, 24, 17, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = isSelPad ? '#7d7564' : '#595c5e';
+        g.beginPath();
+        g.ellipse(pad.x, pad.y, 22, 15, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = isSelPad ? '#d9b468' : '#373a3d';
+        g.lineWidth = isSelPad ? 2.4 : 1.6;
+        g.stroke();
+        // Carved iron cross-socket
+        g.strokeStyle = isSelPad ? '#f0d89e' : '#8a867c';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(pad.x - 6, pad.y);
+        g.lineTo(pad.x + 6, pad.y);
+        g.moveTo(pad.x, pad.y - 4.5);
+        g.lineTo(pad.x, pad.y + 4.5);
+        g.stroke();
+        g.restore();
+      }
+    }
+
+    // Draw placed towers & their solid range rings
+    for (var t = 0; t < state.towers.length; t++) {
+      var tw = state.towers[t];
+      var def = RR.DATA.TOWERS[tw.key];
+      if (!def) continue;
+      var isSel = state.selectedUid === tw.uid;
+      if (state.showAllRanges || isSel) {
+        drawRangeCircle(g, tw.x, tw.y, def.stats.range, def.rangeColour, false, isSel);
+      }
+      if (isSel) {
+        g.save();
+        g.strokeStyle = '#e8cf97';
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.ellipse(tw.x, tw.y + 10, 26, 12, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      drawTowerArt(g, tw);
+      if (tw.curseTimer > 0) {
+        g.save();
+        g.strokeStyle = '#9e5c8e';
+        g.lineWidth = 2;
+        g.setLineDash([5, 4]);
+        g.beginPath();
+        g.arc(tw.x, tw.y - 10, 26, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+    }
+  }
+
+  function drawTowerArt(g, tw) {
+    g.save();
+    g.translate(tw.x, tw.y - tw.recoil * 2.5);
+    // Ground shadow
+    g.fillStyle = 'rgba(16, 18, 15, 0.38)';
+    g.beginPath();
+    g.ellipse(4, 12, 23, 10, 0, 0, Math.PI * 2);
+    g.fill();
+
+    if (tw.key === 'watchtower') {
+      // Stone foundation + timber turret + ochre banner
+      g.fillStyle = '#5b5e63';
+      g.fillRect(-15, -4, 30, 16);
+      g.strokeStyle = '#33363b';
+      g.lineWidth = 1.6;
+      g.strokeRect(-15, -4, 30, 16);
+      g.fillStyle = '#6e4e32';
+      g.fillRect(-12, -26, 24, 22);
+      g.strokeStyle = '#3e2a1a';
+      g.strokeRect(-12, -26, 24, 22);
+      // Pitched thatch roof
+      g.fillStyle = '#b59050';
+      g.beginPath();
+      g.moveTo(-18, -25);
+      g.lineTo(0, -40);
+      g.lineTo(18, -25);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (tw.key === 'arcane_spire') {
+      // Tall slate-stone obelisk + suspended twilight crystal
+      g.fillStyle = '#4f555e';
+      g.beginPath();
+      g.moveTo(-15, 12);
+      g.lineTo(-10, -28);
+      g.lineTo(10, -28);
+      g.lineTo(15, 12);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#2a2e36';
+      g.lineWidth = 1.6;
+      g.stroke();
+      // Twilight blue crystal
+      g.fillStyle = '#6d8fb8';
+      g.beginPath();
+      g.moveTo(0, -44);
+      g.lineTo(7, -34);
+      g.lineTo(0, -26);
+      g.lineTo(-7, -34);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#2b3e54';
+      g.stroke();
+    } else {
+      // Ember Brazier: stout iron furnace & glowing matte coals
+      g.fillStyle = '#4d4947';
+      g.beginPath();
+      g.moveTo(-17, 12);
+      g.lineTo(-13, -18);
+      g.lineTo(13, -18);
+      g.lineTo(17, 12);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#292625';
+      g.lineWidth = 1.8;
+      g.stroke();
+      // Iron bowl
+      g.fillStyle = '#332e2c';
+      g.beginPath();
+      g.ellipse(0, -18, 16, 7, 0, 0, Math.PI * 2);
+      g.fill();
+      // Warm coals
+      g.fillStyle = '#c46233';
+      g.beginPath();
+      g.ellipse(0, -19, 10, 4.2, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function drawProjectilesAndEffects(g, state) {
+    for (var i = 0; i < state.projectiles.length; i++) {
+      var pr = state.projectiles[i];
+      g.save();
+      g.fillStyle = pr.colour;
+      g.strokeStyle = '#241f1b';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(pr.x, pr.y, pr.style === 'ember_brazier' ? 5 : 3.4, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    for (var f = 0; f < state.impactEffects.length; f++) {
+      var fx = state.impactEffects[f];
+      var t = 1 - fx.life / fx.maxLife;
+      g.save();
+      if (fx.type === 'chain') {
+        g.globalAlpha = (1 - t) * 0.85;
+        g.strokeStyle = fx.colour;
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(fx.x, fx.y);
+        g.lineTo((fx.x + fx.tx) * 0.5, (fx.y + fx.ty) * 0.5 - 8);
+        g.lineTo(fx.tx, fx.ty);
+        g.stroke();
+      } else {
+        g.globalAlpha = (1 - t) * 0.55;
+        g.strokeStyle = fx.colour;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(fx.x, fx.y, fx.r * (0.35 + t * 0.65), 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+
+  function drawSkeleton(g, t) {
+    var rattle = Math.sin(t * 4.5) * 1.1;
+    // Ribcage & weathered bone limbs
+    g.strokeStyle = '#d4ccb8';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(0, -4);
+    g.lineTo(0, 12);
+    g.moveTo(-6, 0);
+    g.lineTo(6, 0);
+    g.moveTo(-5, 4);
+    g.lineTo(5, 4);
+    g.moveTo(-4, 12);
+    g.lineTo(-6, 17);
+    g.moveTo(4, 12);
+    g.lineTo(6, 17);
+    g.stroke();
+    // Skull
+    g.fillStyle = '#ddd6c5';
+    g.beginPath();
+    g.arc(0, -11 + rattle * 0.4, 6.2, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#4a443c';
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.fillStyle = '#2b2622';
+    g.fillRect(-3, -12, 2, 2);
+    g.fillRect(1.5, -12, 2, 2);
+    // Round iron buckler & rusted blade
+    g.fillStyle = '#575a61';
+    g.beginPath();
+    g.arc(-9, 3, 6, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#8a8d94';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(8, 5);
+    g.lineTo(17, -6 + rattle);
+    g.stroke();
+  }
+
+  function drawTroll(g, t) {
+    var lumber = Math.sin(t * 2.2) * 1.4;
+    // Broad moss-green hunched shoulders
+    g.fillStyle = '#4c694f';
+    g.beginPath();
+    g.ellipse(0, 1 + lumber * 0.4, 17, 15, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#273829';
+    g.lineWidth = 1.8;
+    g.stroke();
+    // Leather loincloth & belt
+    g.fillStyle = '#5e432c';
+    g.fillRect(-12, 8, 24, 8);
+    // Heavy brow & tusks
+    g.fillStyle = '#58785b';
+    g.beginPath();
+    g.arc(2, -13 + lumber * 0.5, 8.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#d9cfa9';
+    g.beginPath();
+    g.moveTo(4, -9);
+    g.lineTo(8, -13);
+    g.lineTo(8, -8);
+    g.closePath();
+    g.fill();
+    // Knotted timber club
+    g.strokeStyle = '#5c3e26';
+    g.lineWidth = 5;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(14, 10);
+    g.lineTo(22, -12 + lumber);
+    g.stroke();
+  }
+
+  function drawFloatingTexts(g, state) {
+    if (!state.floatingTexts || !state.floatingTexts.length) return;
+    g.save();
+    g.font = '700 13px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center';
+    for (var i = 0; i < state.floatingTexts.length; i++) {
+      var ft = state.floatingTexts[i];
+      g.globalAlpha = Math.min(1, ft.life / ft.maxLife + 0.15);
+      g.strokeStyle = 'rgba(26, 21, 16, 0.88)';
+      g.lineWidth = 3;
+      g.strokeText(ft.text, ft.x, ft.y);
+      g.fillStyle = ft.colour;
+      g.fillText(ft.text, ft.x, ft.y);
+    }
+    g.restore();
+  }
+
+  function drawElementalist(g, t) {
+    // Split ember-and-slate cloak
+    g.fillStyle = '#7a3f29';
+    g.beginPath();
+    g.moveTo(-12, 16);
+    g.lineTo(-9, -11);
+    g.lineTo(0, -11);
+    g.lineTo(0, 16);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#365166';
+    g.beginPath();
+    g.moveTo(0, 16);
+    g.lineTo(0, -11);
+    g.lineTo(9, -11);
+    g.lineTo(12, 16);
+    g.closePath();
+    g.fill();
+    // Hooded head
+    g.fillStyle = '#d4ae8e';
+    g.beginPath();
+    g.arc(0, -14, 5.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#4d352d';
+    g.beginPath();
+    g.arc(0, -15.5, 7, Math.PI * 0.92, Math.PI * 2.08);
+    g.fill();
+    // Orbiting ember & frost stones
+    var orb = Math.sin(t * 3.2) * 3;
+    g.fillStyle = '#cc7839';
+    g.beginPath();
+    g.arc(13, -10 + orb, 4, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#73a8bd';
+    g.beginPath();
+    g.arc(-13, -10 - orb, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawAlchemist(g, t) {
+    // Heavy leather apron & olive coat
+    g.fillStyle = '#4a5738';
+    g.beginPath();
+    g.roundRect(-11, -10, 22, 26, 5);
+    g.fill();
+    g.fillStyle = '#6b4c32';
+    g.fillRect(-7, -8, 14, 22);
+    // Head + brass goggles
+    g.fillStyle = '#d4ae8e';
+    g.beginPath();
+    g.arc(0, -14, 6, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#b58d43';
+    g.fillRect(-5, -16, 4.5, 3.2);
+    g.fillRect(0.5, -16, 4.5, 3.2);
+    // Bubbling lime flask in hand
+    var bob = Math.sin(t * 3.5) * 1.3;
+    g.fillStyle = '#8aa849';
+    g.beginPath();
+    g.arc(13, -2 + bob, 5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#2f3b1a';
+    g.lineWidth = 1.3;
+    g.stroke();
+  }
+
+  function drawVillager(g, t) {
+    // Tan homespun tunic & vest
+    g.fillStyle = '#a88c65';
+    g.beginPath();
+    g.roundRect(-9, -8, 18, 24, 4);
+    g.fill();
+    g.fillStyle = '#6b5139';
+    g.fillRect(-8, -6, 16, 12);
+    // Head & cloth cap
+    g.fillStyle = '#d8b496';
+    g.beginPath();
+    g.arc(0, -13, 5.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#7a6348';
+    g.beginPath();
+    g.arc(0, -15, 6.2, Math.PI, Math.PI * 2);
+    g.fill();
+    // Militia wooden spear
+    var sway = Math.sin(t * 2.5) * 1.2;
+    g.strokeStyle = '#5c3e26';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(10, 15);
+    g.lineTo(13 + sway, -18);
+    g.stroke();
+    g.fillStyle = '#8b9094';
+    g.beginPath();
+    g.moveTo(13 + sway, -24);
+    g.lineTo(16 + sway, -17);
+    g.lineTo(10 + sway, -17);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawDeployedUnits(g, state) {
+    if (!state.deployedUnits || !state.deployedUnits.length) return;
+    var sorted = state.deployedUnits.slice().sort(function (a, b) {
+      return a.y - b.y;
+    });
+    for (var i = 0; i < sorted.length; i++) {
+      var u = sorted[i];
+      var def = RR.STATE.getEntityDef(u);
+      if (!def) continue;
+      var isSel = state.selectedUid === u.uid;
+      if (state.showAllRanges || isSel) {
+        drawRangeCircle(g, u.x, u.y, def.stats.range, def.rangeColour, false, isSel);
+      }
+      if (isSel) {
+        g.save();
+        g.strokeStyle = '#e8cf97';
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.ellipse(u.x, u.y + 15, 22, 9.5, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      var flying = def.type === 'flying';
+      if (state.graphics === 'high') {
+        g.save();
+        g.translate(u.x, u.y - u.attackFlash * 2.5);
+        drawCharacter(g, u.key, u.facing, state.elapsed + u.animSeed, flying);
+        g.restore();
+      } else {
+        var spr = getCachedStaticSprite(u.key, flying);
+        g.save();
+        g.translate(u.x, u.y);
+        g.scale(u.facing, 1);
+        g.drawImage(spr, -48, -52);
+        g.restore();
+      }
+    }
+  }
+
+  function drawPlacementPreview(g, state) {
+    if (!state.placingUnitKey || !state.hoverWorld.active) return;
+    var def = RR.DATA.UNITS[state.placingUnitKey];
+    if (!def) return;
+    var hx = state.hoverWorld.x;
+    var hy = state.hoverWorld.y;
+    var valid = RR.UNITS.canPlaceAt(state, hx, hy, state.placingUnitKey);
+    drawRangeCircle(g, hx, hy, def.stats.range, valid ? def.rangeColour : '#b84b3e', false, true);
+    g.save();
+    g.globalAlpha = 0.72;
+    g.translate(hx, hy);
+    drawCharacter(g, state.placingUnitKey, 1, 0, def.type === 'flying');
+    g.restore();
+  }
+
+  function drawSorceress(g, t) {
+    // Floating plum-magenta gown
+    g.fillStyle = '#6b3557';
+    g.beginPath();
+    g.moveTo(-10, 15);
+    g.quadraticCurveTo(-13, -3, -6, -11);
+    g.lineTo(7, -11);
+    g.quadraticCurveTo(13, -3, 10, 15);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#381a2d';
+    g.lineWidth = 1.5;
+    g.stroke();
+    // Head & silver circlet
+    g.fillStyle = '#d9b79c';
+    g.beginPath();
+    g.arc(0, -15, 5.6, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#d4c8b8';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(0, -16, 6, Math.PI * 1.15, Math.PI * 1.85);
+    g.stroke();
+    // Orbiting magenta arcane wisp
+    var ox = Math.cos(t * 3.4) * 14;
+    var oy = Math.sin(t * 3.4) * 5 - 8;
+    g.fillStyle = '#b0568e';
+    g.beginPath();
+    g.arc(ox, oy, 3.8, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawHedgeWitch(g, t) {
+    // Gnarled flying broomstick
+    g.strokeStyle = '#5c3e26';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(-20, 10);
+    g.lineTo(18, 4);
+    g.stroke();
+    g.fillStyle = '#a8874c';
+    g.beginPath();
+    g.moveTo(-18, 10);
+    g.lineTo(-28, 5);
+    g.lineTo(-27, 15);
+    g.closePath();
+    g.fill();
+    // Teal cloak & pointed hat
+    g.fillStyle = '#346360';
+    g.beginPath();
+    g.moveTo(-9, 8);
+    g.lineTo(-5, -10);
+    g.lineTo(7, -10);
+    g.lineTo(9, 8);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#d6b193';
+    g.beginPath();
+    g.arc(1, -13, 5.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#2a4f4d';
+    g.beginPath();
+    g.ellipse(1, -16, 11, 3, -0.1, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(-6, -16);
+    g.lineTo(-1, -29);
+    g.lineTo(6, -16);
+    g.closePath();
+    g.fill();
+    // Hanging herb lantern
+    var sway = Math.sin(t * 3) * 1.5;
+    g.fillStyle = '#73b5a4';
+    g.beginPath();
+    g.arc(16 + sway, 9, 3.2, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawWraith(g, t) {
+    var drift = Math.sin(t * 3.2) * 2;
+    g.fillStyle = 'rgba(74, 104, 117, 0.82)';
+    g.beginPath();
+    g.moveTo(-12, 14 + drift);
+    g.quadraticCurveTo(-13, -6, 0, -18);
+    g.quadraticCurveTo(13, -6, 12, 14 - drift);
+    g.lineTo(5, 8);
+    g.lineTo(0, 15);
+    g.lineTo(-5, 8);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#2b3e47';
+    g.lineWidth = 1.4;
+    g.stroke();
+    // Hollow cowl & pale eyes
+    g.fillStyle = '#1d272e';
+    g.beginPath();
+    g.arc(0, -10, 5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#b8dce6';
+    g.fillRect(-2.5, -11, 2, 1.8);
+    g.fillRect(1.5, -11, 2, 1.8);
+  }
+
+  function drawHarpy(g, t) {
+    var flap = Math.sin(t * 7.2) * 10;
+    // Feathered wings
+    g.fillStyle = '#85604a';
+    g.beginPath();
+    g.moveTo(-3, -3);
+    g.lineTo(-22, -16 + flap);
+    g.lineTo(-14, 3 + flap * 0.4);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(3, -3);
+    g.lineTo(22, -16 - flap);
+    g.lineTo(14, 3 - flap * 0.4);
+    g.closePath();
+    g.fill();
+    // Body & crest
+    g.fillStyle = '#a87e60';
+    g.beginPath();
+    g.ellipse(0, 0, 7, 10, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#c7a689';
+    g.beginPath();
+    g.arc(0, -11, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawBatSwarm(g, t) {
+    var offsets = [[-10, -6, 0], [8, -9, 1.6], [0, 4, 3.1]];
+    g.fillStyle = '#45384a';
+    for (var i = 0; i < offsets.length; i++) {
+      var ox = offsets[i][0];
+      var oy = offsets[i][1];
+      var fl = Math.sin(t * 9 + offsets[i][2]) * 4.5;
+      g.beginPath();
+      g.moveTo(ox, oy);
+      g.lineTo(ox - 8, oy - 3 + fl);
+      g.lineTo(ox - 4, oy + 3);
+      g.lineTo(ox + 4, oy + 3);
+      g.lineTo(ox + 8, oy - 3 + fl);
+      g.closePath();
+      g.fill();
+    }
+  }
+
+  function drawNecromancer(g, t) {
+    // Tattered moss-black robe
+    g.fillStyle = '#2c332d';
+    g.beginPath();
+    g.moveTo(-13, 17);
+    g.lineTo(-9, -12);
+    g.lineTo(9, -12);
+    g.lineTo(13, 17);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#181c19';
+    g.lineWidth = 1.6;
+    g.stroke();
+    // Bone shoulder mantle
+    g.strokeStyle = '#cfc8b4';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-10, -8);
+    g.lineTo(10, -8);
+    g.stroke();
+    // Deep hood & pale eyes
+    g.fillStyle = '#242b25';
+    g.beginPath();
+    g.arc(0, -15, 7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#8eb882';
+    g.fillRect(-2.5, -16, 2, 1.8);
+    g.fillRect(1.5, -16, 2, 1.8);
+    // Skull-topped staff
+    var bob = Math.sin(t * 2.6) * 1.2;
+    g.strokeStyle = '#4a3b2c';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(13, 16);
+    g.lineTo(14, -20 + bob);
+    g.stroke();
+    g.fillStyle = '#d4ccb8';
+    g.beginPath();
+    g.arc(14, -22 + bob, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawGargoyle(g, t) {
+    var flap = Math.sin(t * 4.8) * 8;
+    // Chiseled slate wings
+    g.fillStyle = '#5b5866';
+    g.beginPath();
+    g.moveTo(-3, -4);
+    g.lineTo(-22, -18 + flap);
+    g.lineTo(-14, 4 + flap * 0.4);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(3, -4);
+    g.lineTo(22, -18 - flap);
+    g.lineTo(14, 4 - flap * 0.4);
+    g.closePath();
+    g.fill();
+    // Compact granite torso & horned head
+    g.fillStyle = '#6e6a78';
+    g.beginPath();
+    g.ellipse(0, 1, 9.5, 11, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#383540';
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.arc(0, -11, 6, 0, Math.PI * 2);
+    g.fill();
+    // Stone horns
+    g.strokeStyle = '#928e9c';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(-4, -15);
+    g.lineTo(-8, -21);
+    g.moveTo(4, -15);
+    g.lineTo(8, -21);
+    g.stroke();
   }
 
   /* === ANCHOR: RENDERER_EXPORTS === */
