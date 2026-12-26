@@ -10,57 +10,131 @@ var ROOT = __dirname;
 var PATCHES = [
   {
     file: 'styles.css',
-    marker: '/* BUILD_CARD_DESC */',
+    marker: '/* MOBILE_SLIM_BARS */',
     edits: [
       {
         search: '/* === ANCHOR: CSS_RESPONSIVE === */',
         replace:
-          '/* BUILD_CARD_DESC */\n' +
-          '.build-card-desc {\n' +
-          '  display: block;\n' +
-          '  margin-top: 2px;\n' +
-          '  font-size: 11px;\n' +
-          '  line-height: 1.25;\n' +
-          '  color: var(--ink-muted);\n' +
-          '  font-weight: 400;\n' +
-          '}\n\n' +
+          '/* MOBILE_SLIM_BARS */\n' +
           '@media (max-height: 500px) and (orientation: landscape) {\n' +
-          '  .build-card-desc {\n' +
+          '  .iron-bar {\n' +
+          '    top: max(2px, env(safe-area-inset-top));\n' +
+          '    left: max(4px, env(safe-area-inset-left));\n' +
+          '    right: max(4px, env(safe-area-inset-right));\n' +
+          '    padding: 2px 5px;\n' +
+          '    gap: 4px;\n' +
+          '  }\n\n' +
+          '  .res-pill {\n' +
+          '    min-height: 26px;\n' +
+          '    padding: 1px 6px;\n' +
+          '    font-size: 11px;\n' +
+          '    gap: 3px;\n' +
+          '  }\n\n' +
+          '  .iron-bar .iron-btn {\n' +
+          '    min-width: 34px;\n' +
+          '    min-height: 32px;\n' +
+          '    padding: 2px 6px;\n' +
+          '  }\n\n' +
+          '  #rune-bar {\n' +
+          '    top: calc(40px + env(safe-area-inset-top));\n' +
+          '    left: max(4px, env(safe-area-inset-left));\n' +
+          '    padding: 3px 4px;\n' +
+          '  }\n\n' +
+          '  .rune-btn-row {\n' +
+          '    gap: 4px;\n' +
+          '  }\n\n' +
+          '  .iron-btn.rune-btn {\n' +
+          '    min-width: 38px;\n' +
+          '    min-height: 32px;\n' +
+          '    padding: 2px 4px;\n' +
           '    font-size: 10px;\n' +
+          '  }\n\n' +
+          '  .rune-sym {\n' +
+          '    font-size: 12px;\n' +
+          '  }\n\n' +
+          '  /* Single-row compact Defenders dock */\n' +
+          '  #unit-dock {\n' +
+          '    display: flex;\n' +
+          '    flex-direction: row;\n' +
+          '    align-items: center;\n' +
+          '    gap: 5px;\n' +
+          '    left: max(4px, env(safe-area-inset-left));\n' +
+          '    right: calc(44px + env(safe-area-inset-right));\n' +
+          '    bottom: max(2px, env(safe-area-inset-bottom));\n' +
+          '    padding: 3px 5px;\n' +
+          '  }\n\n' +
+          '  #unit-dock.collapsed {\n' +
+          '    right: auto;\n' +
+          '    width: auto;\n' +
+          '  }\n\n' +
+          '  #unit-dock .dock-head {\n' +
+          '    margin-bottom: 0;\n' +
+          '    flex-shrink: 0;\n' +
+          '    gap: 4px;\n' +
+          '  }\n\n' +
+          '  #unit-dock:not(.collapsed) .dock-title {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  #unit-dock.collapsed .dock-title {\n' +
+          '    display: inline;\n' +
+          '    font-size: 11px;\n' +
+          '    padding-left: 3px;\n' +
+          '  }\n\n' +
+          '  .dock-collapse-btn {\n' +
+          '    min-width: 32px;\n' +
+          '    min-height: 34px;\n' +
+          '    padding: 0 6px;\n' +
+          '    font-size: 14px;\n' +
+          '  }\n\n' +
+          '  #unit-dock .dock-list {\n' +
+          '    flex: 1;\n' +
+          '    min-width: 0;\n' +
+          '    gap: 5px;\n' +
+          '  }\n\n' +
+          '  .unit-card {\n' +
+          '    min-width: 92px;\n' +
+          '    min-height: 36px;\n' +
+          '    padding: 2px 6px 2px 4px;\n' +
+          '    gap: 5px;\n' +
+          '  }\n\n' +
+          '  .unit-portrait {\n' +
+          '    width: 24px;\n' +
+          '    height: 24px;\n' +
+          '  }\n\n' +
+          '  .unit-card-name {\n' +
+          '    font-size: 11px;\n' +
+          '  }\n\n' +
+          '  .unit-card-cost {\n' +
+          '    font-size: 10px;\n' +
+          '  }\n\n' +
+          '  #camera-controls {\n' +
+          '    right: max(4px, env(safe-area-inset-right));\n' +
+          '    bottom: max(2px, env(safe-area-inset-bottom));\n' +
+          '    gap: 3px;\n' +
+          '  }\n\n' +
+          '  #camera-controls .iron-btn.icon-only {\n' +
+          '    width: 34px;\n' +
+          '    height: 34px;\n' +
+          '    min-width: 34px;\n' +
+          '    min-height: 34px;\n' +
+          '  }\n\n' +
+          '  #inspector-card,\n' +
+          '  #build-bar,\n' +
+          '  #showcase-panel,\n' +
+          '  #grimoire-panel,\n' +
+          '  #campaign-panel,\n' +
+          '  #codex-panel,\n' +
+          '  #game-menu-drawer {\n' +
+          '    top: calc(40px + env(safe-area-inset-top));\n' +
+          '    right: calc(44px + env(safe-area-inset-right));\n' +
+          '    max-height: calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
+          '  }\n\n' +
+          '  #tutorial-card {\n' +
+          '    top: calc(40px + env(safe-area-inset-top));\n' +
+          '    max-height: calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
           '  }\n' +
           '}\n\n' +
           '/* === ANCHOR: CSS_RESPONSIVE === */'
-      }
-    ]
-  },
-  {
-    file: 'js/ui.js',
-    marker: 'var towerDescs = {',
-    edits: [
-      {
-        search:
-          '    els.btnDebug.textContent = state.debugMode ? \'Debug: On (FPS & Send Foe)\' : \'Debug: Off (FPS & Send Foe)\';',
-        replace:
-          '    els.btnDebug.textContent = state.debugMode ? \'Debug: On (FPS & Send Foe)\' : \'Debug: Off (FPS & Send Foe)\';\n' +
-          '    var buildOpts = document.getElementById(\'build-options\');\n' +
-          '    if (buildOpts) {\n' +
-          '      var towerDescs = {\n' +
-          '        watchtower: \'Ground & air · Swift arrows\',\n' +
-          '        arcane_spire: \'Magic bolts · Pierces armour\',\n' +
-          '        ember_brazier: \'Splash fire · Burns crowds\'\n' +
-          '      };\n' +
-          '      var cards = buildOpts.querySelectorAll(\'.build-card[data-tower-key]\');\n' +
-          '      for (var bc = 0; bc < cards.length; bc++) {\n' +
-          '        if (cards[bc].querySelector(\'.build-card-desc\')) continue;\n' +
-          '        var descText = towerDescs[cards[bc].dataset.towerKey];\n' +
-          '        if (descText) {\n' +
-          '          var span = document.createElement(\'span\');\n' +
-          '          span.className = \'build-card-desc\';\n' +
-          '          span.textContent = descText;\n' +
-          '          cards[bc].appendChild(span);\n' +
-          '        }\n' +
-          '      }\n' +
-          '    }'
       }
     ]
   }
@@ -128,7 +202,7 @@ function run() {
   }
 
   if (!plans.length) {
-    console.log('\nBuild menu descriptions patch is already applied (' + alreadyApplied + ' files).');
+    console.log('\nMobile slim bars patch is already applied (' + alreadyApplied + ' files).');
     return;
   }
 
@@ -145,7 +219,7 @@ function run() {
     fs.writeFileSync(plans[w].fullPath, plans[w].output, 'utf8');
     console.log('[WROTE] ' + plans[w].file);
   }
-  console.log('\nBuild menu descriptions applied successfully.');
+  console.log('\nMobile slim bars applied successfully.');
 }
 
 run();
