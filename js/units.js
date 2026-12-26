@@ -83,6 +83,7 @@
       statueTimer: 0,
       statueMax: 0,
       hurtFlash: 0,
+      regenDelay: 0,
       isActive: true
     };
     state.deployedUnits.push(unit);
@@ -425,6 +426,13 @@
         }
         continue;
       }
+      /* HERO_OUT_OF_COMBAT_REGEN */
+      if (u.regenDelay > 0) {
+        u.regenDelay = Math.max(0, u.regenDelay - dt);
+      } else if (u.hp > 0 && u.hp < u.maxHp) {
+        var regenRate = Math.max(3, u.maxHp * 0.025);
+        u.hp = Math.min(u.maxHp, u.hp + regenRate * dt);
+      }
       if (u.curseTimer > 0) u.curseTimer = Math.max(0, u.curseTimer - dt);
       if (u.weakenTimer > 0) u.weakenTimer = Math.max(0, u.weakenTimer - dt);
       if (u.silenceTimer > 0) {
@@ -455,7 +463,7 @@
             targetUid: target.uid,
             tx: target.x,
             ty: target.y,
-            speed: u.key === 'villager' ? 520 : (u.key === 'sorceress' ? 430 : 365),
+            speed: u.key === 'villager' ? 300 : (u.key === 'sorceress' ? 270 : 230),
             damage: Math.round((isUlt ? st.damage * 1.65 : st.damage) * (u.weakenTimer > 0 ? 0.7 : 1)),
             splash: baseSplash,
             splashAll: u.key === 'young_dragon' || isUlt,

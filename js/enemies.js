@@ -21,7 +21,10 @@
     var ch = getCurrentChapter(state);
     var cyc = state.waveCycle || 1;
     var cycleMult = 1 + (cyc - 1) * 0.35;
-    var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1) * cycleMult);
+    /* COMBAT_CLARITY_ENEMIES */
+    var isBoss = key === 'warlock' || key === 'elder_dragon' || key === 'void_sovereign';
+    var normalHpBoost = isBoss ? 1.0 : 1.6;
+    var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1) * cycleMult * normalHpBoost);
     var foe = {
       uid: uid,
       faction: 'enemy',
@@ -233,34 +236,32 @@
         }
         if (targetUnit) {
           engagingUnit = true;
+          foe.engagedUnitUid = targetUnit.uid;
           foe.facing = targetUnit.x < foe.x ? -1 : 1;
           foe.attackCooldown = Math.max(0, (foe.attackCooldown || 0) - dt);
           if (foe.attackCooldown <= 0) {
-            foe.attackCooldown = 1.15;
+            foe.attackCooldown = 1.35;
             var rawDmg = (fDef && fDef.stats && fDef.stats.damage) ? fDef.stats.damage : 14;
             var uStats = RR.UNITS.getStatsAtLevel(targetUnit.key, targetUnit.level || 1);
             var uArmour = uStats ? (uStats.armour || 0) : 0;
             var dealt = Math.max(4, Math.round(rawDmg - uArmour * 0.5));
-            targetUnit.hp = Math.max(0, targetUnit.hp - dealt);
-            targetUnit.hurtFlash = 0.22;
-            state.impactEffects.push({
-              x: targetUnit.x, y: targetUnit.y - 8, r: 16,
-              colour: fDef ? fDef.rangeColour : '#b84b3e', life: 0.22, maxLife: 0.22
+            state.projectiles.push({
+              fromEnemy: true,
+              x: foe.x,
+              y: foe.y - 10,
+              targetUnitUid: targetUnit.uid,
+              tx: targetUnit.x,
+              ty: targetUnit.y - 10,
+              speed: 155,
+              damage: dealt,
+              colour: (fDef && fDef.rangeColour) ? fDef.rangeColour : '#c95748',
+              style: foe.key,
+              trail: []
             });
-            if (targetUnit.hp <= 0) {
-              var statueDur = 30 + Math.floor(Math.random() * 31);
-              targetUnit.statueTimer = statueDur;
-              targetUnit.statueMax = statueDur;
-              targetUnit.hp = 0;
-              state.floatingTexts.push({
-                x: targetUnit.x, y: targetUnit.y - 34,
-                text: 'Statued (' + statueDur + 's)!', colour: '#c2c7d0', life: 1.5, maxLife: 1.5
-              });
-              RR.AUDIO.playUiClick(165);
-              RR.STATE.savePreferences(state);
-              villageChanged = true;
-            }
+            RR.AUDIO.playUiClick(230);
           }
+        } else {
+          foe.engagedUnitUid = null;
         }
       }
       var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0 || engagingUnit) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);

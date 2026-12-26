@@ -211,9 +211,58 @@
     }
 
     // 2. Move projectiles & resolve hits
+    /* COMBAT_CLARITY_PROJ */
     var aliveProj = [];
     for (var p = 0; p < state.projectiles.length; p++) {
       var pr = state.projectiles[p];
+      if (pr.fromEnemy) {
+        var uTgt = null;
+        for (var ui = 0; ui < state.deployedUnits.length; ui++) {
+          if (state.deployedUnits[ui].uid === pr.targetUnitUid) {
+            uTgt = state.deployedUnits[ui];
+            break;
+          }
+        }
+        if (uTgt) { pr.tx = uTgt.x; pr.ty = uTgt.y - 10; }
+        var edx = pr.tx - pr.x;
+        var edy = pr.ty - pr.y;
+        var edist = Math.sqrt(edx * edx + edy * edy);
+        var estep = pr.speed * dt;
+        if (edist <= estep + 5) {
+          if (uTgt && uTgt.hp > 0 && !(uTgt.statueTimer > 0)) {
+            uTgt.hp = Math.max(0, uTgt.hp - pr.damage);
+            uTgt.hurtFlash = 0.28;
+            uTgt.regenDelay = 3.0;
+            state.floatingTexts.push({
+              x: uTgt.x, y: uTgt.y - 26, text: '-' + pr.damage, colour: pr.colour, life: 0.75, maxLife: 0.75
+            });
+            if (uTgt.hp <= 0) {
+              var statueDur = 30 + Math.floor(Math.random() * 31);
+              uTgt.statueTimer = statueDur;
+              uTgt.statueMax = statueDur;
+              uTgt.hp = 0;
+              state.floatingTexts.push({
+                x: uTgt.x, y: uTgt.y - 36, text: 'Statued (' + statueDur + 's)!', colour: '#c2c7d0', life: 1.5, maxLife: 1.5
+              });
+              RR.AUDIO.playUiClick(165);
+              RR.STATE.savePreferences(state);
+              RR.UI.sync(state);
+            }
+          }
+          state.impactEffects.push({
+            x: pr.tx, y: pr.ty, r: 18, colour: pr.colour, life: 0.3, maxLife: 0.3
+          });
+        } else {
+          pr.prevX = pr.x; pr.prevY = pr.y;
+          if (!pr.trail) pr.trail = [];
+          pr.trail.push({ x: pr.x, y: pr.y });
+          if (pr.trail.length > 6) pr.trail.shift();
+          pr.x += (edx / edist) * estep;
+          pr.y += (edy / edist) * estep;
+          aliveProj.push(pr);
+        }
+        continue;
+      }
       var tgt = null;
       for (var e = 0; e < state.activeEnemies.length; e++) {
         if (state.activeEnemies[e].uid === pr.targetUid) {
@@ -277,6 +326,9 @@
       } else {
         pr.prevX = pr.x;
         pr.prevY = pr.y;
+        if (!pr.trail) pr.trail = [];
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > 6) pr.trail.shift();
         pr.x += (dx / dist) * step;
         pr.y += (dy / dist) * step;
         aliveProj.push(pr);

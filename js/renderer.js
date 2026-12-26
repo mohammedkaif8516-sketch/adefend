@@ -1458,6 +1458,7 @@
     drawVillageStatus(ctx, state);
     drawDeathEffects(ctx, state);
     drawActiveEnemies(ctx, state);
+    drawEngagementLinks(ctx, state);
     drawProjectilesAndEffects(ctx, state);
     drawRuneZonesAndStroke(ctx, state);
     drawGrimoireDrops(ctx, state);
@@ -1876,23 +1877,77 @@
     g.restore();
   }
 
+  /* COMBAT_CLARITY_RENDER */
+  function drawEngagementLinks(g, state) {
+    if (!state.activeEnemies || !state.activeEnemies.length || !state.deployedUnits.length) return;
+    var isHigh = state.graphics === 'high';
+    var dashOff = isHigh ? -(state.elapsed * 26) % 18 : 0;
+    for (var i = 0; i < state.activeEnemies.length; i++) {
+      var foe = state.activeEnemies[i];
+      if (!foe.engagedUnitUid || foe.hp <= 0) continue;
+      var u = null;
+      for (var j = 0; j < state.deployedUnits.length; j++) {
+        if (state.deployedUnits[j].uid === foe.engagedUnitUid) { u = state.deployedUnits[j]; break; }
+      }
+      if (!u || u.statueTimer > 0) continue;
+      var fDef = RR.STATE.getEntityDef(foe);
+      var col = (fDef && fDef.rangeColour) ? fDef.rangeColour : '#c95748';
+      g.save();
+      g.strokeStyle = col;
+      g.globalAlpha = 0.65;
+      g.lineWidth = 2;
+      g.setLineDash([6, 6]);
+      g.lineDashOffset = dashOff;
+      g.beginPath();
+      g.moveTo(foe.x, foe.y - 8);
+      g.lineTo(u.x, u.y - 8);
+      g.stroke();
+      g.setLineDash([]);
+      // Subtle pulsing target ring under the hero being attacked
+      g.globalAlpha = 0.52;
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.ellipse(u.x, u.y + 15, 21, 9, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+  }
+
   function drawProjectilesAndEffects(g, state) {
     var isHigh = state.graphics === 'high';
     for (var i = 0; i < state.projectiles.length; i++) {
       var pr = state.projectiles[i];
       var ang = Math.atan2(pr.ty - pr.y, pr.tx - pr.x);
       g.save();
-      // Restrained motion trail in High mode
-      if (isHigh && typeof pr.prevX === 'number') {
-        g.strokeStyle = pr.colour;
-        g.globalAlpha = 0.42;
-        g.lineWidth = pr.style === 'ember_brazier' || pr.style === 'young_dragon' ? 3.5 : 2;
+      // Tapered colour-coded comet trail for both hero and enemy attacks
+      if (pr.trail && pr.trail.length > 1) {
         g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(pr.prevX, pr.prevY);
-        g.lineTo(pr.x, pr.y);
-        g.stroke();
+        for (var tr = 1; tr < pr.trail.length; tr++) {
+          var frac = tr / pr.trail.length;
+          g.strokeStyle = pr.colour;
+          g.globalAlpha = frac * (isHigh ? 0.62 : 0.42);
+          g.lineWidth = (pr.fromEnemy ? 3.2 : 3.6) * frac;
+          g.beginPath();
+          g.moveTo(pr.trail[tr - 1].x, pr.trail[tr - 1].y);
+          g.lineTo(pr.trail[tr].x, pr.trail[tr].y);
+          g.stroke();
+        }
         g.globalAlpha = 1;
+      }
+      if (pr.fromEnemy) {
+        // Distinct enemy-to-hero attack bolt with dark rim & signature colour core
+        g.translate(pr.x, pr.y);
+        g.rotate(ang);
+        g.fillStyle = pr.colour;
+        g.strokeStyle = '#1f171c';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(8, 0); g.lineTo(-2, -4.2); g.lineTo(-6, 0); g.lineTo(-2, 4.2); g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = '#fff3db';
+        g.beginPath(); g.arc(1.5, 0, 1.8, 0, Math.PI * 2); g.fill();
+        g.restore();
+        continue;
       }
       g.translate(pr.x, pr.y);
       g.rotate(ang);
