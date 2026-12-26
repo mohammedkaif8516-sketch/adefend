@@ -12,7 +12,7 @@
     });
   }
 
-  var GROUND_ROSTER = ['villager', 'druid', 'alchemist', 'archmage', 'elementalist', 'hedge_witch', 'sorceress', 'young_dragon'];
+  var GROUND_ROSTER = ['villager', 'druid', 'alchemist', 'archmage', 'elementalist', 'runesmith', 'enchantress', 'seer', 'exorcist', 'hedge_witch', 'sorceress', 'summoner', 'young_dragon'];
 
   function getDeployableGroundKeys() {
     return GROUND_ROSTER.slice();
@@ -143,7 +143,12 @@
         life: 1.4,
         maxLife: 1.4
       });
-      RR.AUDIO.playUiClick(nextLv === 8 ? 640 : 520);
+      if (state.records) {
+        state.records.upgrades++;
+        state.records.daily.upgrades++;
+        if (nextLv > state.records.maxUnitLevel) state.records.maxUnitLevel = nextLv;
+      }
+      RR.AUDIO.playUpgrade(nextLv === 8);
       return true;
     }
     return false;
@@ -176,13 +181,218 @@
     return best;
   }
 
+  function initRaid(state) {
+    var cfg = RR.DATA.RAID;
+    var ch = RR.ENEMIES.getCurrentChapter(state);
+    var lairHp = ch && ch.lairHp ? ch.lairHp : cfg.lairMaxHp;
+    state.raid.lairHp = lairHp;
+    state.raid.lairMaxHp = lairHp;
+    state.raid.lairHurtFlash = 0;
+    state.raid.raiders = [];
+    state.raid.garrisonTimer = 3.2;
+    state.raid.status = 'running';
+    state.raid.lootNodes = cfg.lootNodes.map(function (n) {
+      return {
+        id: n.id, kind: n.kind, name: n.name, x: n.x, y: n.y,
+        hp: n.hp, maxHp: n.hp, gold: n.gold, nectar: n.nectar, hitFlash: 0
+      };
+    });
+    state.activeEnemies = [];
+    state.projectiles = [];
+    state.impactEffects = [];
+    state.toast.text = 'Night Raid! Tap heroes in the dock to march on the Warlock\'s Lair';
+    state.toast.timer = 3.2;
+  }
+
+  function spawnRaider(state, unitKey) {
+    if (state.mode !== 'raid' || state.raid.status !== 'running') return null;
+    var def = getDefinition(unitKey);
+    if (!def || !RR.ECONOMY.spend(state, def.cost)) return null;
+    var pathId = def.type === 'flying' ? 'air' : (state.raid.spawnLaneToggle++ % 2 === 0 ? 'main' : 'north');
+    var route = RR.DATA.PATHS[pathId] || RR.DATA.PATHS.main;
+    var rev = route.waypoints.slice().reverse();
+    var start = rev[0];
+    var raider = {
+      uid: 'raid_' + state.nextEntityId++,
+      kind: 'raider',
+      faction: 'ally',
+      key: unitKey,
+      waypoints: rev,
+      waypointIndex: 1,
+      x: start.x,
+      y: start.y,
+      facing: 1,
+      hp: def.stats.hp,
+      maxHp: def.stats.hp,
+      speed: def.type === 'flying' ? 74 : (unitKey === 'villager' ? 66 : 56),
+      cooldown: 0,
+      attackFlash: 0,
+      animSeed: Math.random() * 6.28,
+      isActive: true
+    };
+    state.raid.raiders.push(raider);
+    RR.AUDIO.playUiClick(470);
+    return raider;
+  }
+
+  function updateRaiders(state, dt) {
+    if (state.raid.lairHurtFlash > 0) {
+      state.raid.lairHurtFlash = Math.max(0, state.raid.lairHurtFlash - dt);
+    }
+    if (state.raid.status !== 'running') return;
+    var cfg = RR.DATA.RAID;
+
+    // Garrison periodically spawns enemy defenders from the Lair
+    state.raid.garrisonTimer -= dt;
+    if (state.raid.garrisonTimer <= 0 && state.activeEnemies.length < 7) {
+      state.raid.garrisonTimer = cfg.garrisonInterval;
+      var pool = ['goblin', 'skeleton', 'gargoyle'];
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var pId = pick === 'gargoyle' ? 'air' : (Math.random() > 0.45 ? 'main' : 'north');
+      RR.ENEMIES.spawn(state, pick, pId);
+    }
+
+    var aliveRaiders = [];
+    var uiDirty = false;
+    for (var i = 0; i < state.raid.raiders.length; i++) {
+      var r = state.raid.raiders[i];
+      if (r.hp <= 0) continue;
+      var def = getDefinition(r.key);
+      if (!def) continue;
+      if (r.cooldown > 0) r.cooldown -= dt;
+      if (r.attackFlash > 0) r.attackFlash = Math.max(0, r.attackFlash - dt * 4);
+
+      // 1. Check for enemy defender in range
+      var targetEnemy = null;
+      var bestDist = def.stats.range;
+      for (var e = 0; e < state.activeEnemies.length; e++) {
+        var foe = state.activeEnemies[e];
+        if (foe.hp <= 0) continue;
+        var fDef = RR.STATE.getEntityDef(foe);
+        if (!fDef || !RR.COMBAT.canTarget(def.targetType, fDef.type)) continue;
+        var d = RR.COMBAT.distance(r.x, r.y, foe.x, foe.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          targetEnemy = foe;
+        }
+      }
+
+      // 2. Check for Raid Chest or Supply Cart in range
+      var targetLoot = null;
+      if (!targetEnemy) {
+        for (var l = 0; l < state.raid.lootNodes.length; l++) {
+          var node = state.raid.lootNodes[l];
+          if (node.hp <= 0) continue;
+          if (RR.COMBAT.distance(r.x, r.y, node.x, node.y) <= Math.max(90, def.stats.range * 0.75)) {
+            targetLoot = node;
+            break;
+          }
+        }
+      }
+
+      // 3. Check for Warlock Lair in range
+      var lairDist = RR.COMBAT.distance(r.x, r.y, cfg.lairX, cfg.lairY);
+      var hitLair = !targetEnemy && !targetLoot && lairDist <= Math.max(105, def.stats.range);
+
+      if (targetEnemy || targetLoot || hitLair) {
+        if (r.cooldown <= 0) {
+          r.cooldown = 1 / def.stats.attackSpeed;
+          r.attackFlash = 1;
+          if (targetEnemy) {
+            r.facing = targetEnemy.x < r.x ? -1 : 1;
+            state.projectiles.push({
+              x: r.x, y: r.y - 12, targetUid: targetEnemy.uid, tx: targetEnemy.x, ty: targetEnemy.y,
+              speed: 380, damage: def.stats.damage, splash: r.key === 'alchemist' ? 48 : 0,
+              pierceArmour: r.key !== 'villager', colour: def.rangeColour, style: r.key
+            });
+          } else if (targetLoot) {
+            r.facing = targetLoot.x < r.x ? -1 : 1;
+            targetLoot.hp = Math.max(0, targetLoot.hp - def.stats.damage);
+            targetLoot.hitFlash = 0.2;
+            state.impactEffects.push({ x: targetLoot.x, y: targetLoot.y, r: 22, colour: def.rangeColour, life: 0.22, maxLife: 0.22 });
+            if (targetLoot.hp <= 0) {
+              RR.ECONOMY.earn(state, { gold: targetLoot.gold, nectar: targetLoot.nectar });
+              state.floatingTexts.push({
+                x: targetLoot.x, y: targetLoot.y - 24,
+                text: '+' + targetLoot.gold + 'g +' + targetLoot.nectar + 'n!',
+                colour: '#f0d27a', life: 1.4, maxLife: 1.4
+              });
+              RR.AUDIO.playUiClick(580);
+              uiDirty = true;
+            }
+          } else if (hitLair) {
+            r.facing = 1;
+            state.raid.lairHp = Math.max(0, state.raid.lairHp - def.stats.damage);
+            state.raid.lairHurtFlash = 0.3;
+            state.impactEffects.push({ x: cfg.lairX, y: cfg.lairY, r: 42, colour: def.rangeColour, life: 0.28, maxLife: 0.28 });
+            RR.AUDIO.playUiClick(210);
+            if (state.raid.lairHp <= 0) {
+              state.raid.status = 'victory';
+              RR.ECONOMY.earn(state, cfg.victoryReward);
+              RR.ENEMIES.awardChapterStars(state, 3);
+              state.toast.text = 'Warlock\'s Lair Destroyed! +' + cfg.victoryReward.gold + 'g +' + cfg.victoryReward.diamonds + '◆';
+              state.toast.timer = 3.5;
+              RR.AUDIO.playUiClick(640);
+              uiDirty = true;
+            }
+          }
+        }
+      } else {
+        // March along waypoints toward the Warlock Lair
+        var wp = r.waypoints[r.waypointIndex];
+        if (wp) {
+          var dx = wp.x - r.x;
+          var dy = wp.y - r.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          var step = r.speed * dt;
+          if (Math.abs(dx) > 0.5) r.facing = dx < 0 ? -1 : 1;
+          if (dist <= step) {
+            r.x = wp.x;
+            r.y = wp.y;
+            r.waypointIndex++;
+          } else {
+            r.x += (dx / dist) * step;
+            r.y += (dy / dist) * step;
+          }
+        }
+      }
+
+      // Enemy counter-damage when close to a raider
+      for (var c = 0; c < state.activeEnemies.length; c++) {
+        var en = state.activeEnemies[c];
+        if (en.hp <= 0) continue;
+        if (RR.COMBAT.distance(r.x, r.y, en.x, en.y) <= 58) {
+          var eDef = RR.STATE.getEntityDef(en);
+          r.hp -= (eDef ? eDef.stats.damage : 12) * 0.55 * dt;
+        }
+      }
+      if (r.hp > 0) aliveRaiders.push(r);
+    }
+    state.raid.raiders = aliveRaiders;
+    for (var ln = 0; ln < state.raid.lootNodes.length; ln++) {
+      if (state.raid.lootNodes[ln].hitFlash > 0) {
+        state.raid.lootNodes[ln].hitFlash = Math.max(0, state.raid.lootNodes[ln].hitFlash - dt);
+      }
+    }
+    if (uiDirty) RR.UI.sync(state);
+  }
+
   function update(state, dt) {
     /* === ANCHOR: UNITS_UPDATE === */
+    if (state.mode === 'raid') {
+      updateRaiders(state, dt);
+    }
+    updateSpecialistsAndSummons(state, dt);
     for (var i = 0; i < state.deployedUnits.length; i++) {
       var u = state.deployedUnits[i];
       var def = getDefinition(u.key);
       if (!def) continue;
       if (u.curseTimer > 0) u.curseTimer = Math.max(0, u.curseTimer - dt);
+      if (u.weakenTimer > 0) u.weakenTimer = Math.max(0, u.weakenTimer - dt);
+      if (u.silenceTimer > 0) {
+        u.silenceTimer = Math.max(0, u.silenceTimer - dt);
+        continue;
+      }
       if (u.cooldown > 0) u.cooldown -= dt * (u.curseTimer > 0 ? 0.55 : 1);
       if (u.attackFlash > 0) u.attackFlash = Math.max(0, u.attackFlash - dt * 4);
       if (u.key === 'villager' && u.roleMode === 'worker') continue;
@@ -208,13 +418,17 @@
             tx: target.x,
             ty: target.y,
             speed: u.key === 'villager' ? 520 : (u.key === 'sorceress' ? 430 : 365),
-            damage: isUlt ? Math.round(st.damage * 1.65) : st.damage,
+            damage: Math.round((isUlt ? st.damage * 1.65 : st.damage) * (u.weakenTimer > 0 ? 0.7 : 1)),
             splash: baseSplash,
             splashAll: u.key === 'young_dragon' || isUlt,
             chainCount: chainCnt,
-            pierceArmour: u.key === 'archmage' || u.key === 'elementalist' || u.key === 'sorceress' || u.key === 'hedge_witch' || u.key === 'young_dragon' || (u.key === 'villager' && lv >= 3),
+            pierceArmour: u.key === 'archmage' || u.key === 'elementalist' || u.key === 'sorceress' || u.key === 'hedge_witch' || u.key === 'young_dragon' || u.key === 'enchantress' || u.key === 'seer' || u.key === 'exorcist' || u.key === 'summoner' || (u.key === 'villager' && lv >= 3),
             slow: u.key === 'druid' ? (lv >= 3 ? 3.2 : 2.2) : (u.key === 'archmage' && lv >= 5 ? 1.0 : 0),
             armourShred: u.key === 'alchemist' ? (lv >= 5 ? 9 : 5) : (u.key === 'young_dragon' && lv >= 5 ? 5 : 0),
+            charm: u.key === 'enchantress' ? (lv >= 3 ? 3.2 : 2.2) : 0,
+            mark: u.key === 'seer' ? (lv >= 3 ? 6.0 : 4.2) : 0,
+            antiUndead: u.key === 'exorcist',
+            shatter: u.key === 'runesmith',
             element: u.key === 'young_dragon' ? 'fire' : null,
             colour: isUlt ? '#ebd07c' : def.rangeColour,
             style: u.key
@@ -248,6 +462,136 @@
     }
   }
 
+  function updateSpecialistsAndSummons(state, dt) {
+    // 1. Runesmith places runic traps; Summoner calls Spirit Wolves
+    for (var i = 0; i < state.deployedUnits.length; i++) {
+      var u = state.deployedUnits[i];
+      var lv = u.level || 1;
+      if (u.key === 'runesmith') {
+        u.trapTimer = (typeof u.trapTimer === 'number' ? u.trapTimer : 2.5) - dt;
+        var maxTraps = lv >= 5 ? 3 : 2;
+        var ownedTraps = 0;
+        for (var t = 0; t < state.runicTraps.length; t++) {
+          if (state.runicTraps[t].ownerUid === u.uid) ownedTraps++;
+        }
+        if (u.trapTimer <= 0 && ownedTraps < maxTraps) {
+          u.trapTimer = 5.5;
+          var angle = (ownedTraps * 2.1) + u.animSeed;
+          state.runicTraps.push({
+            ownerUid: u.uid,
+            x: u.x + Math.cos(angle) * 44,
+            y: u.y + Math.sin(angle) * 32,
+            damage: Math.round(getStatsAtLevel('runesmith', lv).damage * 2.1),
+            radius: 56,
+            life: 24
+          });
+        }
+      } else if (u.key === 'summoner') {
+        u.wolfTimer = (typeof u.wolfTimer === 'number' ? u.wolfTimer : 2.0) - dt;
+        var maxWolves = lv >= 3 ? 2 : 1;
+        var ownedWolves = 0;
+        for (var w = 0; w < state.spiritWolves.length; w++) {
+          if (state.spiritWolves[w].ownerUid === u.uid) ownedWolves++;
+        }
+        if (u.wolfTimer <= 0 && ownedWolves < maxWolves) {
+          u.wolfTimer = 6.0;
+          state.spiritWolves.push({
+            ownerUid: u.uid,
+            homeX: u.x,
+            homeY: u.y,
+            x: u.x + 18,
+            y: u.y + 8,
+            facing: 1,
+            damage: Math.round(getStatsAtLevel('summoner', lv).damage * (lv >= 5 ? 1.15 : 0.85)),
+            cooldown: 0,
+            life: 22
+          });
+        }
+      }
+    }
+
+    // 2. Detonate Runic Traps when ground enemies step near them
+    var activeTraps = [];
+    for (var tr = 0; tr < state.runicTraps.length; tr++) {
+      var trap = state.runicTraps[tr];
+      trap.life -= dt;
+      if (trap.life <= 0) continue;
+      var triggered = false;
+      for (var e = 0; e < state.activeEnemies.length; e++) {
+        var foe = state.activeEnemies[e];
+        if (foe.hp <= 0) continue;
+        var fDef = RR.STATE.getEntityDef(foe);
+        if (fDef && fDef.type === 'ground' && RR.COMBAT.distance(trap.x, trap.y, foe.x, foe.y) <= 34) {
+          triggered = true;
+          break;
+        }
+      }
+      if (triggered) {
+        for (var k = 0; k < state.activeEnemies.length; k++) {
+          var en = state.activeEnemies[k];
+          if (en.hp <= 0) continue;
+          if (RR.COMBAT.distance(trap.x, trap.y, en.x, en.y) <= trap.radius) {
+            var shatterBonus = en.frostTimer > 0 ? 1.5 : 1.0;
+            en.hp = Math.max(0, en.hp - Math.round(trap.damage * shatterBonus));
+            en.slowTimer = Math.max(en.slowTimer || 0, 2.2);
+            en.hitFlash = 0.22;
+            if (shatterBonus > 1) {
+              en.frostTimer = 0;
+              state.floatingTexts.push({ x: en.x, y: en.y - 34, text: 'Shatter!', colour: '#9cd4e6', life: 1.0, maxLife: 1.0 });
+            }
+          }
+        }
+        state.impactEffects.push({ x: trap.x, y: trap.y, r: trap.radius, colour: '#4e9ba1', life: 0.32, maxLife: 0.32 });
+        RR.AUDIO.playUiClick(300);
+      } else {
+        activeTraps.push(trap);
+      }
+    }
+    state.runicTraps = activeTraps;
+
+    // 3. Spirit Wolves chase and bite nearby ground enemies
+    var activeWolves = [];
+    for (var sw = 0; sw < state.spiritWolves.length; sw++) {
+      var wolf = state.spiritWolves[sw];
+      wolf.life -= dt;
+      if (wolf.life <= 0) continue;
+      if (wolf.cooldown > 0) wolf.cooldown -= dt;
+      var prey = null;
+      var bestD = 180;
+      for (var p = 0; p < state.activeEnemies.length; p++) {
+        var fo = state.activeEnemies[p];
+        if (fo.hp <= 0) continue;
+        var fd = RR.STATE.getEntityDef(fo);
+        if (!fd || fd.type !== 'ground') continue;
+        var d = RR.COMBAT.distance(wolf.homeX, wolf.homeY, fo.x, fo.y);
+        if (d < bestD) {
+          bestD = d;
+          prey = fo;
+        }
+      }
+      var goalX = prey ? prey.x : wolf.homeX + 20;
+      var goalY = prey ? prey.y : wolf.homeY + 10;
+      var dx = goalX - wolf.x;
+      var dy = goalY - wolf.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (Math.abs(dx) > 1) wolf.facing = dx < 0 ? -1 : 1;
+      if (prey && dist <= 26) {
+        if (wolf.cooldown <= 0) {
+          wolf.cooldown = 0.85;
+          prey.hp = Math.max(0, prey.hp - wolf.damage);
+          prey.hitFlash = 0.16;
+          state.impactEffects.push({ x: prey.x, y: prey.y - 6, r: 16, colour: '#9c7fd1', life: 0.2, maxLife: 0.2 });
+        }
+      } else if (dist > 4) {
+        var spd = 115 * dt;
+        wolf.x += (dx / dist) * Math.min(dist, spd);
+        wolf.y += (dy / dist) * Math.min(dist, spd);
+      }
+      activeWolves.push(wolf);
+    }
+    state.spiritWolves = activeWolves;
+  }
+
   RR.UNITS = {
     getDefinition: getDefinition,
     listAll: listAll,
@@ -257,6 +601,8 @@
     getUpgradeCost: getUpgradeCost,
     getMilestoneText: getMilestoneText,
     upgrade: upgrade,
+    initRaid: initRaid,
+    spawnRaider: spawnRaider,
     deploy: deploy,
     dismiss: dismiss,
     update: update

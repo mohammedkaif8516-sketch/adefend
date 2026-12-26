@@ -133,6 +133,36 @@
     if (extra && extra.slow) {
       foe.slowTimer = Math.max(foe.slowTimer || 0, extra.slow);
     }
+    if (extra && extra.mark) {
+      foe.markTimer = Math.max(foe.markTimer || 0, extra.mark);
+      if (foe.isDecoy) {
+        foe.hp = 0;
+        if (state) {
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 28, text: 'Dispelled!', colour: '#e8e2d5', life: 0.9, maxLife: 0.9 });
+        }
+        return;
+      }
+    }
+    if (extra && extra.charm) {
+      foe.charmTimer = Math.max(foe.charmTimer || 0, extra.charm);
+    }
+    if (foe.markTimer > 0) {
+      dmg = Math.round(dmg * 1.25);
+    }
+    if (extra && extra.shatter && foe.frostTimer > 0) {
+      dmg = Math.round(dmg * 1.5);
+      foe.frostTimer = 0;
+      if (state) {
+        state.floatingTexts.push({ x: foe.x, y: foe.y - 34, text: 'Shatter!', colour: '#9cd4e6', life: 0.9, maxLife: 0.9 });
+      }
+    }
+    if (extra && extra.antiUndead && (foe.key === 'skeleton' || foe.key === 'wraith' || foe.key === 'necromancer')) {
+      dmg = Math.round(dmg * 2.2);
+      foe.banished = true;
+      if (state && foe.markTimer > 0) {
+        state.floatingTexts.push({ x: foe.x, y: foe.y - 34, text: 'Banish!', colour: '#ebe096', life: 0.9, maxLife: 0.9 });
+      }
+    }
     var mitigated = pierceArmour ? dmg : Math.max(2, dmg - armour * 0.6);
     // Wraiths resist physical (non-armour-piercing) attacks
     if (foe.key === 'wraith' && !pierceArmour) {
@@ -174,7 +204,8 @@
             colour: def.rangeColour,
             style: tw.key
           });
-          RR.AUDIO.playUiClick(tw.key === 'ember_brazier' ? 190 : (tw.key === 'arcane_spire' ? 520 : 410));
+          if (tw.key === 'watchtower') RR.AUDIO.playArrow();
+          else RR.AUDIO.playSpell(tw.key);
         }
       }
     }
@@ -244,6 +275,8 @@
           maxLife: 0.25
         });
       } else {
+        pr.prevX = pr.x;
+        pr.prevY = pr.y;
         pr.x += (dx / dist) * step;
         pr.y += (dy / dist) * step;
         aliveProj.push(pr);
@@ -259,7 +292,7 @@
       if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
       if (en.hp > 0) {
         survivors.push(en);
-      } else if (en.key === 'skeleton' && !en.reassembled && !(en.burnTimer > 0)) {
+      } else if (en.key === 'skeleton' && !en.reassembled && !(en.burnTimer > 0) && !en.banished) {
         en.reassembled = true;
         en.hp = Math.round(en.maxHp * 0.45);
         en.slowTimer = 0.8;
@@ -275,7 +308,20 @@
           var dGain = eDef.rewards.diamonds || 0;
           RR.ECONOMY.earn(state, { gold: gGain, diamonds: dGain });
           state.wave.kills++;
+          if (state.records) {
+            state.records.kills++;
+            state.records.daily.kills++;
+          }
           RR.GRIMOIRE.tryDropFromEnemy(state, en);
+          state.deathEffects.push({
+            key: en.key,
+            x: en.x,
+            y: en.y,
+            facing: en.facing,
+            flying: eDef && eDef.type === 'flying',
+            life: 0.45,
+            maxLife: 0.45
+          });
           state.floatingTexts.push({
             x: en.x,
             y: en.y - 24,
@@ -284,7 +330,7 @@
             life: 1.0,
             maxLife: 1.0
           });
-          RR.AUDIO.playUiClick(540);
+          RR.AUDIO.playGold();
           needsUiSync = true;
         }
         if (state.selectedUid === en.uid) {
@@ -304,20 +350,29 @@
       item.y -= 26 * dt;
       if (item.life > 0) aliveTxt.push(item);
     }
+    if (aliveTxt.length > 18) aliveTxt = aliveTxt.slice(aliveTxt.length - 18);
     state.floatingTexts = aliveTxt;
     if (state.toast.timer > 0) {
       state.toast.timer = Math.max(0, state.toast.timer - dt);
       if (state.toast.timer === 0) RR.UI.sync(state);
     }
 
-    // 4. Tick impact rings
+    // 4. Tick impact rings & death collapse animations
     var aliveFx = [];
     for (var f = 0; f < state.impactEffects.length; f++) {
       var fx = state.impactEffects[f];
       fx.life -= dt;
       if (fx.life > 0) aliveFx.push(fx);
     }
+    if (aliveFx.length > 24) aliveFx = aliveFx.slice(aliveFx.length - 24);
     state.impactEffects = aliveFx;
+    var aliveDeaths = [];
+    for (var d = 0; d < state.deathEffects.length; d++) {
+      var de = state.deathEffects[d];
+      de.life -= dt;
+      if (de.life > 0) aliveDeaths.push(de);
+    }
+    state.deathEffects = aliveDeaths;
   }
 
   RR.COMBAT = {

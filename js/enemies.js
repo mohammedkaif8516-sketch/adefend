@@ -18,6 +18,8 @@
     if (!def || !route || !route.waypoints.length) return null;
     var start = route.waypoints[0];
     var uid = 'foe_' + state.nextEntityId++;
+    var ch = getCurrentChapter(state);
+    var hpScaled = Math.round(def.stats.hp * (ch && ch.hpScale ? ch.hpScale : 1));
     var foe = {
       uid: uid,
       faction: 'enemy',
@@ -27,8 +29,8 @@
       x: start.x,
       y: start.y,
       facing: -1,
-      hp: def.stats.hp,
-      maxHp: def.stats.hp,
+      hp: hpScaled,
+      maxHp: hpScaled,
       speed: def.stats.speed,
       animSeed: Math.random() * 6.28,
       walkPhase: 0,
@@ -44,7 +46,7 @@
   }
 
   function spawnTestFoe(state) {
-    var roster = ['gem_golem', 'skeleton', 'troll', 'gargoyle', 'necromancer', 'warlock'];
+    var roster = ['hag', 'hexer', 'illusionist', 'elder_dragon', 'gem_golem', 'warlock'];
     var idx = state.testSpawnCounter++;
     var key = roster[idx % roster.length];
     var def = getDefinition(key);
@@ -79,6 +81,17 @@
       if (foe.slowTimer > 0) foe.slowTimer = Math.max(0, foe.slowTimer - dt);
       if (foe.burnTimer > 0) foe.burnTimer = Math.max(0, foe.burnTimer - dt);
       if (foe.frostTimer > 0) foe.frostTimer = Math.max(0, foe.frostTimer - dt);
+      if (foe.markTimer > 0) foe.markTimer = Math.max(0, foe.markTimer - dt);
+      if (foe.charmTimer > 0) {
+        foe.charmTimer = Math.max(0, foe.charmTimer - dt);
+        // Charmed enemies turn on nearby allies
+        for (var ch = 0; ch < state.activeEnemies.length; ch++) {
+          var peer = state.activeEnemies[ch];
+          if (peer.uid !== foe.uid && peer.hp > 0 && RR.COMBAT.distance(foe.x, foe.y, peer.x, peer.y) <= 68) {
+            peer.hp = Math.max(0, peer.hp - 18 * dt);
+          }
+        }
+      }
       // Troll: Regenerate unless burning
       if (foe.key === 'troll' && foe.hp > 0 && foe.hp < foe.maxHp && !(foe.burnTimer > 0)) {
         foe.hp = Math.min(foe.maxHp, foe.hp + 9 * dt);
@@ -135,7 +148,68 @@
           }
         }
       }
-      var effSpeed = foe.stoneTimer > 0 ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
+      // Hag: Wither Brew weakens nearby defenders
+      if (foe.key === 'hag' && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 5.5;
+          for (var hw = 0; hw < state.deployedUnits.length; hw++) {
+            if (RR.COMBAT.distance(foe.x, foe.y, state.deployedUnits[hw].x, state.deployedUnits[hw].y) <= 165) {
+              state.deployedUnits[hw].weakenTimer = 4.0;
+            }
+          }
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 34, text: 'Wither Brew!', colour: '#a6ba77', life: 1.0, maxLife: 1.0 });
+        }
+      }
+      // Hexer: Silence Sigil briefly silences arcane casters
+      if (foe.key === 'hexer' && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 6.0;
+          for (var hx = 0; hx < state.deployedUnits.length; hx++) {
+            var du = state.deployedUnits[hx];
+            if (du.key !== 'villager' && du.key !== 'runesmith' && RR.COMBAT.distance(foe.x, foe.y, du.x, du.y) <= 170) {
+              du.silenceTimer = 2.6;
+            }
+          }
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 34, text: 'Silence!', colour: '#c98c7d', life: 1.0, maxLife: 1.0 });
+        }
+      }
+      // Illusionist: Mirror Decoy conjures a phantom ahead on the road
+      if (foe.key === 'illusionist' && !foe.isDecoy && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 7.0;
+          var decoy = spawn(state, 'illusionist', foe.pathId);
+          if (decoy) {
+            decoy.isDecoy = true;
+            decoy.x = foe.x - 26;
+            decoy.y = foe.y + 6;
+            decoy.waypointIndex = foe.waypointIndex;
+            decoy.hp = 45;
+            decoy.maxHp = 45;
+            decoy.villageDamage = 0;
+          }
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 34, text: 'Mirror Decoy!', colour: '#9eb4db', life: 1.0, maxLife: 1.0 });
+        }
+      }
+      // Elder Dragon: Cinder Tempest scorches nearby defenders
+      if (foe.key === 'elder_dragon' && foe.hp > 0) {
+        foe.abilityCooldown -= dt;
+        if (foe.abilityCooldown <= 0) {
+          foe.abilityCooldown = 5.2;
+          var targets = state.towers.concat(state.deployedUnits);
+          for (var ed = 0; ed < targets.length; ed++) {
+            if (RR.COMBAT.distance(foe.x, foe.y, targets[ed].x, targets[ed].y) <= 215) {
+              targets[ed].curseTimer = Math.max(targets[ed].curseTimer || 0, 3.0);
+            }
+          }
+          state.impactEffects.push({ x: foe.x, y: foe.y, r: 120, colour: '#c24d36', life: 0.42, maxLife: 0.42 });
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 42, text: 'Cinder Tempest!', colour: '#e88b5a', life: 1.2, maxLife: 1.2 });
+          RR.AUDIO.playUiClick(155);
+        }
+      }
+      var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
       var step = effSpeed * dt;
       if (Math.abs(dx) > 0.5) {
         foe.facing = dx < 0 ? -1 : 1;
@@ -156,6 +230,7 @@
     if (state.village.hp <= 0 && state.wave.status !== 'defeat') {
       state.wave.status = 'defeat';
       state.wave.spawnQueue = [];
+      RR.AUDIO.playDefeat();
       villageChanged = true;
     }
 
@@ -182,6 +257,30 @@
 
     if (villageChanged) {
       RR.UI.sync(state);
+    }
+  }
+
+  function getCurrentChapter(state) {
+    var list = RR.DATA.CAMPAIGN || [];
+    var id = state.campaign ? state.campaign.currentChapterId : 'ch1';
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return list[0] || null;
+  }
+
+  function awardChapterStars(state, stars) {
+    var ch = getCurrentChapter(state);
+    if (!ch || !state.campaign) return;
+    state.campaign.lastEarnedStars = stars;
+    var prev = state.campaign.stars[ch.id] || 0;
+    if (stars > prev) state.campaign.stars[ch.id] = stars;
+    if (state.records) state.records.clears++;
+    if (stars >= 3 && !state.campaign.threeStarAwarded[ch.id]) {
+      state.campaign.threeStarAwarded[ch.id] = true;
+      var dBonus = RR.DATA.ECONOMY.rewards.threeStarDiamonds;
+      RR.ECONOMY.earn(state, { diamonds: dBonus });
+      showToast(state, '3-Star Mastery! +' + dBonus + ' Diamonds', 3.2);
     }
   }
 
@@ -253,8 +352,12 @@
 
     if (state.wave.current >= state.wave.total) {
       state.wave.status = 'victory';
+      RR.AUDIO.playVictory();
       state.siegeClears++;
-      showToast(state, 'All Waves Cleared! Village Saved!', 3.2);
+      var hpPct = state.village.maxHp > 0 ? state.village.hp / state.village.maxHp : 0;
+      var stars = hpPct >= 1 ? 3 : (hpPct >= 0.6 ? 2 : 1);
+      awardChapterStars(state, stars);
+      showToast(state, 'Chapter Cleared! ' + stars + '/3 Stars', 3.2);
     } else {
       state.wave.status = 'between';
       state.wave.countdown = 12;
@@ -268,7 +371,14 @@
     state.activeEnemies = [];
     state.projectiles = [];
     state.impactEffects = [];
+    state.deathEffects = [];
+    state.runicTraps = [];
+    state.spiritWolves = [];
+    state.activeRuneZones = [];
+    state.grimoireDrops = [];
     state.selectedUid = null;
+    var ch = getCurrentChapter(state);
+    state.wave.total = ch && ch.waveCount ? ch.waveCount : RR.DATA.WAVES.length;
     state.wave.current = 0;
     state.wave.status = 'ready';
     state.wave.spawnQueue = [];
@@ -283,6 +393,8 @@
     listAll: listAll,
     spawn: spawn,
     spawnTestFoe: spawnTestFoe,
+    getCurrentChapter: getCurrentChapter,
+    awardChapterStars: awardChapterStars,
     startNextWave: startNextWave,
     resetSiege: resetSiege,
     update: update

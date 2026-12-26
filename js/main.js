@@ -14,6 +14,7 @@
   var lastFrameTime = 0;
   var lastLowRender = 0;
   var perfTimer = 0;
+  var autoSaveTimer = 0;
   var perfFrames = 0;
 
   /* === ANCHOR: MAIN_CAMERA === */
@@ -308,6 +309,18 @@
         zoomAroundPoint(0.86, window.innerWidth * 0.5, window.innerHeight * 0.5);
       } else if (ev.key === '0') {
         resetCamera();
+      } else if (ev.key === 'Escape') {
+        state.placingUnitKey = null;
+        state.runeMode = false;
+        state.runeTapCast = null;
+        state.activeGrimoireCardId = null;
+        state.selectedPadId = null;
+        state.selectedUid = null;
+        state.showcaseOpen = false;
+        state.grimoireOpen = false;
+        state.campaign.open = false;
+        state.codex.open = false;
+        RR.UI.sync(state);
       }
     });
 
@@ -357,23 +370,30 @@
     }
     lastLowRender = now;
 
-    var dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    var rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
+    var dt = rawDt;
+    var simDt = rawDt * (state.gameSpeed || 1);
 
-    state.elapsed += dt;
-    updateCamera(dt);
-    RR.RENDERER.updateParticles(state, dt);
-    RR.ECONOMY.update(state, dt);
-    RR.UNITS.update(state, dt);
-    RR.ENEMIES.update(state, dt);
-    RR.COMBAT.update(state, dt);
-    RR.GRIMOIRE.update(state, dt);
-    RR.RUNES.update(state, dt);
+    state.elapsed += simDt;
+    updateCamera(rawDt);
+    RR.RENDERER.updateParticles(state, simDt);
+    RR.ECONOMY.update(state, simDt);
+    RR.UNITS.update(state, simDt);
+    RR.ENEMIES.update(state, simDt);
+    RR.COMBAT.update(state, simDt);
+    RR.GRIMOIRE.update(state, simDt);
+    RR.RUNES.update(state, simDt);
 
     RR.RENDERER.render(ctx, canvas, state);
 
     perfFrames++;
     perfTimer += dt;
+    autoSaveTimer += dt;
+    if (autoSaveTimer >= 10) {
+      autoSaveTimer = 0;
+      RR.STATE.savePreferences(state);
+    }
     if (perfTimer >= 0.45) {
       state.fps = perfFrames / perfTimer;
       perfFrames = 0;
@@ -385,6 +405,7 @@
   /* === ANCHOR: MAIN_BOOT === */
   function boot() {
     RR.STATE.loadPreferences(state);
+    RR.AUDIO.setMuted(state.muted);
     RR.RENDERER.buildMapCache();
     RR.RENDERER.initParticles(state);
     RR.GRIMOIRE.init(state);
@@ -414,7 +435,11 @@
       },
       onToggleShowcase: function () {
         state.showcaseOpen = !state.showcaseOpen;
-        if (state.showcaseOpen) state.grimoireOpen = false;
+        if (state.showcaseOpen) {
+          state.grimoireOpen = false;
+          state.campaign.open = false;
+          state.codex.open = false;
+        }
         RR.UI.sync(state);
       },
       onZoomBy: function (factor) {
@@ -464,6 +489,11 @@
         }
       },
       onSelectPlaceUnit: function (key) {
+        if (state.mode === 'raid') {
+          RR.UNITS.spawnRaider(state, key);
+          RR.UI.sync(state);
+          return;
+        }
         state.placingUnitKey = state.placingUnitKey === key ? null : key;
         state.selectedPadId = null;
         state.selectedUid = null;
@@ -473,10 +503,16 @@
         RR.ENEMIES.startNextWave(state, true);
       },
       onReplaySiege: function () {
-        RR.ENEMIES.resetSiege(state);
+        if (state.mode === 'raid') {
+          RR.UNITS.initRaid(state);
+          RR.UI.sync(state);
+        } else {
+          RR.ENEMIES.resetSiege(state);
+        }
       },
       onUpgradeSelectedUnit: function () {
         if (state.selectedUid && RR.UNITS.upgrade(state, state.selectedUid)) {
+          RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }
       },
@@ -502,7 +538,11 @@
       },
       onToggleGrimoire: function () {
         state.grimoireOpen = !state.grimoireOpen;
-        if (state.grimoireOpen) state.showcaseOpen = false;
+        if (state.grimoireOpen) {
+          state.showcaseOpen = false;
+          state.campaign.open = false;
+          state.codex.open = false;
+        }
         RR.UI.sync(state);
       },
       onSelectGrimoireCard: function (cardUid) {
@@ -516,6 +556,116 @@
       onToggleDockCollapse: function () {
         state.dockCollapsed = !state.dockCollapsed;
         RR.UI.sync(state);
+      },
+      onToggleMode: function () {
+        state.mode = state.mode === 'siege' ? 'raid' : 'siege';
+        state.timeOfDay = state.mode === 'raid' ? 'night' : 'day';
+        state.placingUnitKey = null;
+        state.selectedPadId = null;
+        state.selectedUid = null;
+        if (state.mode === 'raid') {
+          RR.UNITS.initRaid(state);
+        } else {
+          RR.ENEMIES.resetSiege(state);
+        }
+        RR.UI.sync(state);
+      },
+      onToggleCampaign: function () {
+        state.campaign.open = !state.campaign.open;
+        if (state.campaign.open) {
+          state.showcaseOpen = false;
+          state.grimoireOpen = false;
+          state.codex.open = false;
+        }
+        RR.UI.sync(state);
+      },
+      onSelectChapter: function (chapterId) {
+        var ch = null;
+        for (var i = 0; i < RR.DATA.CAMPAIGN.length; i++) {
+          if (RR.DATA.CAMPAIGN[i].id === chapterId) ch = RR.DATA.CAMPAIGN[i];
+        }
+        if (!ch) return;
+        state.campaign.currentChapterId = ch.id;
+        state.campaign.open = false;
+        state.campaign.storyChapterId = ch.id;
+        state.mode = ch.mode;
+        state.timeOfDay = ch.mode === 'raid' ? 'night' : 'day';
+        if (ch.mode === 'raid') {
+          RR.UNITS.initRaid(state);
+        } else {
+          RR.ENEMIES.resetSiege(state);
+        }
+        RR.AUDIO.playUiClick(430);
+        RR.UI.sync(state);
+      },
+      onCloseStory: function () {
+        state.campaign.storyChapterId = null;
+        RR.UI.sync(state);
+      },
+      onToggleAudio: function () {
+        state.muted = !state.muted;
+        RR.AUDIO.setMuted(state.muted);
+        if (!state.muted) RR.AUDIO.playUiClick(440);
+        RR.STATE.savePreferences(state);
+        RR.UI.sync(state);
+      },
+      onToggleTutorial: function () {
+        state.tutorial.active = !state.tutorial.active;
+        if (state.tutorial.active) state.tutorial.step = 0;
+        RR.UI.sync(state);
+      },
+      onTutorialStep: function (delta) {
+        var max = (RR.DATA.TUTORIAL_STEPS || []).length;
+        var next = state.tutorial.step + delta;
+        if (next >= max) {
+          state.tutorial.active = false;
+          state.tutorial.completed = true;
+          RR.STATE.savePreferences(state);
+        } else {
+          state.tutorial.step = Math.max(0, next);
+        }
+        RR.UI.sync(state);
+      },
+      onTutorialSkip: function () {
+        state.tutorial.active = false;
+        state.tutorial.completed = true;
+        RR.STATE.savePreferences(state);
+        RR.UI.sync(state);
+      },
+      onToggleCodex: function () {
+        state.codex.open = !state.codex.open;
+        if (state.codex.open) {
+          state.showcaseOpen = false;
+          state.grimoireOpen = false;
+          state.campaign.open = false;
+        }
+        RR.UI.sync(state);
+      },
+      onSelectCodexTab: function (tab) {
+        state.codex.tab = tab;
+        RR.UI.sync(state);
+      },
+      onToggleSpeed: function () {
+        state.gameSpeed = state.gameSpeed === 1 ? 2 : 1;
+        RR.UI.sync(state);
+      },
+      onClaimQuest: function (kind, id) {
+        var isDaily = kind === 'daily';
+        var list = isDaily ? RR.DATA.DAILY_CHALLENGES : RR.DATA.ACHIEVEMENTS;
+        var claimed = isDaily ? state.records.claimedDaily : state.records.claimedAchievements;
+        if (claimed[id]) return;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id !== id) continue;
+          var val = isDaily ? (state.records.daily[list[i].stat] || 0) : (state.records[list[i].stat] || 0);
+          if (val >= list[i].target) {
+            claimed[id] = true;
+            RR.ECONOMY.earn(state, list[i].reward);
+            RR.AUDIO.playGold();
+            RR.STATE.savePreferences(state);
+            RR.UI.sync(state);
+          }
+          break;
+        }
       }
     });
 

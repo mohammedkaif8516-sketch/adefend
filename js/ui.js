@@ -87,7 +87,41 @@
       btnDockCollapse: document.getElementById('btn-dock-collapse'),
       unitDock: document.getElementById('unit-dock'),
       rotateOverlay: document.getElementById('rotate-overlay'),
-      btnRotateFullscreen: document.getElementById('btn-rotate-fullscreen')
+      btnRotateFullscreen: document.getElementById('btn-rotate-fullscreen'),
+      btnModeToggle: document.getElementById('btn-mode-toggle'),
+      labelMode: document.getElementById('label-mode'),
+      bossBanner: document.getElementById('boss-banner'),
+      bossName: document.getElementById('boss-name'),
+      bossHpText: document.getElementById('boss-hp-text'),
+      bossHpFill: document.getElementById('boss-hp-fill'),
+      btnCampaign: document.getElementById('btn-campaign-toggle'),
+      campaignPanel: document.getElementById('campaign-panel'),
+      btnCampaignClose: document.getElementById('btn-campaign-close'),
+      campaignList: document.getElementById('campaign-list'),
+      campaignSummary: document.getElementById('campaign-summary'),
+      storyModal: document.getElementById('story-modal'),
+      storyKicker: document.getElementById('story-kicker'),
+      storyTitle: document.getElementById('story-title'),
+      storyText: document.getElementById('story-text'),
+      btnStoryBegin: document.getElementById('btn-story-begin'),
+      btnAudio: document.getElementById('btn-audio-toggle'),
+      labelAudio: document.getElementById('label-audio'),
+      btnTutorial: document.getElementById('btn-tutorial-toggle'),
+      tutorialCard: document.getElementById('tutorial-card'),
+      tutStep: document.getElementById('tut-step'),
+      tutTitle: document.getElementById('tut-title'),
+      tutBody: document.getElementById('tut-body'),
+      btnTutPrev: document.getElementById('btn-tut-prev'),
+      btnTutNext: document.getElementById('btn-tut-next'),
+      btnTutSkip: document.getElementById('btn-tut-skip'),
+      btnCodex: document.getElementById('btn-codex-toggle'),
+      codexBadge: document.getElementById('codex-badge'),
+      codexPanel: document.getElementById('codex-panel'),
+      btnCodexClose: document.getElementById('btn-codex-close'),
+      codexTabs: document.getElementById('codex-tabs'),
+      codexBody: document.getElementById('codex-body'),
+      btnSpeed: document.getElementById('btn-speed-toggle'),
+      labelSpeed: document.getElementById('label-speed')
     };
 
     els.btnTime.addEventListener('click', function () {
@@ -179,6 +213,70 @@
       RR.AUDIO.playUiClick(340);
       handlers.onToggleDockCollapse();
     });
+    els.btnModeToggle.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(410);
+      handlers.onToggleMode();
+    });
+    els.btnCampaign.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(390);
+      handlers.onToggleCampaign();
+    });
+    els.btnCampaignClose.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(300);
+      handlers.onToggleCampaign();
+    });
+    els.campaignList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-chapter-id]');
+      if (btn) handlers.onSelectChapter(btn.dataset.chapterId);
+    });
+    els.btnStoryBegin.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(440);
+      handlers.onCloseStory();
+    });
+    els.btnAudio.addEventListener('click', function () {
+      handlers.onToggleAudio();
+    });
+    els.btnTutorial.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(390);
+      handlers.onToggleTutorial();
+    });
+    els.btnTutPrev.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(330);
+      handlers.onTutorialStep(-1);
+    });
+    els.btnTutNext.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(430);
+      handlers.onTutorialStep(1);
+    });
+    els.btnTutSkip.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(290);
+      handlers.onTutorialSkip();
+    });
+    els.btnCodex.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(390);
+      handlers.onToggleCodex();
+    });
+    els.btnCodexClose.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(300);
+      handlers.onToggleCodex();
+    });
+    els.btnSpeed.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(410);
+      handlers.onToggleSpeed();
+    });
+    els.codexTabs.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-codex-tab]');
+      if (btn) {
+        RR.AUDIO.playUiClick(360);
+        handlers.onSelectCodexTab(btn.dataset.codexTab);
+      }
+    });
+    els.codexBody.addEventListener('click', function (ev) {
+      var claim = ev.target.closest('[data-claim-id]');
+      if (claim) {
+        handlers.onClaimQuest(claim.dataset.claimKind, claim.dataset.claimId);
+      }
+    });
     els.grimoireList.addEventListener('click', function (ev) {
       var cardBtn = ev.target.closest('[data-card-uid]');
       if (cardBtn) {
@@ -266,6 +364,8 @@
     var isHigh = state.graphics === 'high';
     els.labelGfx.textContent = isHigh ? 'High' : 'Low';
     els.btnGfx.setAttribute('aria-pressed', isHigh ? 'true' : 'false');
+    els.btnAudio.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    els.labelAudio.textContent = state.muted ? 'Muted' : 'Sound';
 
     els.btnShowcase.setAttribute('aria-pressed', state.showcaseOpen ? 'true' : 'false');
     els.showcasePanel.classList.toggle('hidden', !state.showcaseOpen);
@@ -273,13 +373,20 @@
     els.pauseBanner.classList.toggle('hidden', !state.paused || state.rotatePaused);
     els.btnPause.setAttribute('aria-pressed', state.manualPaused ? 'true' : 'false');
     els.labelPause.textContent = state.manualPaused ? 'Resume' : 'Pause';
+    els.btnSpeed.setAttribute('aria-pressed', state.gameSpeed > 1 ? 'true' : 'false');
+    els.labelSpeed.textContent = state.gameSpeed + '×';
     els.unitDock.classList.toggle('collapsed', !!state.dockCollapsed);
     els.btnDockCollapse.setAttribute('aria-expanded', state.dockCollapsed ? 'false' : 'true');
     els.btnDockCollapse.textContent = state.dockCollapsed ? '▴' : '▾';
     els.resVillageHp.textContent = state.village.hp + '/' + state.village.maxHp;
     els.villageHpPill.classList.toggle('hurt', state.village.hurtFlash > 0);
     els.btnPaths.setAttribute('aria-pressed', state.showPaths ? 'true' : 'false');
-    els.resWave.textContent = 'Wave ' + state.wave.current + '/' + state.wave.total;
+    var isRaid = state.mode === 'raid';
+    els.btnModeToggle.setAttribute('aria-pressed', isRaid ? 'true' : 'false');
+    els.labelMode.textContent = isRaid ? 'Raid' : 'Siege';
+    els.resWave.textContent = isRaid
+      ? 'Lair ' + Math.ceil(state.raid.lairHp)
+      : 'Wave ' + state.wave.current + '/' + state.wave.total;
     var ws = state.wave.status;
     if (ws === 'ready') {
       els.labelWaveBtn.textContent = 'Start Wave 1';
@@ -297,13 +404,19 @@
     var showToast = state.toast.timer > 0 && !!state.toast.text;
     els.waveToast.classList.toggle('hidden', !showToast);
     if (showToast) els.waveToast.textContent = state.toast.text;
-    var showResult = ws === 'victory' || ws === 'defeat';
+    var raidWin = isRaid && state.raid.status === 'victory';
+    var showResult = raidWin || (!isRaid && (ws === 'victory' || ws === 'defeat'));
     els.resultModal.classList.toggle('hidden', !showResult);
     if (showResult) {
-      els.resultTitle.textContent = ws === 'victory' ? 'Village Defended!' : 'Ramparts Breached';
-      els.resultBody.textContent = ws === 'victory'
-        ? 'All ' + state.wave.total + ' waves defeated (' + state.wave.kills + ' foes slain). Replay anytime to earn more gold.'
-        : 'The warlock\'s army broke through. Keep your gold, fortify your pads, and try again.';
+      if (raidWin) {
+        els.resultTitle.textContent = 'Warlock\'s Lair Destroyed!';
+        els.resultBody.textContent = 'Your night raid shattered the citadel! Earned +150g & +5◆. Replay Raid or return to Siege anytime.';
+      } else {
+        els.resultTitle.textContent = ws === 'victory' ? 'Village Defended!' : 'Ramparts Breached';
+        els.resultBody.textContent = ws === 'victory'
+          ? 'All ' + state.wave.total + ' waves defeated (' + state.wave.kills + ' foes slain). Replay anytime to earn more gold.'
+          : 'The warlock\'s army broke through. Keep your gold, fortify your pads, and try again.';
+      }
     }
 
     // Highlight selected item in showcase drawer
@@ -316,6 +429,9 @@
     syncUnitDock(state);
     syncRunes(state);
     syncGrimoire(state);
+    syncCampaign(state);
+    syncTutorial(state);
+    syncCodex(state);
     syncInspector(state);
     syncPerf(state);
   }
@@ -436,6 +552,133 @@
       .join('');
   }
 
+  function renderStars(count) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += i < count ? '★' : '☆';
+    return s;
+  }
+
+  function syncCampaign(state) {
+    var cmp = state.campaign;
+    els.btnCampaign.setAttribute('aria-pressed', cmp.open ? 'true' : 'false');
+    els.campaignPanel.classList.toggle('hidden', !cmp.open);
+    // Story modal
+    var storyCh = null;
+    if (cmp.storyChapterId) {
+      for (var s = 0; s < RR.DATA.CAMPAIGN.length; s++) {
+        if (RR.DATA.CAMPAIGN[s].id === cmp.storyChapterId) storyCh = RR.DATA.CAMPAIGN[s];
+      }
+    }
+    els.storyModal.classList.toggle('hidden', !storyCh);
+    if (storyCh) {
+      els.storyKicker.textContent = 'Chapter ' + storyCh.num + ' · ' + (storyCh.mode === 'raid' ? 'Night Raid' : 'Day Siege');
+      els.storyTitle.textContent = storyCh.title;
+      els.storyText.textContent = storyCh.story;
+    }
+    if (!cmp.open) return;
+    var totalStars = 0;
+    for (var k = 0; k < RR.DATA.CAMPAIGN.length; k++) {
+      totalStars += cmp.stars[RR.DATA.CAMPAIGN[k].id] || 0;
+    }
+    els.campaignSummary.textContent = 'Stars Earned: ' + totalStars + ' / ' + (RR.DATA.CAMPAIGN.length * 3) + ' · 3-Star clear grants +5◆';
+    els.campaignList.innerHTML = RR.DATA.CAMPAIGN
+      .map(function (ch) {
+        var earned = cmp.stars[ch.id] || 0;
+        var activeCls = cmp.currentChapterId === ch.id ? ' active' : '';
+        var modeTag = ch.mode === 'raid' ? 'Raid' : ch.waveCount + ' Waves';
+        return (
+          '<button type="button" class="page-card' + activeCls + '" data-chapter-id="' + ch.id + '">' +
+            '<span class="page-card-top">' +
+              '<span class="page-card-title">Ch. ' + ch.num + ': ' + ch.title + '</span>' +
+              '<span class="chapter-stars">' + renderStars(earned) + '</span>' +
+            '</span>' +
+            '<span class="page-desc">' + modeTag + ' · ' + ch.story.slice(0, 68) + '…</span>' +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+
+  function syncTutorial(state) {
+    var prev = document.querySelectorAll('.tut-highlight');
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove('tut-highlight');
+    var tut = state.tutorial;
+    var steps = RR.DATA.TUTORIAL_STEPS || [];
+    els.btnTutorial.setAttribute('aria-pressed', tut.active ? 'true' : 'false');
+    els.tutorialCard.classList.toggle('hidden', !tut.active || !steps.length);
+    if (!tut.active || !steps.length) return;
+    var idx = Math.max(0, Math.min(steps.length - 1, tut.step));
+    var cur = steps[idx];
+    els.tutStep.textContent = 'Step ' + (idx + 1) + ' / ' + steps.length;
+    els.tutTitle.textContent = cur.title;
+    els.tutBody.textContent = cur.body;
+    els.btnTutPrev.disabled = idx === 0;
+    els.btnTutNext.textContent = idx === steps.length - 1 ? 'Done' : 'Next';
+    if (cur.highlightId) {
+      var target = document.getElementById(cur.highlightId);
+      if (target) target.classList.add('tut-highlight');
+    }
+  }
+
+  function countClaimableQuests(state) {
+    var rec = state.records;
+    var n = 0;
+    var achs = RR.DATA.ACHIEVEMENTS || [];
+    for (var i = 0; i < achs.length; i++) {
+      if (!rec.claimedAchievements[achs[i].id] && (rec[achs[i].stat] || 0) >= achs[i].target) n++;
+    }
+    var dailies = RR.DATA.DAILY_CHALLENGES || [];
+    for (var j = 0; j < dailies.length; j++) {
+      if (!rec.claimedDaily[dailies[j].id] && (rec.daily[dailies[j].stat] || 0) >= dailies[j].target) n++;
+    }
+    return n;
+  }
+
+  function syncCodex(state) {
+    var claimable = countClaimableQuests(state);
+    els.codexBadge.textContent = claimable;
+    els.codexBadge.classList.toggle('hidden', claimable <= 0);
+    els.btnCodex.setAttribute('aria-pressed', state.codex.open ? 'true' : 'false');
+    els.codexPanel.classList.toggle('hidden', !state.codex.open);
+    if (!state.codex.open) return;
+    var tabBtns = els.codexTabs.querySelectorAll('[data-codex-tab]');
+    for (var t = 0; t < tabBtns.length; t++) {
+      tabBtns[t].setAttribute('aria-pressed', tabBtns[t].dataset.codexTab === state.codex.tab ? 'true' : 'false');
+    }
+    var rec = state.records;
+    if (state.codex.tab === 'codex') {
+      var uKeys = Object.keys(RR.DATA.UNITS);
+      var eKeys = Object.keys(RR.DATA.ENEMIES);
+      var html = '<div class="codex-section-label">Our Defenders (' + uKeys.length + ')</div>';
+      for (var u = 0; u < uKeys.length; u++) {
+        var ud = RR.DATA.UNITS[uKeys[u]];
+        html += '<div class="quest-card"><span class="page-card-top"><span class="page-card-title"><span class="range-dot" style="background:' + ud.rangeColour + ';margin-right:6px"></span>' + ud.name + '</span><span class="page-kind summon">' + ud.type + '</span></span><span class="page-desc">' + ud.role + '</span></div>';
+      }
+      html += '<div class="codex-section-label">Warlock\'s Army (' + eKeys.length + ')</div>';
+      for (var e = 0; e < eKeys.length; e++) {
+        var ed = RR.DATA.ENEMIES[eKeys[e]];
+        html += '<div class="quest-card"><span class="page-card-top"><span class="page-card-title"><span class="range-dot dashed" style="background:' + ed.rangeColour + ';margin-right:6px"></span>' + ed.name + '</span><span class="page-kind">' + ed.type + '</span></span><span class="page-desc">' + ed.ability + ' · Counter: ' + ed.counter + '</span></div>';
+      }
+      els.codexBody.innerHTML = html;
+    } else {
+      var isDaily = state.codex.tab === 'daily';
+      var list = isDaily ? RR.DATA.DAILY_CHALLENGES : RR.DATA.ACHIEVEMENTS;
+      var claimedMap = isDaily ? rec.claimedDaily : rec.claimedAchievements;
+      els.codexBody.innerHTML = list.map(function (q) {
+        var val = isDaily ? (rec.daily[q.stat] || 0) : (rec[q.stat] || 0);
+        var done = val >= q.target;
+        var claimed = !!claimedMap[q.id];
+        var rParts = [];
+        if (q.reward.diamonds) rParts.push('+' + q.reward.diamonds + '◆');
+        if (q.reward.gold) rParts.push('+' + q.reward.gold + 'g');
+        var btnHtml = claimed
+          ? '<span class="quest-progress">Claimed</span>'
+          : '<button type="button" class="iron-btn wave-btn compact-pill" data-claim-kind="' + (isDaily ? 'daily' : 'ach') + '" data-claim-id="' + q.id + '"' + (done ? '' : ' disabled') + '>Claim ' + rParts.join(' ') + '</button>';
+        return '<div class="quest-card' + (claimed ? ' claimed' : '') + '"><span class="page-card-top"><span class="page-card-title">' + q.name + '</span><span class="quest-progress">' + Math.min(val, q.target) + '/' + q.target + '</span></span><span class="page-desc">' + q.desc + '</span><div class="quest-foot"><span class="quest-progress">Reward: ' + rParts.join(' · ') + '</span>' + btnHtml + '</div></div>';
+      }).join('');
+    }
+  }
+
   function syncUnitDock(state) {
     var cards = els.unitDockList.querySelectorAll('.unit-card');
     for (var i = 0; i < cards.length; i++) {
@@ -447,7 +690,9 @@
     if (state.placingUnitKey && RR.DATA.UNITS[state.placingUnitKey]) {
       els.dockHint.textContent = 'Tap meadow to place ' + RR.DATA.UNITS[state.placingUnitKey].name + ' (tap card again to cancel)';
     } else {
-      els.dockHint.textContent = 'Tap a hero, then tap meadow to deploy';
+      els.dockHint.textContent = state.mode === 'raid'
+        ? 'Tap any hero to march east on the Warlock\'s Lair!'
+        : 'Tap a hero, then tap meadow to deploy';
     }
   }
 
@@ -554,10 +799,29 @@
     }
   }
 
+  function syncBossBanner(state) {
+    var boss = null;
+    for (var i = 0; i < state.activeEnemies.length; i++) {
+      var e = state.activeEnemies[i];
+      if (e.hp > 0 && (e.key === 'elder_dragon' || e.key === 'warlock')) {
+        boss = e;
+        if (e.key === 'elder_dragon') break;
+      }
+    }
+    els.bossBanner.classList.toggle('hidden', !boss);
+    if (!boss) return;
+    var def = RR.STATE.getEntityDef(boss);
+    els.bossName.textContent = def ? def.name : 'Boss';
+    els.bossHpText.textContent = Math.ceil(boss.hp) + ' / ' + boss.maxHp;
+    var pct = boss.maxHp > 0 ? Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100)) : 0;
+    els.bossHpFill.style.width = pct.toFixed(1) + '%';
+  }
+
   function syncPerf(state) {
     els.perfFps.textContent = Math.round(state.fps) + ' FPS';
     els.perfMode.textContent = state.graphics === 'high' ? 'High' : 'Low (30 cap)';
     els.perfZoom.textContent = Math.round(state.camera.zoom * 100) + '%';
+    syncBossBanner(state);
   }
 
   function capitalize(str) {

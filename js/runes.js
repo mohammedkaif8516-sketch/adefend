@@ -195,6 +195,10 @@
       life: 1.3,
       maxLife: 1.3
     });
+    if (state.records) {
+      state.records.runesCast++;
+      state.records.daily.runesCast++;
+    }
     RR.UI.sync(state);
     return true;
   }

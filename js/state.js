@@ -1,17 +1,25 @@
 (function (RR) {
   'use strict';
 
+  function getTodayKey() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
   /* === ANCHOR: STATE_CREATE === */
   function createInitialState() {
     var econ = RR.DATA.ECONOMY.starting;
     return {
-      phase: 11,
+      phase: 20,
       mode: 'siege',
       timeOfDay: 'day',
       graphics: 'high',
       showAllRanges: true,
       showcaseOpen: false,
       paused: false,
+      muted: false,
       manualPaused: false,
       rotatePaused: false,
       dockCollapsed: false,
@@ -73,6 +81,48 @@
       grimoireHand: [],
       activeGrimoireCardId: null,
       grimoireDrops: [],
+      raid: {
+        lairHp: RR.DATA.RAID.lairMaxHp,
+        lairMaxHp: RR.DATA.RAID.lairMaxHp,
+        lairHurtFlash: 0,
+        raiders: [],
+        lootNodes: [],
+        garrisonTimer: 3.5,
+        spawnLaneToggle: 0,
+        status: 'ready'
+      },
+      runicTraps: [],
+      spiritWolves: [],
+      campaign: {
+        open: false,
+        currentChapterId: 'ch1',
+        stars: {},
+        threeStarAwarded: {},
+        lastEarnedStars: 0,
+        storyChapterId: null
+      },
+      deathEffects: [],
+      tutorial: {
+        active: false,
+        step: 0,
+        completed: false
+      },
+      codex: {
+        open: false,
+        tab: 'codex'
+      },
+      records: {
+        kills: 0,
+        runesCast: 0,
+        upgrades: 0,
+        maxUnitLevel: 1,
+        clears: 0,
+        claimedAchievements: {},
+        dailyDate: getTodayKey(),
+        daily: { kills: 0, runesCast: 0, upgrades: 0 },
+        claimedDaily: {}
+      },
+      gameSpeed: 1,
       /* === ANCHOR: STATE_EXTRA_FIELDS === */
       particles: []
     };
@@ -87,6 +137,7 @@
         var isPhone = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) &&
           Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 500;
         if (isPhone) state.graphics = 'low';
+        state.tutorial.active = true;
         return;
       }
       var parsed = JSON.parse(raw);
@@ -100,6 +151,38 @@
       if (parsed.timeOfDay === 'day' || parsed.timeOfDay === 'night') {
         state.timeOfDay = parsed.timeOfDay;
       }
+      if (typeof parsed.muted === 'boolean') {
+        state.muted = parsed.muted;
+      }
+      if (parsed.currency) {
+        if (typeof parsed.currency.gold === 'number') state.currency.gold = parsed.currency.gold;
+        if (typeof parsed.currency.nectar === 'number') state.currency.nectar = parsed.currency.nectar;
+        if (typeof parsed.currency.diamonds === 'number') state.currency.diamonds = parsed.currency.diamonds;
+      }
+      if (parsed.campaign) {
+        if (parsed.campaign.currentChapterId) state.campaign.currentChapterId = parsed.campaign.currentChapterId;
+        if (parsed.campaign.stars) state.campaign.stars = parsed.campaign.stars;
+        if (parsed.campaign.threeStarAwarded) state.campaign.threeStarAwarded = parsed.campaign.threeStarAwarded;
+      }
+      if (typeof parsed.siegeClears === 'number') state.siegeClears = parsed.siegeClears;
+      if (typeof parsed.tutorialCompleted === 'boolean') {
+        state.tutorial.completed = parsed.tutorialCompleted;
+        state.tutorial.active = !parsed.tutorialCompleted;
+      }
+      if (parsed.records) {
+        var r = parsed.records;
+        state.records.kills = r.kills || 0;
+        state.records.runesCast = r.runesCast || 0;
+        state.records.upgrades = r.upgrades || 0;
+        state.records.maxUnitLevel = r.maxUnitLevel || 1;
+        state.records.clears = r.clears || 0;
+        state.records.claimedAchievements = r.claimedAchievements || {};
+        if (r.dailyDate === getTodayKey()) {
+          state.records.dailyDate = r.dailyDate;
+          state.records.daily = r.daily || { kills: 0, runesCast: 0, upgrades: 0 };
+          state.records.claimedDaily = r.claimedDaily || {};
+        }
+      }
     } catch (err) {
       // Ignore storage errors in private browsing modes.
     }
@@ -111,7 +194,21 @@
         version: RR.DATA.WORLD.saveVersion,
         graphics: state.graphics,
         showAllRanges: state.showAllRanges,
-        timeOfDay: state.timeOfDay
+        timeOfDay: state.timeOfDay,
+        muted: state.muted,
+        currency: {
+          gold: state.currency.gold,
+          nectar: state.currency.nectar,
+          diamonds: state.currency.diamonds
+        },
+        campaign: {
+          currentChapterId: state.campaign.currentChapterId,
+          stars: state.campaign.stars,
+          threeStarAwarded: state.campaign.threeStarAwarded
+        },
+        siegeClears: state.siegeClears,
+        tutorialCompleted: state.tutorial.completed,
+        records: state.records
       };
       localStorage.setItem(RR.DATA.WORLD.saveKey, JSON.stringify(payload));
     } catch (err) {

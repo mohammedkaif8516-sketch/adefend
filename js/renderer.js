@@ -563,6 +563,24 @@
       drawGargoyle(g, animPhase);
     } else if (key === 'gem_golem') {
       drawGemGolem(g, animPhase);
+    } else if (key === 'enchantress') {
+      drawEnchantress(g, animPhase);
+    } else if (key === 'runesmith') {
+      drawRunesmith(g, animPhase);
+    } else if (key === 'seer') {
+      drawSeer(g, animPhase);
+    } else if (key === 'exorcist') {
+      drawExorcist(g, animPhase);
+    } else if (key === 'summoner') {
+      drawSummoner(g, animPhase);
+    } else if (key === 'hag') {
+      drawHag(g, animPhase);
+    } else if (key === 'hexer') {
+      drawHexer(g, animPhase);
+    } else if (key === 'illusionist') {
+      drawIllusionist(g, animPhase);
+    } else if (key === 'elder_dragon') {
+      drawElderDragon(g, animPhase);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -1095,9 +1113,12 @@
     drawPathGuides(ctx, state);
     drawEnchantedGarden(ctx, state);
     drawBuildPadsAndTowers(ctx, state);
+    drawSpecialistsExtras(ctx, state);
     drawDeployedUnits(ctx, state);
+    drawRaidElements(ctx, state);
     drawPlacementPreview(ctx, state);
     drawVillageStatus(ctx, state);
+    drawDeathEffects(ctx, state);
     drawActiveEnemies(ctx, state);
     drawProjectilesAndEffects(ctx, state);
     drawRuneZonesAndStroke(ctx, state);
@@ -1219,17 +1240,62 @@
         g.restore();
       }
       var flying = def.type === 'flying';
+      var hurtKick = foe.hitFlash > 0 ? -foe.facing * foe.hitFlash * 18 : 0;
       if (state.graphics === 'high') {
         g.save();
-        g.translate(foe.x, foe.y);
+        g.translate(foe.x + hurtKick, foe.y);
         drawCharacter(g, foe.key, foe.facing, foe.walkPhase + foe.animSeed, flying);
         g.restore();
       } else {
         var spr = getCachedStaticSprite(foe.key, flying);
         g.save();
-        g.translate(foe.x, foe.y);
+        g.translate(foe.x + hurtKick, foe.y);
         g.scale(foe.facing, 1);
         g.drawImage(spr, -48, -52);
+        g.restore();
+      }
+      if (foe.hitFlash > 0) {
+        g.save();
+        g.globalAlpha = Math.min(0.6, foe.hitFlash * 3.2);
+        g.strokeStyle = '#f2e3c2';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(foe.x, foe.y - 6, 16, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      // Compact status pips (Burn / Frost / Armour Shred)
+      var pipX = foe.x - 14;
+      if (foe.burnTimer > 0) {
+        g.fillStyle = '#c96234';
+        g.beginPath(); g.arc(pipX, foe.y - 43, 3.2, 0, Math.PI * 2); g.fill();
+        pipX += 9;
+      }
+      if (foe.frostTimer > 0 || foe.slowTimer > 0) {
+        g.fillStyle = '#72a9bd';
+        g.beginPath(); g.arc(pipX, foe.y - 43, 3.2, 0, Math.PI * 2); g.fill();
+        pipX += 9;
+      }
+      if (foe.armourShred > 0) {
+        g.fillStyle = '#8aa849';
+        g.beginPath(); g.arc(pipX, foe.y - 43, 3.2, 0, Math.PI * 2); g.fill();
+      }
+      if (foe.charmTimer > 0) {
+        g.save();
+        g.strokeStyle = '#d483a2';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(foe.x, foe.y - 8, 20, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      if (foe.markTimer > 0) {
+        g.save();
+        g.strokeStyle = '#dfd9cc';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.arc(foe.x, foe.y - 44, 4.5, 0, Math.PI * 2);
+        g.stroke();
         g.restore();
       }
       // Stone Form / Burn / Frost subtle status cues
@@ -1404,16 +1470,45 @@
   }
 
   function drawProjectilesAndEffects(g, state) {
+    var isHigh = state.graphics === 'high';
     for (var i = 0; i < state.projectiles.length; i++) {
       var pr = state.projectiles[i];
+      var ang = Math.atan2(pr.ty - pr.y, pr.tx - pr.x);
       g.save();
-      g.fillStyle = pr.colour;
-      g.strokeStyle = '#241f1b';
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.arc(pr.x, pr.y, pr.style === 'ember_brazier' ? 5 : 3.4, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
+      // Restrained motion trail in High mode
+      if (isHigh && typeof pr.prevX === 'number') {
+        g.strokeStyle = pr.colour;
+        g.globalAlpha = 0.42;
+        g.lineWidth = pr.style === 'ember_brazier' || pr.style === 'young_dragon' ? 3.5 : 2;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(pr.prevX, pr.prevY);
+        g.lineTo(pr.x, pr.y);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      g.translate(pr.x, pr.y);
+      g.rotate(ang);
+      if (pr.style === 'watchtower' || pr.style === 'villager') {
+        // Fletched wooden arrow / dart
+        g.strokeStyle = '#5c3e26';
+        g.lineWidth = 2;
+        g.beginPath(); g.moveTo(-7, 0); g.lineTo(6, 0); g.stroke();
+        g.fillStyle = '#b5b9bd';
+        g.beginPath(); g.moveTo(8, 0); g.lineTo(3, -2.5); g.lineTo(3, 2.5); g.closePath(); g.fill();
+      } else if (pr.style === 'ember_brazier' || pr.style === 'alchemist' || pr.style === 'young_dragon') {
+        // Lobbed ember / potion flask orb
+        g.fillStyle = pr.colour;
+        g.strokeStyle = '#2b221c';
+        g.lineWidth = 1.3;
+        g.beginPath(); g.arc(0, 0, pr.style === 'ember_brazier' ? 5.2 : 4.2, 0, Math.PI * 2); g.fill(); g.stroke();
+      } else {
+        // Faceted arcane bolt
+        g.fillStyle = pr.colour;
+        g.strokeStyle = '#241f1b';
+        g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(7, 0); g.lineTo(0, -3.2); g.lineTo(-5, 0); g.lineTo(0, 3.2); g.closePath(); g.fill(); g.stroke();
+      }
       g.restore();
     }
     for (var f = 0; f < state.impactEffects.length; f++) {
@@ -2122,6 +2217,305 @@
       g.lineTo(4, -3);
       g.moveTo(-4, 2);
       g.lineTo(3, 2);
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawRaidElements(g, state) {
+    if (state.mode !== 'raid') return;
+    var cfg = RR.DATA.RAID;
+
+    // 1. Warlock Lair HP Bar & Hit Flash
+    var ratio = state.raid.lairMaxHp > 0 ? state.raid.lairHp / state.raid.lairMaxHp : 0;
+    g.save();
+    if (state.raid.lairHurtFlash > 0) {
+      g.fillStyle = 'rgba(209, 134, 72, ' + (state.raid.lairHurtFlash * 0.8).toFixed(2) + ')';
+      g.beginPath();
+      g.arc(cfg.lairX, cfg.lairY, 68, 0, Math.PI * 2);
+      g.fill();
+    }
+    var lx = cfg.lairX - 58;
+    var ly = cfg.lairY - 82;
+    g.fillStyle = 'rgba(30, 22, 30, 0.88)';
+    g.fillRect(lx - 2, ly - 16, 120, 30);
+    g.strokeStyle = '#7a5473';
+    g.lineWidth = 1.4;
+    g.strokeRect(lx - 2, ly - 16, 120, 30);
+    g.font = '700 10px "Trebuchet MS", sans-serif';
+    g.fillStyle = '#f0dfb8';
+    g.textAlign = 'center';
+    g.fillText('WARLOCK LAIR ' + Math.ceil(state.raid.lairHp), cfg.lairX, ly - 5);
+    g.fillStyle = '#38212b';
+    g.fillRect(lx, ly, 116, 10);
+    g.fillStyle = '#9e486d';
+    g.fillRect(lx, ly, Math.max(0, 116 * ratio), 10);
+    g.restore();
+
+    // 2. Raid Chests & Supply Carts
+    for (var l = 0; l < state.raid.lootNodes.length; l++) {
+      var n = state.raid.lootNodes[l];
+      if (n.hp <= 0) continue;
+      g.save();
+      g.translate(n.x, n.y);
+      g.fillStyle = 'rgba(15, 14, 12, 0.38)';
+      g.beginPath();
+      g.ellipse(2, 10, n.kind === 'cart' ? 20 : 14, 7, 0, 0, Math.PI * 2);
+      g.fill();
+      if (n.kind === 'cart') {
+        g.fillStyle = '#6e4d30';
+        g.fillRect(-16, -9, 32, 16);
+        g.strokeStyle = '#3b2817';
+        g.lineWidth = 1.6;
+        g.strokeRect(-16, -9, 32, 16);
+        g.fillStyle = '#c99b42';
+        g.beginPath();
+        g.arc(-5, -10, 5, 0, Math.PI * 2);
+        g.arc(5, -10, 5, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#3b2c20';
+        g.beginPath();
+        g.arc(-11, 8, 5, 0, Math.PI * 2);
+        g.arc(11, 8, 5, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        g.fillStyle = '#75502d';
+        g.fillRect(-12, -8, 24, 15);
+        g.strokeStyle = '#c49a52';
+        g.lineWidth = 1.8;
+        g.strokeRect(-12, -8, 24, 15);
+        g.fillStyle = '#d9b259';
+        g.fillRect(-2.5, -2, 5, 5);
+      }
+      // Loot HP bar
+      var lPct = n.hp / n.maxHp;
+      g.fillStyle = 'rgba(24, 20, 18, 0.82)';
+      g.fillRect(-16, -22, 32, 5);
+      g.fillStyle = '#d1a94b';
+      g.fillRect(-15, -21, Math.max(0, 30 * lPct), 3);
+      g.restore();
+    }
+
+    // 3. Marching Raiders
+    for (var i = 0; i < state.raid.raiders.length; i++) {
+      var r = state.raid.raiders[i];
+      var def = RR.DATA.UNITS[r.key];
+      if (!def) continue;
+      if (state.showAllRanges) {
+        drawRangeCircle(g, r.x, r.y, def.stats.range, def.rangeColour, false, false);
+      }
+      var flying = def.type === 'flying';
+      var lxOff = r.facing * r.attackFlash * 4;
+      if (state.graphics === 'high') {
+        g.save();
+        g.translate(r.x + lxOff, r.y);
+        drawCharacter(g, r.key, r.facing, state.elapsed * 1.4 + r.animSeed, flying);
+        g.restore();
+      } else {
+        var spr = getCachedStaticSprite(r.key, flying);
+        g.save();
+        g.translate(r.x + lxOff, r.y);
+        g.scale(r.facing, 1);
+        g.drawImage(spr, -48, -52);
+        g.restore();
+      }
+      var hpPct = r.maxHp > 0 ? r.hp / r.maxHp : 0;
+      g.save();
+      g.fillStyle = 'rgba(24, 20, 18, 0.8)';
+      g.fillRect(r.x - 16, r.y - 36, 32, 5);
+      g.fillStyle = '#6ca862';
+      g.fillRect(r.x - 15, r.y - 35, Math.max(0, 30 * hpPct), 3);
+      g.restore();
+    }
+  }
+
+  function drawEnchantress(g, t) {
+    g.fillStyle = '#8c4d66';
+    g.beginPath();
+    g.moveTo(-11, 16); g.lineTo(-7, -11); g.lineTo(7, -11); g.lineTo(11, 16); g.closePath();
+    g.fill();
+    g.fillStyle = '#d9b79c';
+    g.beginPath(); g.arc(0, -14, 5.5, 0, Math.PI * 2); g.fill();
+    var sway = Math.sin(t * 3) * 2;
+    g.fillStyle = '#d98fa9';
+    g.beginPath(); g.arc(12, -10 + sway, 4, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawRunesmith(g, t) {
+    g.fillStyle = '#4a535c';
+    g.beginPath(); g.roundRect(-12, -9, 24, 25, 4); g.fill();
+    g.fillStyle = '#6b4c32';
+    g.fillRect(-8, -6, 16, 18);
+    g.fillStyle = '#d4ae8e';
+    g.beginPath(); g.arc(0, -13, 6, 0, Math.PI * 2); g.fill();
+    // Runic hammer
+    var swing = Math.sin(t * 2.4) * 1.5;
+    g.strokeStyle = '#5c3e26'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(11, 14); g.lineTo(14 + swing, -14); g.stroke();
+    g.fillStyle = '#4e9ba1';
+    g.fillRect(9 + swing, -18, 11, 7);
+  }
+
+  function drawSeer(g, t) {
+    g.fillStyle = '#b8b1a2';
+    g.beginPath();
+    g.moveTo(-12, 16); g.lineTo(-8, -11); g.lineTo(8, -11); g.lineTo(12, 16); g.closePath();
+    g.fill();
+    g.fillStyle = '#d4ae8e';
+    g.beginPath(); g.arc(0, -14, 5.4, 0, Math.PI * 2); g.fill();
+    // Floating eye-orb
+    var bob = Math.sin(t * 2.8) * 2.2;
+    g.fillStyle = '#e6e0d3';
+    g.beginPath(); g.arc(13, -14 + bob, 4.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#344c63';
+    g.beginPath(); g.arc(13, -14 + bob, 2, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawExorcist(g, t) {
+    g.fillStyle = '#454036';
+    g.beginPath();
+    g.moveTo(-11, 16); g.lineTo(-8, -11); g.lineTo(8, -11); g.lineTo(11, 16); g.closePath();
+    g.fill();
+    g.strokeStyle = '#d1c77f'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 14); g.stroke();
+    g.fillStyle = '#d6b193';
+    g.beginPath(); g.arc(0, -14, 5.4, 0, Math.PI * 2); g.fill();
+    // Sanctified bronze bell
+    var ring = Math.sin(t * 4) * 1.4;
+    g.fillStyle = '#d1c77f';
+    g.beginPath(); g.arc(12 + ring, -6, 4.5, Math.PI, 0); g.lineTo(16 + ring, 0); g.lineTo(8 + ring, 0); g.closePath(); g.fill();
+  }
+
+  function drawSummoner(g, t) {
+    g.fillStyle = '#4d3b66';
+    g.beginPath();
+    g.moveTo(-12, 16); g.lineTo(-8, -12); g.lineTo(8, -12); g.lineTo(12, 16); g.closePath();
+    g.fill();
+    g.fillStyle = '#d4ae8e';
+    g.beginPath(); g.arc(0, -15, 5.5, 0, Math.PI * 2); g.fill();
+    // Violet spirit lantern
+    var bob = Math.sin(t * 3) * 1.8;
+    g.fillStyle = '#8e70bd';
+    g.beginPath(); g.arc(13, -10 + bob, 4.2, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawSpecialistsExtras(g, state) {
+    // Runic Traps
+    if (state.runicTraps && state.runicTraps.length) {
+      for (var i = 0; i < state.runicTraps.length; i++) {
+        var tr = state.runicTraps[i];
+        g.save();
+        g.fillStyle = 'rgba(78, 155, 161, 0.28)';
+        g.strokeStyle = '#4e9ba1';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.arc(tr.x, tr.y, 13, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
+    }
+    // Spirit Wolves
+    if (state.spiritWolves && state.spiritWolves.length) {
+      for (var w = 0; w < state.spiritWolves.length; w++) {
+        var wf = state.spiritWolves[w];
+        g.save();
+        g.translate(wf.x, wf.y);
+        g.scale(wf.facing, 1);
+        g.fillStyle = 'rgba(138, 108, 186, 0.86)';
+        g.beginPath();
+        g.ellipse(0, 0, 12, 6.5, 0, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.arc(10, -4, 5, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#e6d9ff';
+        g.fillRect(11, -6, 2, 2);
+        g.restore();
+      }
+    }
+  }
+
+  function drawHag(g, t) {
+    g.fillStyle = '#3e472c';
+    g.beginPath(); g.moveTo(-12, 16); g.quadraticCurveTo(-13, -4, -5, -11); g.lineTo(7, -11); g.lineTo(12, 16); g.closePath(); g.fill();
+    g.fillStyle = '#7c8a62';
+    g.beginPath(); g.arc(1, -13, 5.5, 0, Math.PI * 2); g.fill();
+    var bub = Math.sin(t * 4) * 1.4;
+    g.fillStyle = '#7d9646';
+    g.beginPath(); g.arc(12, 2 + bub, 5, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawHexer(g, t) {
+    g.fillStyle = '#4f342d';
+    g.beginPath(); g.moveTo(-11, 16); g.lineTo(-8, -11); g.lineTo(8, -11); g.lineTo(11, 16); g.closePath(); g.fill();
+    g.fillStyle = '#c9b8a3';
+    g.beginPath(); g.arc(0, -14, 5.5, 0, Math.PI * 2); g.fill();
+    var rot = Math.sin(t * 3.2) * 2;
+    g.strokeStyle = '#8f5d52'; g.lineWidth = 2;
+    g.beginPath(); g.arc(13, -8 + rot, 5, 0, Math.PI * 2); g.stroke();
+  }
+
+  function drawIllusionist(g, t) {
+    g.fillStyle = '#3c4b69';
+    g.beginPath(); g.moveTo(-11, 16); g.lineTo(-7, -11); g.lineTo(7, -11); g.lineTo(11, 16); g.closePath(); g.fill();
+    g.fillStyle = '#d4c2b2';
+    g.beginPath(); g.arc(0, -14, 5.5, 0, Math.PI * 2); g.fill();
+    var shim = Math.sin(t * 4.5) * 3;
+    g.strokeStyle = '#8fa6cc'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, -4, 14 + shim * 0.4, 0, Math.PI * 2); g.stroke();
+  }
+
+  function drawElderDragon(g, t) {
+    var wing = Math.sin(t * 3.8) * 14;
+    // Massive back wing
+    g.fillStyle = '#4d2222';
+    g.beginPath();
+    g.moveTo(-4, -8); g.lineTo(-34, -34 + wing * 0.7); g.lineTo(-42, -6 + wing); g.lineTo(-14, 6); g.closePath(); g.fill();
+    // Spiked tail
+    g.strokeStyle = '#692924'; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-14, 6); g.quadraticCurveTo(-34, 18, -46, 6); g.stroke();
+    // Charcoal-crimson scaled torso & ember belly
+    g.fillStyle = '#732824';
+    g.beginPath(); g.ellipse(0, 2, 23, 13, -0.1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b56938';
+    g.beginPath(); g.ellipse(3, 8, 15, 6, -0.1, 0, Math.PI * 2); g.fill();
+    // Horned head
+    g.fillStyle = '#732824';
+    g.beginPath(); g.moveTo(14, -4); g.lineTo(34, -15); g.lineTo(38, -7); g.lineTo(20, 6); g.closePath(); g.fill();
+    g.strokeStyle = '#d9ccb4'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(22, -13); g.lineTo(13, -25); g.stroke();
+    g.fillStyle = '#f0b354';
+    g.beginPath(); g.arc(29, -10, 2.4, 0, Math.PI * 2); g.fill();
+    // Front wing
+    g.fillStyle = '#8c3128';
+    g.beginPath();
+    g.moveTo(-2, -6); g.lineTo(-24, -40 - wing); g.lineTo(8, -28 - wing * 0.8); g.lineTo(12, -2); g.closePath(); g.fill();
+    g.strokeStyle = '#3d1512'; g.lineWidth = 1.8; g.stroke();
+  }
+
+  function drawDeathEffects(g, state) {
+    if (!state.deathEffects || !state.deathEffects.length) return;
+    for (var i = 0; i < state.deathEffects.length; i++) {
+      var d = state.deathEffects[i];
+      var t = 1 - d.life / d.maxLife;
+      g.save();
+      g.globalAlpha = Math.max(0, (1 - t) * 0.78);
+      g.translate(d.x, d.y + t * 8);
+      g.rotate(d.facing * t * 0.85);
+      var sc = 1 - t * 0.35;
+      g.scale(sc, sc);
+      var spr = getCachedStaticSprite(d.key, d.flying);
+      g.scale(d.facing, 1);
+      g.drawImage(spr, -48, -52);
+      g.restore();
+      // Subtle matte dust ring
+      g.save();
+      g.globalAlpha = Math.max(0, (1 - t) * 0.32);
+      g.strokeStyle = '#c9bda5';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(d.x, d.y + 12, 10 + t * 18, 5 + t * 8, 0, 0, Math.PI * 2);
       g.stroke();
       g.restore();
     }

@@ -556,7 +556,9 @@
         { key: 'gem_golem', count: 1, path: 'north', interval: 2.0 },
         { key: 'troll', count: 2, path: 'north', interval: 2.0 },
         { key: 'wraith', count: 4, path: 'air', interval: 1.25 },
+        { key: 'hag', count: 2, path: 'north', interval: 1.6 },
         { key: 'necromancer', count: 1, path: 'main', interval: 1.8 },
+        { key: 'illusionist', count: 2, path: 'main', interval: 1.5 },
         { key: 'skeleton', count: 6, path: 'main', interval: 0.85 }
       ]
     },
@@ -570,8 +572,21 @@
         { key: 'wraith', count: 3, path: 'air', interval: 1.1 },
         { key: 'harpy', count: 3, path: 'air', interval: 0.95 },
         { key: 'gargoyle', count: 2, path: 'air', interval: 1.8 },
+        { key: 'hexer', count: 2, path: 'main', interval: 1.5 },
         { key: 'necromancer', count: 1, path: 'north', interval: 1.5 },
         { key: 'warlock', count: 1, path: 'main', interval: 1.0 }
+      ]
+    },
+    {
+      id: 6,
+      name: 'Elder Dragon\'s Descent',
+      clearGold: 160,
+      groups: [
+        { key: 'hag', count: 2, path: 'north', interval: 1.4 },
+        { key: 'hexer', count: 2, path: 'main', interval: 1.4 },
+        { key: 'illusionist', count: 2, path: 'north', interval: 1.5 },
+        { key: 'gargoyle', count: 3, path: 'air', interval: 1.6 },
+        { key: 'elder_dragon', count: 1, path: 'air', interval: 1.0 }
       ]
     }
   ];
@@ -602,7 +617,12 @@
       druid: { 3: 'Briar Snare (longer 3.2s root slow)', 5: 'Grove Mend (heals nearby allies on cast)', 8: 'Elder Oak Form: Thornburst Splash every 4th cast' },
       hedge_witch: { 3: 'Herbal Draught (+12 stronger ally heal)', 5: 'Purify Brew (cleanses Warlock curses)', 8: 'Moonlight Matron Form: Radiant Sanctuary every 4th cast' },
       young_dragon: { 3: 'Cinder Cone (+18 breath splash radius)', 5: 'Molten Scales (shreds enemy armour)', 8: 'Crimson Sovereign Form: Dragonfire Barrage every 4th breath' },
-      villager: { 3: 'Iron Pike (+20 reach & armour pierce)', 5: 'Militia Captain (swift double thrust)', 8: 'Champion Warden Form: Banner Cleave every 4th strike' }
+      villager: { 3: 'Iron Pike (+20 reach & armour pierce)', 5: 'Militia Captain (swift double thrust)', 8: 'Champion Warden Form: Banner Cleave every 4th strike' },
+      enchantress: { 3: 'Beguiling Song (longer 3.2s charm)', 5: 'Heartbreak Hex (charmed foes take +20% dmg)', 8: 'Siren Sovereign Form: Mass Charm burst every 4th cast' },
+      runesmith: { 3: 'Deep Sigil (traps shatter frosted foes)', 5: 'Twin Anvil (holds up to 3 active traps)', 8: 'Master Forge Form: Runic Quake every 4th cast' },
+      seer: { 3: 'True Sight (+25% damage mark lasts 6s)', 5: 'Foresight Aura (boosts nearby ally range)', 8: 'Oracle Prime Form: Astral Revelation every 4th cast' },
+      exorcist: { 3: 'Silver Chime (2.5x anti-undead damage)', 5: 'Hallowed Ground (splash sanctification)', 8: 'High Inquisitor Form: Banishing Bell every 4th cast' },
+      summoner: { 3: 'Alpha Pack (up to 2 Spirit Wolves)', 5: 'Dire Spirits (+40% wolf bite damage)', 8: 'Spirit Lord Form: Pack Howl every 4th cast' }
     }
   };
 
@@ -726,6 +746,99 @@
           desc: 'Instantly grants +45 Gold and +6 Nectar.'
         }
       }
-    }
+    },
+    RAID: {
+      lairX: 1405,
+      lairY: 475,
+      lairMaxHp: 1200,
+      victoryReward: { gold: 150, diamonds: 5 },
+      garrisonInterval: 6.5,
+      lootNodes: [
+        { id: 'chest_1', kind: 'chest', name: 'Warlock Chest', x: 645, y: 484, hp: 110, gold: 40, nectar: 4 },
+        { id: 'cart_1', kind: 'cart', name: 'Supply Cart', x: 895, y: 348, hp: 150, gold: 55, nectar: 5 },
+        { id: 'chest_2', kind: 'chest', name: 'Citadel Coffer', x: 1125, y: 492, hp: 180, gold: 65, nectar: 6 }
+      ]
+    },
+    CAMPAIGN: [
+      {
+        id: 'ch1',
+        num: 1,
+        title: 'Dawn at Oakhaven',
+        mode: 'siege',
+        waveCount: 3,
+        hpScale: 0.9,
+        story: 'Smoke rises beyond the eastern crags. The Archmage rallies the villagers of Oakhaven to hold the stone bridge against the Warlock\'s vanguard.'
+      },
+      {
+        id: 'ch2',
+        num: 2,
+        title: 'The Stone Bridge',
+        mode: 'siege',
+        waveCount: 4,
+        hpScale: 1.0,
+        story: 'Dark wings gather above the Highland Skyway while Necromancers and armoured Golems march down both roads. Fortify your ramparts and call on specialists.'
+      },
+      {
+        id: 'ch3',
+        num: 3,
+        title: 'Shadows of the Spire',
+        mode: 'siege',
+        waveCount: 6,
+        hpScale: 1.05,
+        story: 'The Warlock himself marches at the head of his host, shadowed by an ancient Elder Dragon. Hold the line until their assault breaks.'
+      },
+      {
+        id: 'ch4',
+        num: 4,
+        title: 'Night of Reckoning',
+        mode: 'raid',
+        lairHp: 1350,
+        story: 'With Oakhaven secure, the Archmage leads a moonlit counterattack across the bridge to shatter the Warlock\'s citadel once and for all.'
+      }
+    ],
+    TUTORIAL_STEPS: [
+      {
+        title: '1. Build Stone Towers',
+        body: 'Tap any stone build pad along the roads to construct Watchtowers (ground & air), Arcane Spires (pierce armour), or Ember Braziers (splash).',
+        highlightId: 'btn-start-wave'
+      },
+      {
+        title: '2. Deploy Defenders',
+        body: 'Tap a hero in the bottom Defenders dock, then tap open meadow to deploy. Flying heroes (Air badge) can hover anywhere, even over water.',
+        highlightId: 'unit-dock'
+      },
+      {
+        title: '3. Upgrade to Level 8',
+        body: 'Tap any placed hero to inspect stats, switch targeting priority, or upgrade up to Level 8 for abilities (Lv 3 & 5) and an Ascended Ultimate (Lv 8).',
+        highlightId: 'btn-ranges-toggle'
+      },
+      {
+        title: '4. Draw or Tap Runes',
+        body: 'Use the Runes bar to cast Ward, Lightning, Fire, or Frost Wall—or toggle Draw Rune to sketch shapes faster for up to 1.55x spell power!',
+        highlightId: 'rune-bar'
+      },
+      {
+        title: '5. Collect Grimoire Pages',
+        body: 'Defeated foes drop fluttering spellbook pages. Open Grimoire to summon free allies or unleash area spells.',
+        highlightId: 'btn-grimoire-toggle'
+      },
+      {
+        title: '6. Campaign & Night Raid',
+        body: 'Open Campaign to play all 4 chapters for 3-star Diamond rewards, or toggle Siege/Raid to march east and shatter the Warlock\'s Lair. Your progress saves automatically!',
+        highlightId: 'btn-campaign-toggle'
+      }
+    ],
+    ACHIEVEMENTS: [
+      { id: 'ach_kills_10', name: 'First Blood', desc: 'Defeat 10 enemies in Siege or Raid.', stat: 'kills', target: 10, reward: { diamonds: 2 } },
+      { id: 'ach_kills_50', name: 'Defender of Oakhaven', desc: 'Defeat 50 enemies across battles.', stat: 'kills', target: 50, reward: { diamonds: 4 } },
+      { id: 'ach_runes_5', name: 'Rune Weaver', desc: 'Cast 5 rune spells by drawing or tapping.', stat: 'runesCast', target: 5, reward: { diamonds: 3 } },
+      { id: 'ach_lv5', name: 'Master Craftsman', desc: 'Upgrade any defender to Level 5 or higher.', stat: 'maxUnitLevel', target: 5, reward: { diamonds: 3 } },
+      { id: 'ach_clear', name: 'Bane of the Warlock', desc: 'Clear a Siege chapter or Night Raid.', stat: 'clears', target: 1, reward: { diamonds: 5 } }
+    ],
+    DAILY_CHALLENGES: [
+      { id: 'day_kills', name: 'Daily Skirmish', desc: 'Defeat 15 enemies today.', stat: 'kills', target: 15, reward: { diamonds: 3, gold: 40 } },
+      { id: 'day_runes', name: 'Daily Runecraft', desc: 'Cast 3 runes today.', stat: 'runesCast', target: 3, reward: { diamonds: 2, gold: 30 } },
+      { id: 'day_upgrades', name: 'Daily Fortification', desc: 'Perform 2 unit upgrades today.', stat: 'upgrades', target: 2, reward: { diamonds: 2, gold: 35 } }
+    ]
   };
 })(window.RR = window.RR || {});
