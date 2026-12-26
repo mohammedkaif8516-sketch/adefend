@@ -7,134 +7,24 @@ var path = require('path');
 var APPLY = process.argv.indexOf('--apply') !== -1;
 var ROOT = __dirname;
 
+var FAVICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n' +
+  '  <rect width="64" height="64" rx="14" fill="#232924"/>\n' +
+  '  <path d="M32 10l18 7v15c0 12.2-7.6 19.8-18 24-10.4-4.2-18-11.8-18-24V17l18-7z" fill="#4f4335" stroke="#d1b262" stroke-width="3"/>\n' +
+  '  <circle cx="32" cy="33" r="9" fill="none" stroke="#e8cf8a" stroke-width="2.6"/>\n' +
+  '  <path d="M32 21v24M24 33h16" stroke="#d1b262" stroke-width="2.2" stroke-linecap="round"/>\n' +
+  '</svg>\n';
+
 var PATCHES = [
   {
-    file: 'styles.css',
-    marker: '/* MOBILE_SLIM_BARS */',
+    file: 'index.html',
+    marker: 'rel="icon" type="image/svg+xml" href="favicon.svg"',
     edits: [
       {
-        search: '/* === ANCHOR: CSS_RESPONSIVE === */',
+        search: '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">',
         replace:
-          '/* MOBILE_SLIM_BARS */\n' +
-          '@media (max-height: 500px) and (orientation: landscape) {\n' +
-          '  .iron-bar {\n' +
-          '    top: max(2px, env(safe-area-inset-top));\n' +
-          '    left: max(4px, env(safe-area-inset-left));\n' +
-          '    right: max(4px, env(safe-area-inset-right));\n' +
-          '    padding: 2px 5px;\n' +
-          '    gap: 4px;\n' +
-          '  }\n\n' +
-          '  .res-pill {\n' +
-          '    min-height: 26px;\n' +
-          '    padding: 1px 6px;\n' +
-          '    font-size: 11px;\n' +
-          '    gap: 3px;\n' +
-          '  }\n\n' +
-          '  .iron-bar .iron-btn {\n' +
-          '    min-width: 34px;\n' +
-          '    min-height: 32px;\n' +
-          '    padding: 2px 6px;\n' +
-          '  }\n\n' +
-          '  #rune-bar {\n' +
-          '    top: calc(40px + env(safe-area-inset-top));\n' +
-          '    left: max(4px, env(safe-area-inset-left));\n' +
-          '    padding: 3px 4px;\n' +
-          '  }\n\n' +
-          '  .rune-btn-row {\n' +
-          '    gap: 4px;\n' +
-          '  }\n\n' +
-          '  .iron-btn.rune-btn {\n' +
-          '    min-width: 38px;\n' +
-          '    min-height: 32px;\n' +
-          '    padding: 2px 4px;\n' +
-          '    font-size: 10px;\n' +
-          '  }\n\n' +
-          '  .rune-sym {\n' +
-          '    font-size: 12px;\n' +
-          '  }\n\n' +
-          '  /* Single-row compact Defenders dock */\n' +
-          '  #unit-dock {\n' +
-          '    display: flex;\n' +
-          '    flex-direction: row;\n' +
-          '    align-items: center;\n' +
-          '    gap: 5px;\n' +
-          '    left: max(4px, env(safe-area-inset-left));\n' +
-          '    right: calc(44px + env(safe-area-inset-right));\n' +
-          '    bottom: max(2px, env(safe-area-inset-bottom));\n' +
-          '    padding: 3px 5px;\n' +
-          '  }\n\n' +
-          '  #unit-dock.collapsed {\n' +
-          '    right: auto;\n' +
-          '    width: auto;\n' +
-          '  }\n\n' +
-          '  #unit-dock .dock-head {\n' +
-          '    margin-bottom: 0;\n' +
-          '    flex-shrink: 0;\n' +
-          '    gap: 4px;\n' +
-          '  }\n\n' +
-          '  #unit-dock:not(.collapsed) .dock-title {\n' +
-          '    display: none;\n' +
-          '  }\n\n' +
-          '  #unit-dock.collapsed .dock-title {\n' +
-          '    display: inline;\n' +
-          '    font-size: 11px;\n' +
-          '    padding-left: 3px;\n' +
-          '  }\n\n' +
-          '  .dock-collapse-btn {\n' +
-          '    min-width: 32px;\n' +
-          '    min-height: 34px;\n' +
-          '    padding: 0 6px;\n' +
-          '    font-size: 14px;\n' +
-          '  }\n\n' +
-          '  #unit-dock .dock-list {\n' +
-          '    flex: 1;\n' +
-          '    min-width: 0;\n' +
-          '    gap: 5px;\n' +
-          '  }\n\n' +
-          '  .unit-card {\n' +
-          '    min-width: 92px;\n' +
-          '    min-height: 36px;\n' +
-          '    padding: 2px 6px 2px 4px;\n' +
-          '    gap: 5px;\n' +
-          '  }\n\n' +
-          '  .unit-portrait {\n' +
-          '    width: 24px;\n' +
-          '    height: 24px;\n' +
-          '  }\n\n' +
-          '  .unit-card-name {\n' +
-          '    font-size: 11px;\n' +
-          '  }\n\n' +
-          '  .unit-card-cost {\n' +
-          '    font-size: 10px;\n' +
-          '  }\n\n' +
-          '  #camera-controls {\n' +
-          '    right: max(4px, env(safe-area-inset-right));\n' +
-          '    bottom: max(2px, env(safe-area-inset-bottom));\n' +
-          '    gap: 3px;\n' +
-          '  }\n\n' +
-          '  #camera-controls .iron-btn.icon-only {\n' +
-          '    width: 34px;\n' +
-          '    height: 34px;\n' +
-          '    min-width: 34px;\n' +
-          '    min-height: 34px;\n' +
-          '  }\n\n' +
-          '  #inspector-card,\n' +
-          '  #build-bar,\n' +
-          '  #showcase-panel,\n' +
-          '  #grimoire-panel,\n' +
-          '  #campaign-panel,\n' +
-          '  #codex-panel,\n' +
-          '  #game-menu-drawer {\n' +
-          '    top: calc(40px + env(safe-area-inset-top));\n' +
-          '    right: calc(44px + env(safe-area-inset-right));\n' +
-          '    max-height: calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
-          '  }\n\n' +
-          '  #tutorial-card {\n' +
-          '    top: calc(40px + env(safe-area-inset-top));\n' +
-          '    max-height: calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
-          '  }\n' +
-          '}\n\n' +
-          '/* === ANCHOR: CSS_RESPONSIVE === */'
+          '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">\n' +
+          '  <link rel="icon" type="image/svg+xml" href="favicon.svg">'
       }
     ]
   }
@@ -154,6 +44,7 @@ function run() {
   var plans = [];
   var errors = [];
   var alreadyApplied = 0;
+  var faviconPath = path.join(ROOT, 'favicon.svg');
 
   for (var i = 0; i < PATCHES.length; i++) {
     var p = PATCHES[i];
@@ -201,13 +92,16 @@ function run() {
     process.exit(1);
   }
 
-  if (!plans.length) {
-    console.log('\nMobile slim bars patch is already applied (' + alreadyApplied + ' files).');
+  var needFavicon = !fs.existsSync(faviconPath);
+
+  if (!plans.length && !needFavicon) {
+    console.log('\nFavicon is already applied.');
     return;
   }
 
   if (!APPLY) {
-    console.log('\n[DRY RUN] Verified ' + plans.length + ' file(s) ready to patch:');
+    console.log('\n[DRY RUN] Ready to write:');
+    if (needFavicon) console.log('  - favicon.svg');
     for (var k = 0; k < plans.length; k++) {
       console.log('  - ' + plans[k].file);
     }
@@ -215,11 +109,15 @@ function run() {
     return;
   }
 
+  if (needFavicon) {
+    fs.writeFileSync(faviconPath, FAVICON_SVG, 'utf8');
+    console.log('[WROTE] favicon.svg');
+  }
   for (var w = 0; w < plans.length; w++) {
     fs.writeFileSync(plans[w].fullPath, plans[w].output, 'utf8');
     console.log('[WROTE] ' + plans[w].file);
   }
-  console.log('\nMobile slim bars applied successfully.');
+  console.log('\nFavicon applied successfully.');
 }
 
 run();
