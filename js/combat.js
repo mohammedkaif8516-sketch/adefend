@@ -275,6 +275,7 @@
           var dGain = eDef.rewards.diamonds || 0;
           RR.ECONOMY.earn(state, { gold: gGain, diamonds: dGain });
           state.wave.kills++;
+          RR.GRIMOIRE.tryDropFromEnemy(state, en);
           state.floatingTexts.push({
             x: en.x,
             y: en.y - 24,

@@ -44,7 +44,7 @@
   }
 
   function spawnTestFoe(state) {
-    var roster = ['skeleton', 'troll', 'gargoyle', 'necromancer', 'warlock', 'goblin'];
+    var roster = ['gem_golem', 'skeleton', 'troll', 'gargoyle', 'necromancer', 'warlock'];
     var idx = state.testSpawnCounter++;
     var key = roster[idx % roster.length];
     var def = getDefinition(key);

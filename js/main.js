@@ -17,34 +17,89 @@
   var perfFrames = 0;
 
   /* === ANCHOR: MAIN_CAMERA === */
+  function getEffectiveDpr() {
+    return state.graphics === 'low' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  }
+
+  function isTouchMobileOrTablet() {
+    var hasTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return hasTouch && coarse;
+  }
+
+  function syncPauseState() {
+    var shouldPause = document.hidden || state.manualPaused || state.rotatePaused;
+    if (shouldPause !== state.paused) {
+      state.paused = shouldPause;
+      if (state.paused) {
+        RR.AUDIO.suspend();
+      } else {
+        lastFrameTime = performance.now();
+        lastLowRender = lastFrameTime;
+        RR.AUDIO.resume();
+      }
+    }
+    RR.UI.sync(state);
+  }
+
+  function updateOrientationGuard() {
+    state.rotatePaused = isTouchMobileOrTablet() && window.innerHeight > window.innerWidth;
+    syncPauseState();
+  }
+
+  function requestFullscreenLandscape() {
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    try {
+      var p = req ? req.call(el) : null;
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(function () {});
+          }
+        }).catch(function () {});
+      } else if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(function () {});
+      }
+    } catch (err) {
+      // Gracefully ignore on browsers without fullscreen/orientation lock (e.g. iOS Safari)
+    }
+  }
+
   function resizeCanvas() {
-    var dpr = window.devicePixelRatio || 1;
+    var dpr = getEffectiveDpr();
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     clampCamera();
+    updateOrientationGuard();
+  }
+
+  function getMinZoom() {
+    var fitZoom = Math.max(
+      window.innerWidth / RR.DATA.WORLD.width,
+      window.innerHeight / RR.DATA.WORLD.height
+    );
+    return Math.max(RR.DATA.WORLD.minZoom, fitZoom);
   }
 
   function clampCamera() {
     var W = RR.DATA.WORLD.width;
     var H = RR.DATA.WORLD.height;
+    var minZ = getMinZoom();
+    var maxZ = Math.max(minZ, RR.DATA.WORLD.maxZoom);
     var cam = state.camera;
-    cam.targetZoom = Math.max(RR.DATA.WORLD.minZoom, Math.min(RR.DATA.WORLD.maxZoom, cam.targetZoom));
-    cam.zoom = Math.max(RR.DATA.WORLD.minZoom, Math.min(RR.DATA.WORLD.maxZoom, cam.zoom));
+    cam.targetZoom = Math.max(minZ, Math.min(maxZ, cam.targetZoom));
+    cam.zoom = Math.max(minZ, Math.min(maxZ, cam.zoom));
 
     var halfW = (window.innerWidth * 0.5) / cam.targetZoom;
     var halfH = (window.innerHeight * 0.5) / cam.targetZoom;
+    cam.targetX = halfW * 2 >= W ? W * 0.5 : Math.max(halfW, Math.min(W - halfW, cam.targetX));
+    cam.targetY = halfH * 2 >= H ? H * 0.5 : Math.max(halfH, Math.min(H - halfH, cam.targetY));
 
-    if (halfW * 2 >= W) {
-      cam.targetX = W * 0.5;
-    } else {
-      cam.targetX = Math.max(halfW - 60, Math.min(W - halfW + 60, cam.targetX));
-    }
-
-    if (halfH * 2 >= H) {
-      cam.targetY = H * 0.5;
-    } else {
-      cam.targetY = Math.max(halfH - 60, Math.min(H - halfH + 60, cam.targetY));
-    }
+    var curHalfW = (window.innerWidth * 0.5) / cam.zoom;
+    var curHalfH = (window.innerHeight * 0.5) / cam.zoom;
+    cam.x = curHalfW * 2 >= W ? W * 0.5 : Math.max(curHalfW, Math.min(W - curHalfW, cam.x));
+    cam.y = curHalfH * 2 >= H ? H * 0.5 : Math.max(curHalfH, Math.min(H - curHalfH, cam.y));
   }
 
   function screenToWorld(clientX, clientY) {
@@ -60,9 +115,10 @@
 
   function zoomAroundPoint(factor, clientX, clientY) {
     var before = screenToWorld(clientX, clientY);
+    var minZ = getMinZoom();
     state.camera.targetZoom = Math.max(
-      RR.DATA.WORLD.minZoom,
-      Math.min(RR.DATA.WORLD.maxZoom, state.camera.targetZoom * factor)
+      minZ,
+      Math.min(Math.max(minZ, RR.DATA.WORLD.maxZoom), state.camera.targetZoom * factor)
     );
     var rect = canvas.getBoundingClientRect();
     var sx = clientX - rect.left;
@@ -81,19 +137,22 @@
 
   function focusEntity(uid) {
     state.selectedUid = uid;
-    var ent = RR.STATE.getSelectedEntity(state);
-    if (ent) {
-      state.camera.targetX = ent.x;
-      state.camera.targetY = ent.y;
-      state.camera.targetZoom = Math.max(state.camera.targetZoom, 1.15);
-      clampCamera();
-    }
     RR.UI.sync(state);
   }
 
   /* === ANCHOR: MAIN_INPUT === */
   function handleCanvasTap(clientX, clientY) {
     var wp = screenToWorld(clientX, clientY);
+    if (state.activeGrimoireCardId) {
+      RR.GRIMOIRE.castTargetedCard(state, state.activeGrimoireCardId, wp.x, wp.y);
+      return;
+    }
+    if (state.runeTapCast) {
+      RR.RUNES.castRune(state, state.runeTapCast, wp.x, wp.y, 1.0, null);
+      state.runeTapCast = null;
+      RR.UI.sync(state);
+      return;
+    }
     if (state.placingUnitKey) {
       var placed = RR.UNITS.deploy(state, state.placingUnitKey, wp.x, wp.y);
       if (!placed) {
@@ -141,6 +200,13 @@
       canvas.setPointerCapture(ev.pointerId);
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var ids = Object.keys(pointers);
+      if (ids.length === 1 && state.runeMode) {
+        var startW = screenToWorld(ev.clientX, ev.clientY);
+        state.runeStroke = [startW];
+        state.runeStartTime = performance.now();
+        didMovePointer = true;
+        return;
+      }
       if (ids.length === 1) {
         dragStart = {
           x: ev.clientX,
@@ -183,6 +249,14 @@
         return;
       }
 
+      if (ids.length === 1 && state.runeMode && state.runeStroke.length > 0) {
+        var pt = screenToWorld(ev.clientX, ev.clientY);
+        var prev = state.runeStroke[state.runeStroke.length - 1];
+        if (RR.COMBAT.distance(prev.x, prev.y, pt.x, pt.y) > 6) {
+          state.runeStroke.push(pt);
+        }
+        return;
+      }
       if (ids.length === 1 && dragStart) {
         var dx = ev.clientX - dragStart.x;
         var dy = ev.clientY - dragStart.y;
@@ -196,6 +270,11 @@
     });
 
     function releasePointer(ev) {
+      if (state.runeMode && state.runeStroke.length > 0) {
+        RR.RUNES.finishStroke(state);
+        delete pointers[ev.pointerId];
+        return;
+      }
       var wasSingleTap = !didMovePointer && Object.keys(pointers).length === 1;
       delete pointers[ev.pointerId];
       if (Object.keys(pointers).length === 0) {
@@ -237,16 +316,17 @@
     });
 
     window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(resizeCanvas, 120);
+    });
+
+    // Prevent long-press context menu on battlefield canvas
+    canvas.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+    });
 
     // Pause cleanly when browser tab is hidden
-    document.addEventListener('visibilitychange', function () {
-      state.paused = document.hidden;
-      if (!state.paused) {
-        lastFrameTime = performance.now();
-        lastLowRender = lastFrameTime;
-      }
-      RR.UI.sync(state);
-    });
+    document.addEventListener('visibilitychange', syncPauseState);
   }
 
   /* === ANCHOR: MAIN_LOOP === */
@@ -262,6 +342,7 @@
     state.camera.x += (state.camera.targetX - state.camera.x) * smooth;
     state.camera.y += (state.camera.targetY - state.camera.y) * smooth;
     state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * smooth;
+    clampCamera();
   }
 
   function tick(now) {
@@ -282,6 +363,7 @@
     state.elapsed += dt;
     updateCamera(dt);
     RR.RENDERER.updateParticles(state, dt);
+    RR.ECONOMY.update(state, dt);
     RR.UNITS.update(state, dt);
     RR.ENEMIES.update(state, dt);
     RR.COMBAT.update(state, dt);
@@ -307,8 +389,11 @@
     RR.RENDERER.initParticles(state);
     RR.GRIMOIRE.init(state);
     RR.RUNES.init(state);
-    resizeCanvas();
     bindInput();
+    var dprBoot = getEffectiveDpr();
+    canvas.width = Math.floor(window.innerWidth * dprBoot);
+    canvas.height = Math.floor(window.innerHeight * dprBoot);
+    clampCamera();
 
     RR.UI.init(state, {
       onToggleTime: function () {
@@ -324,10 +409,12 @@
       onToggleGraphics: function () {
         state.graphics = state.graphics === 'high' ? 'low' : 'high';
         RR.STATE.savePreferences(state);
+        resizeCanvas();
         RR.UI.sync(state);
       },
       onToggleShowcase: function () {
         state.showcaseOpen = !state.showcaseOpen;
+        if (state.showcaseOpen) state.grimoireOpen = false;
         RR.UI.sync(state);
       },
       onZoomBy: function (factor) {
@@ -387,9 +474,52 @@
       },
       onReplaySiege: function () {
         RR.ENEMIES.resetSiege(state);
+      },
+      onUpgradeSelectedUnit: function () {
+        if (state.selectedUid && RR.UNITS.upgrade(state, state.selectedUid)) {
+          RR.UI.sync(state);
+        }
+      },
+      onSetVillagerRole: function (role) {
+        var ent = RR.STATE.getSelectedEntity(state);
+        if (ent && ent.kind === 'unit' && ent.key === 'villager') {
+          ent.roleMode = role;
+          RR.UI.sync(state);
+        }
+      },
+      onToggleRuneMode: function () {
+        state.runeMode = !state.runeMode;
+        state.runeTapCast = null;
+        state.placingUnitKey = null;
+        state.runeStroke = [];
+        RR.UI.sync(state);
+      },
+      onTapRune: function (type) {
+        state.runeMode = false;
+        state.placingUnitKey = null;
+        state.runeTapCast = state.runeTapCast === type ? null : type;
+        RR.UI.sync(state);
+      },
+      onToggleGrimoire: function () {
+        state.grimoireOpen = !state.grimoireOpen;
+        if (state.grimoireOpen) state.showcaseOpen = false;
+        RR.UI.sync(state);
+      },
+      onSelectGrimoireCard: function (cardUid) {
+        RR.GRIMOIRE.selectOrCastCard(state, cardUid);
+      },
+      onTogglePause: function () {
+        state.manualPaused = !state.manualPaused;
+        syncPauseState();
+      },
+      onRequestFullscreen: requestFullscreenLandscape,
+      onToggleDockCollapse: function () {
+        state.dockCollapsed = !state.dockCollapsed;
+        RR.UI.sync(state);
       }
     });
 
+    updateOrientationGuard();
     requestAnimationFrame(tick);
   }
 

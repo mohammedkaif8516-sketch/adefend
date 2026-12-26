@@ -10,416 +10,551 @@ var ROOT = __dirname;
 var PATCHES = [
   {
     file: 'index.html',
-    marker: 'id="insp-ability"',
+    marker: 'id="rotate-overlay"',
     edits: [
       {
-        search: '<span id="phase-subtitle" class="game-subtitle">Phase 6 · Flying Units</span>',
-        replace: '<span id="phase-subtitle" class="game-subtitle">Phase 7 · Enemy Abilities</span>'
+        search: '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
+        replace: '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">'
       },
       {
-        search: '      <p id="insp-role" class="insp-role"></p>',
+        search: '        <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->',
         replace:
-          '      <p id="insp-role" class="insp-role"></p>\n' +
-          '      <p id="insp-ability" class="insp-ability hidden"></p>'
+          '        <button id="btn-pause-toggle" class="iron-btn" type="button" aria-pressed="false" title="Pause / Resume">\n' +
+          '          <span class="btn-icon" aria-hidden="true">\n' +
+          '            <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor">\n' +
+          '              <rect x="5" y="4" width="3.5" height="12" rx="1"/>\n' +
+          '              <rect x="11.5" y="4" width="3.5" height="12" rx="1"/>\n' +
+          '            </svg>\n' +
+          '          </span>\n' +
+          '          <span id="label-pause" class="btn-label">Pause</span>\n' +
+          '        </button>\n' +
+          '        <button id="btn-fullscreen-toggle" class="iron-btn" type="button" title="Play Fullscreen (Landscape)">\n' +
+          '          <span class="btn-icon" aria-hidden="true">\n' +
+          '            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">\n' +
+          '              <path d="M3.5 7.5V3.5h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>\n' +
+          '            </svg>\n' +
+          '          </span>\n' +
+          '          <span class="btn-label">Fullscreen</span>\n' +
+          '        </button>\n' +
+          '        <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->'
+      },
+      {
+        search:
+          '      <div class="dock-head">\n' +
+          '        <span class="dock-title">Defenders</span>\n' +
+          '        <span id="dock-hint" class="dock-hint">Tap a hero, then tap meadow to deploy</span>\n' +
+          '      </div>',
+        replace:
+          '      <div class="dock-head">\n' +
+          '        <span class="dock-title">Defenders</span>\n' +
+          '        <span id="dock-hint" class="dock-hint">Tap a hero, then tap meadow to deploy</span>\n' +
+          '        <button id="btn-dock-collapse" class="iron-btn dock-collapse-btn" type="button" aria-expanded="true" title="Collapse / Expand Defenders Bar">▾</button>\n' +
+          '      </div>'
+      },
+      {
+        search: '    <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->',
+        replace:
+          '    <!-- Portrait Rotate Overlay (Phones & Tablets Only) -->\n' +
+          '    <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-label="Rotate Device">\n' +
+          '      <div class="rotate-card parchment-panel">\n' +
+          '        <svg class="rotate-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.4">\n' +
+          '          <rect x="14" y="6" width="20" height="34" rx="4"/>\n' +
+          '          <line x1="21" y1="35" x2="27" y2="35"/>\n' +
+          '          <path d="M38 18a14 14 0 0 1 0 12"/>\n' +
+          '          <polyline points="35,27 38,30 41,27"/>\n' +
+          '        </svg>\n' +
+          '        <h2>Rotate your device to play</h2>\n' +
+          '        <p>Runes &amp; Ramparts is crafted for landscape view. Your progress is paused safely until you rotate.</p>\n' +
+          '        <button id="btn-rotate-fullscreen" class="iron-btn wave-btn" type="button">Play fullscreen</button>\n' +
+          '      </div>\n' +
+          '    </div>\n' +
+          '    <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->'
       }
     ]
   },
   {
     file: 'styles.css',
-    marker: '.insp-ability {',
+    marker: '/* MOBILE_LANDSCAPE_OPT */',
     edits: [
+      {
+        search:
+          'html,\n' +
+          'body {\n' +
+          '  margin: 0;\n' +
+          '  padding: 0;\n' +
+          '  width: 100%;\n' +
+          '  height: 100%;\n' +
+          '  overflow: hidden;\n' +
+          '  background: var(--bg-deep);\n' +
+          '  color: var(--ink-dark);\n' +
+          '  font-family: var(--font-sans);\n' +
+          '  user-select: none;\n' +
+          '  touch-action: none;\n' +
+          '}\n\n' +
+          '#game-shell {\n' +
+          '  position: relative;\n' +
+          '  width: 100vw;\n' +
+          '  height: 100vh;\n' +
+          '  overflow: hidden;\n' +
+          '}',
+        replace:
+          'html,\n' +
+          'body {\n' +
+          '  margin: 0;\n' +
+          '  padding: 0;\n' +
+          '  width: 100%;\n' +
+          '  height: 100%;\n' +
+          '  height: 100dvh;\n' +
+          '  overflow: hidden;\n' +
+          '  overscroll-behavior: none;\n' +
+          '  background: var(--bg-deep);\n' +
+          '  color: var(--ink-dark);\n' +
+          '  font-family: var(--font-sans);\n' +
+          '  user-select: none;\n' +
+          '  -webkit-user-select: none;\n' +
+          '  -webkit-touch-callout: none;\n' +
+          '  touch-action: none;\n' +
+          '}\n\n' +
+          '#game-shell {\n' +
+          '  position: relative;\n' +
+          '  width: 100vw;\n' +
+          '  height: 100vh;\n' +
+          '  height: 100dvh;\n' +
+          '  overflow: hidden;\n' +
+          '}'
+      },
       {
         search: '/* === ANCHOR: CSS_RESPONSIVE === */',
         replace:
-          '.insp-ability {\n' +
-          '  margin: -2px 0 8px;\n' +
-          '  padding: 5px 8px;\n' +
-          '  background: rgba(83, 49, 75, 0.12);\n' +
-          '  border-left: 3px solid #6e3f63;\n' +
-          '  border-radius: 3px;\n' +
-          '  font-size: 11.5px;\n' +
-          '  line-height: 1.35;\n' +
-          '  color: #3d2437;\n' +
+          '/* MOBILE_LANDSCAPE_OPT */\n' +
+          '.dock-collapse-btn {\n' +
+          '  min-width: 40px;\n' +
+          '  min-height: 40px;\n' +
+          '  padding: 0 8px;\n' +
+          '  margin-left: auto;\n' +
+          '  font-size: 16px;\n' +
+          '}\n\n' +
+          '#unit-dock.collapsed .dock-list,\n' +
+          '#unit-dock.collapsed .dock-hint {\n' +
+          '  display: none;\n' +
+          '}\n\n' +
+          '#unit-dock.collapsed .dock-head {\n' +
+          '  margin-bottom: 0;\n' +
+          '}\n\n' +
+          '.rotate-overlay {\n' +
+          '  position: fixed;\n' +
+          '  inset: 0;\n' +
+          '  display: flex;\n' +
+          '  align-items: center;\n' +
+          '  justify-content: center;\n' +
+          '  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));\n' +
+          '  background: rgba(18, 22, 19, 0.94);\n' +
+          '  z-index: 60;\n' +
+          '}\n\n' +
+          '.rotate-card {\n' +
+          '  position: static;\n' +
+          '  width: min(340px, 100%);\n' +
+          '  padding: 20px 18px;\n' +
+          '  text-align: center;\n' +
+          '  display: flex;\n' +
+          '  flex-direction: column;\n' +
+          '  align-items: center;\n' +
+          '  gap: 10px;\n' +
+          '}\n\n' +
+          '.rotate-icon {\n' +
+          '  color: #4f3a23;\n' +
+          '}\n\n' +
+          '.rotate-card h2 {\n' +
+          '  margin: 0;\n' +
+          '  font-family: var(--font-serif);\n' +
+          '  font-size: 19px;\n' +
+          '}\n\n' +
+          '.rotate-card p {\n' +
+          '  margin: 0;\n' +
+          '  font-size: 13px;\n' +
+          '  line-height: 1.4;\n' +
+          '  color: var(--ink-muted);\n' +
+          '}\n\n' +
+          '/* Mobile Landscape Optimization (667x375, 844x390, 932x430) */\n' +
+          '@media (max-height: 500px) and (orientation: landscape) {\n' +
+          '  .iron-bar {\n' +
+          '    top: max(4px, env(safe-area-inset-top));\n' +
+          '    left: max(6px, env(safe-area-inset-left));\n' +
+          '    right: max(6px, env(safe-area-inset-right));\n' +
+          '    padding: 3px 6px;\n' +
+          '    gap: 4px;\n' +
+          '    flex-wrap: nowrap;\n' +
+          '    overflow-x: auto;\n' +
+          '    -webkit-overflow-scrolling: touch;\n' +
+          '  }\n\n' +
+          '  .brand-group {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  .btn-label {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  .res-pill {\n' +
+          '    min-height: 32px;\n' +
+          '    padding: 2px 7px;\n' +
+          '    font-size: 12px;\n' +
+          '    flex-shrink: 0;\n' +
+          '  }\n\n' +
+          '  .iron-btn {\n' +
+          '    min-width: 40px;\n' +
+          '    min-height: 40px;\n' +
+          '    padding: 4px 7px;\n' +
+          '    flex-shrink: 0;\n' +
+          '  }\n\n' +
+          '  .iron-btn.icon-only {\n' +
+          '    width: 40px;\n' +
+          '    height: 40px;\n' +
+          '  }\n\n' +
+          '  #rune-bar {\n' +
+          '    top: calc(52px + env(safe-area-inset-top));\n' +
+          '    left: max(6px, env(safe-area-inset-left));\n' +
+          '    padding: 4px 6px;\n' +
+          '  }\n\n' +
+          '  .rune-bar-head {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  .iron-btn.rune-btn {\n' +
+          '    min-width: 44px;\n' +
+          '    min-height: 40px;\n' +
+          '    padding: 2px 5px;\n' +
+          '  }\n\n' +
+          '  #unit-dock {\n' +
+          '    left: max(6px, env(safe-area-inset-left));\n' +
+          '    right: calc(54px + env(safe-area-inset-right));\n' +
+          '    bottom: max(4px, env(safe-area-inset-bottom));\n' +
+          '    padding: 4px 7px;\n' +
+          '  }\n\n' +
+          '  .dock-head {\n' +
+          '    margin-bottom: 3px;\n' +
+          '  }\n\n' +
+          '  .dock-hint {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  .dock-list {\n' +
+          '    -webkit-overflow-scrolling: touch;\n' +
+          '    touch-action: pan-x;\n' +
+          '  }\n\n' +
+          '  .unit-card {\n' +
+          '    min-width: 84px;\n' +
+          '    min-height: 42px;\n' +
+          '    padding: 4px 7px;\n' +
+          '  }\n\n' +
+          '  #camera-controls {\n' +
+          '    right: max(6px, env(safe-area-inset-right));\n' +
+          '    bottom: max(4px, env(safe-area-inset-bottom));\n' +
+          '    gap: 4px;\n' +
+          '  }\n\n' +
+          '  #perf-badge {\n' +
+          '    display: none;\n' +
+          '  }\n\n' +
+          '  #inspector-card,\n' +
+          '  #build-bar {\n' +
+          '    top: calc(52px + env(safe-area-inset-top));\n' +
+          '    right: calc(54px + env(safe-area-inset-right));\n' +
+          '    left: auto;\n' +
+          '    bottom: auto;\n' +
+          '    transform: none;\n' +
+          '    width: min(295px, calc(100vw - 70px));\n' +
+          '    max-height: calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
+          '    overflow-y: auto;\n' +
+          '    -webkit-overflow-scrolling: touch;\n' +
+          '    touch-action: pan-y;\n' +
+          '    padding: 8px 10px;\n' +
+          '  }\n\n' +
+          '  #showcase-panel,\n' +
+          '  #grimoire-panel {\n' +
+          '    top: calc(52px + env(safe-area-inset-top));\n' +
+          '    right: calc(54px + env(safe-area-inset-right));\n' +
+          '    left: auto;\n' +
+          '    bottom: auto;\n' +
+          '    width: min(270px, calc(100vw - 70px));\n' +
+          '    max-height: calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom));\n' +
+          '    touch-action: pan-y;\n' +
+          '  }\n\n' +
+          '  #wave-toast {\n' +
+          '    top: calc(52px + env(safe-area-inset-top));\n' +
+          '    font-size: 12px;\n' +
+          '    padding: 4px 10px;\n' +
+          '  }\n' +
           '}\n\n' +
           '/* === ANCHOR: CSS_RESPONSIVE === */'
       }
     ]
   },
   {
-    file: 'js/data.js',
-    marker: 'key: \'gargoyle\'',
-    edits: [
-      {
-        search:
-          '        { key: \'harpy\', count: 4, path: \'air\', interval: 1.1 },\n' +
-          '        { key: \'goblin\', count: 5, path: \'main\', interval: 0.8 }',
-        replace:
-          '        { key: \'harpy\', count: 4, path: \'air\', interval: 1.1 },\n' +
-          '        { key: \'gargoyle\', count: 2, path: \'air\', interval: 2.1 },\n' +
-          '        { key: \'goblin\', count: 5, path: \'main\', interval: 0.8 }'
-      },
-      {
-        search:
-          '        { key: \'wraith\', count: 4, path: \'air\', interval: 1.25 },\n' +
-          '        { key: \'skeleton\', count: 6, path: \'main\', interval: 0.85 }',
-        replace:
-          '        { key: \'wraith\', count: 4, path: \'air\', interval: 1.25 },\n' +
-          '        { key: \'necromancer\', count: 1, path: \'main\', interval: 1.8 },\n' +
-          '        { key: \'skeleton\', count: 6, path: \'main\', interval: 0.85 }'
-      },
-      {
-        search:
-          '        { key: \'harpy\', count: 3, path: \'air\', interval: 0.95 },\n' +
-          '        { key: \'warlock\', count: 1, path: \'main\', interval: 1.0 }',
-        replace:
-          '        { key: \'harpy\', count: 3, path: \'air\', interval: 0.95 },\n' +
-          '        { key: \'gargoyle\', count: 2, path: \'air\', interval: 1.8 },\n' +
-          '        { key: \'necromancer\', count: 1, path: \'north\', interval: 1.5 },\n' +
-          '        { key: \'warlock\', count: 1, path: \'main\', interval: 1.0 }'
-      }
-    ]
-  },
-  {
     file: 'js/state.js',
-    marker: 'phase: 7,',
+    marker: 'dockCollapsed: false,',
     edits: [
       {
-        search: '      phase: 6,',
-        replace: '      phase: 7,'
+        search: '      paused: false,',
+        replace:
+          '      paused: false,\n' +
+          '      manualPaused: false,\n' +
+          '      rotatePaused: false,\n' +
+          '      dockCollapsed: false,'
+      },
+      {
+        search:
+          '      var raw = localStorage.getItem(RR.DATA.WORLD.saveKey);\n' +
+          '      if (!raw) return;',
+        replace:
+          '      var raw = localStorage.getItem(RR.DATA.WORLD.saveKey);\n' +
+          '      if (!raw) {\n' +
+          '        // Default phones to Low graphics on first visit for smooth battery-friendly play\n' +
+          '        var isPhone = (navigator.maxTouchPoints > 0 || \'ontouchstart\' in window) &&\n' +
+          '          Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 500;\n' +
+          '        if (isPhone) state.graphics = \'low\';\n' +
+          '        return;\n' +
+          '      }'
       }
     ]
   },
   {
-    file: 'js/enemies.js',
-    marker: 'foe.stoneTimer',
+    file: 'js/audio.js',
+    marker: 'function suspend()',
     edits: [
       {
         search:
-          '      villageDamage: key === \'warlock\' || key === \'elder_dragon\' ? 3 : 1,\n' +
-          '      isActive: true\n' +
-          '    };',
+          '  RR.AUDIO = {\n' +
+          '    playUiClick: playUiClick,\n' +
+          '    setMuted: function (v) { muted = !!v; },\n' +
+          '    isMuted: function () { return muted; }\n' +
+          '  };',
         replace:
-          '      villageDamage: key === \'warlock\' || key === \'elder_dragon\' ? 3 : 1,\n' +
-          '      abilityCooldown: 3.5,\n' +
-          '      reassembled: false,\n' +
-          '      stoneUsed: false,\n' +
-          '      stoneTimer: 0,\n' +
-          '      isActive: true\n' +
-          '    };'
-      },
-      {
-        search: '    var roster = [\'goblin\', \'bat_swarm\', \'golem\', \'harpy\', \'wraith\', \'warlock\'];',
-        replace: '    var roster = [\'skeleton\', \'troll\', \'gargoyle\', \'necromancer\', \'warlock\', \'goblin\'];'
-      },
-      {
-        search:
-          '      if (foe.slowTimer > 0) foe.slowTimer = Math.max(0, foe.slowTimer - dt);\n' +
-          '      if (foe.burnTimer > 0) foe.burnTimer = Math.max(0, foe.burnTimer - dt);\n' +
-          '      if (foe.frostTimer > 0) foe.frostTimer = Math.max(0, foe.frostTimer - dt);\n' +
-          '      var effSpeed = foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed;\n' +
-          '      var step = effSpeed * dt;',
-        replace:
-          '      if (foe.slowTimer > 0) foe.slowTimer = Math.max(0, foe.slowTimer - dt);\n' +
-          '      if (foe.burnTimer > 0) foe.burnTimer = Math.max(0, foe.burnTimer - dt);\n' +
-          '      if (foe.frostTimer > 0) foe.frostTimer = Math.max(0, foe.frostTimer - dt);\n' +
-          '      // Troll: Regenerate unless burning\n' +
-          '      if (foe.key === \'troll\' && foe.hp > 0 && foe.hp < foe.maxHp && !(foe.burnTimer > 0)) {\n' +
-          '        foe.hp = Math.min(foe.maxHp, foe.hp + 9 * dt);\n' +
-          '      }\n' +
-          '      // Gargoyle: Turn to Stone once below 45% HP\n' +
-          '      if (foe.key === \'gargoyle\' && !foe.stoneUsed && foe.hp > 0 && foe.hp < foe.maxHp * 0.45) {\n' +
-          '        foe.stoneUsed = true;\n' +
-          '        foe.stoneTimer = 3.2;\n' +
-          '        state.floatingTexts.push({\n' +
-          '          x: foe.x, y: foe.y - 34, text: \'Stone Form!\', colour: \'#c2c0cc\', life: 1.0, maxLife: 1.0\n' +
-          '        });\n' +
-          '      }\n' +
-          '      if (foe.stoneTimer > 0) {\n' +
-          '        foe.stoneTimer = Math.max(0, foe.stoneTimer - dt);\n' +
-          '        foe.hp = Math.min(foe.maxHp, foe.hp + foe.maxHp * 0.08 * dt);\n' +
-          '      }\n' +
-          '      // Necromancer: Raise Fallen skeleton on its path\n' +
-          '      if (foe.key === \'necromancer\' && foe.hp > 0) {\n' +
-          '        foe.abilityCooldown -= dt;\n' +
-          '        if (foe.abilityCooldown <= 0) {\n' +
-          '          foe.abilityCooldown = 6.5;\n' +
-          '          var raised = spawn(state, \'skeleton\', foe.pathId);\n' +
-          '          if (raised) {\n' +
-          '            raised.x = foe.x - 18;\n' +
-          '            raised.y = foe.y + 4;\n' +
-          '            raised.waypointIndex = foe.waypointIndex;\n' +
-          '            raised.reassembled = true;\n' +
-          '          }\n' +
-          '          state.floatingTexts.push({\n' +
-          '            x: foe.x, y: foe.y - 34, text: \'Raise Fallen!\', colour: \'#a9c49e\', life: 1.1, maxLife: 1.1\n' +
-          '          });\n' +
-          '          RR.AUDIO.playUiClick(210);\n' +
-          '        }\n' +
-          '      }\n' +
-          '      // Warlock: Hex Curse slows nearby defenders & towers\n' +
-          '      if (foe.key === \'warlock\' && foe.hp > 0) {\n' +
-          '        foe.abilityCooldown -= dt;\n' +
-          '        if (foe.abilityCooldown <= 0) {\n' +
-          '          foe.abilityCooldown = 5.0;\n' +
-          '          var wDef = getDefinition(\'warlock\');\n' +
-          '          var cursedAny = false;\n' +
-          '          var allies = state.towers.concat(state.deployedUnits);\n' +
-          '          for (var a = 0; a < allies.length; a++) {\n' +
-          '            if (RR.COMBAT.distance(foe.x, foe.y, allies[a].x, allies[a].y) <= wDef.stats.range) {\n' +
-          '              allies[a].curseTimer = 4.0;\n' +
-          '              cursedAny = true;\n' +
-          '            }\n' +
-          '          }\n' +
-          '          if (cursedAny) {\n' +
-          '            state.floatingTexts.push({\n' +
-          '              x: foe.x, y: foe.y - 36, text: \'Hex Curse!\', colour: \'#c78bb8\', life: 1.1, maxLife: 1.1\n' +
-          '            });\n' +
-          '            RR.AUDIO.playUiClick(175);\n' +
-          '          }\n' +
-          '        }\n' +
-          '      }\n' +
-          '      var effSpeed = foe.stoneTimer > 0 ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);\n' +
-          '      var step = effSpeed * dt;'
-      }
-    ]
-  },
-  {
-    file: 'js/combat.js',
-    marker: 'Reassemble!',
-    edits: [
-      {
-        search:
-          '    // Wraiths resist physical (non-armour-piercing) attacks\n' +
-          '    if (foe.key === \'wraith\' && !pierceArmour) {\n' +
-          '      mitigated = Math.max(2, Math.round(mitigated * 0.5));\n' +
-          '    }',
-        replace:
-          '    // Wraiths resist physical (non-armour-piercing) attacks\n' +
-          '    if (foe.key === \'wraith\' && !pierceArmour) {\n' +
-          '      mitigated = Math.max(2, Math.round(mitigated * 0.5));\n' +
+          '  function suspend() {\n' +
+          '    if (ctx && ctx.state === \'running\') {\n' +
+          '      ctx.suspend().catch(function () {});\n' +
           '    }\n' +
-          '    // Petrified Gargoyles shrug off 75% of incoming damage\n' +
-          '    if (foe.stoneTimer > 0) {\n' +
-          '      mitigated = Math.max(1, Math.round(mitigated * 0.25));\n' +
-          '    }'
-      },
-      {
-        search:
-          '      if (tw.cooldown > 0) tw.cooldown -= dt;\n' +
-          '      if (tw.recoil > 0) tw.recoil = Math.max(0, tw.recoil - dt * 4);',
-        replace:
-          '      if (tw.curseTimer > 0) tw.curseTimer = Math.max(0, tw.curseTimer - dt);\n' +
-          '      if (tw.cooldown > 0) tw.cooldown -= dt * (tw.curseTimer > 0 ? 0.55 : 1);\n' +
-          '      if (tw.recoil > 0) tw.recoil = Math.max(0, tw.recoil - dt * 4);'
-      },
-      {
-        search:
-          '      if (en.hp > 0) {\n' +
-          '        survivors.push(en);\n' +
-          '      } else {',
-        replace:
-          '      if (en.hp > 0) {\n' +
-          '        survivors.push(en);\n' +
-          '      } else if (en.key === \'skeleton\' && !en.reassembled && !(en.burnTimer > 0)) {\n' +
-          '        en.reassembled = true;\n' +
-          '        en.hp = Math.round(en.maxHp * 0.45);\n' +
-          '        en.slowTimer = 0.8;\n' +
-          '        state.floatingTexts.push({\n' +
-          '          x: en.x, y: en.y - 30, text: \'Reassemble!\', colour: \'#dfd7c3\', life: 1.0, maxLife: 1.0\n' +
-          '        });\n' +
-          '        RR.AUDIO.playUiClick(260);\n' +
-          '        survivors.push(en);\n' +
-          '      } else {'
-      }
-    ]
-  },
-  {
-    file: 'js/units.js',
-    marker: 'u.curseTimer',
-    edits: [
-      {
-        search:
-          '      if (u.cooldown > 0) u.cooldown -= dt;\n' +
-          '      if (u.attackFlash > 0) u.attackFlash = Math.max(0, u.attackFlash - dt * 4);',
-        replace:
-          '      if (u.curseTimer > 0) u.curseTimer = Math.max(0, u.curseTimer - dt);\n' +
-          '      if (u.cooldown > 0) u.cooldown -= dt * (u.curseTimer > 0 ? 0.55 : 1);\n' +
-          '      if (u.attackFlash > 0) u.attackFlash = Math.max(0, u.attackFlash - dt * 4);'
+          '  }\n\n' +
+          '  function resume() {\n' +
+          '    if (!muted && ctx && ctx.state === \'suspended\') {\n' +
+          '      ctx.resume().catch(function () {});\n' +
+          '    }\n' +
+          '  }\n\n' +
+          '  RR.AUDIO = {\n' +
+          '    playUiClick: playUiClick,\n' +
+          '    suspend: suspend,\n' +
+          '    resume: resume,\n' +
+          '    setMuted: function (v) { muted = !!v; },\n' +
+          '    isMuted: function () { return muted; }\n' +
+          '  };'
       }
     ]
   },
   {
     file: 'js/renderer.js',
-    marker: 'function drawNecromancer(g, t)',
+    marker: 'state.graphics === \'low\' ? 1 : Math.min(2,',
     edits: [
       {
-        search:
-          '    } else if (key === \'bat_swarm\') {\n' +
-          '      drawBatSwarm(g, animPhase);\n' +
-          '    } else {\n' +
-          '      drawArchmage(g, animPhase);\n' +
-          '    }',
-        replace:
-          '    } else if (key === \'bat_swarm\') {\n' +
-          '      drawBatSwarm(g, animPhase);\n' +
-          '    } else if (key === \'necromancer\') {\n' +
-          '      drawNecromancer(g, animPhase);\n' +
-          '    } else if (key === \'gargoyle\') {\n' +
-          '      drawGargoyle(g, animPhase);\n' +
-          '    } else {\n' +
-          '      drawArchmage(g, animPhase);\n' +
-          '    }'
-      },
-      {
-        search:
-          '      // Overhead enemy HP bar\n' +
-          '      var ratio = foe.maxHp > 0 ? foe.hp / foe.maxHp : 0;\n' +
-          '      g.save();\n' +
-          '      g.fillStyle = \'rgba(24, 20, 18, 0.8)\';\n' +
-          '      g.fillRect(foe.x - 19, foe.y - 38, 38, 6);\n' +
-          '      g.fillStyle = \'#b84b3e\';\n' +
-          '      g.fillRect(foe.x - 18, foe.y - 37, Math.max(0, 36 * ratio), 4);\n' +
-          '      g.restore();',
-        replace:
-          '      // Stone Form / Burn / Frost subtle status cues\n' +
-          '      if (foe.stoneTimer > 0) {\n' +
-          '        g.save();\n' +
-          '        g.strokeStyle = \'#9fa2ab\';\n' +
-          '        g.lineWidth = 2.6;\n' +
-          '        g.beginPath();\n' +
-          '        g.arc(foe.x, foe.y - 8, 22, 0, Math.PI * 2);\n' +
-          '        g.stroke();\n' +
-          '        g.restore();\n' +
-          '      }\n' +
-          '      // Overhead enemy HP bar\n' +
-          '      var ratio = foe.maxHp > 0 ? foe.hp / foe.maxHp : 0;\n' +
-          '      g.save();\n' +
-          '      g.fillStyle = \'rgba(24, 20, 18, 0.8)\';\n' +
-          '      g.fillRect(foe.x - 19, foe.y - 38, 38, 6);\n' +
-          '      g.fillStyle = foe.stoneTimer > 0 ? \'#8e929c\' : \'#b84b3e\';\n' +
-          '      g.fillRect(foe.x - 18, foe.y - 37, Math.max(0, 36 * ratio), 4);\n' +
-          '      g.restore();'
-      },
-      {
-        search: '      drawTowerArt(g, tw);',
-        replace:
-          '      drawTowerArt(g, tw);\n' +
-          '      if (tw.curseTimer > 0) {\n' +
-          '        g.save();\n' +
-          '        g.strokeStyle = \'#9e5c8e\';\n' +
-          '        g.lineWidth = 2;\n' +
-          '        g.setLineDash([5, 4]);\n' +
-          '        g.beginPath();\n' +
-          '        g.arc(tw.x, tw.y - 10, 26, 0, Math.PI * 2);\n' +
-          '        g.stroke();\n' +
-          '        g.restore();\n' +
-          '      }'
-      },
-      {
-        search: '  /* === ANCHOR: RENDERER_EXPORTS === */',
-        replace:
-          '  function drawNecromancer(g, t) {\n' +
-          '    // Tattered moss-black robe\n' +
-          '    g.fillStyle = \'#2c332d\';\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(-13, 17);\n' +
-          '    g.lineTo(-9, -12);\n' +
-          '    g.lineTo(9, -12);\n' +
-          '    g.lineTo(13, 17);\n' +
-          '    g.closePath();\n' +
-          '    g.fill();\n' +
-          '    g.strokeStyle = \'#181c19\';\n' +
-          '    g.lineWidth = 1.6;\n' +
-          '    g.stroke();\n' +
-          '    // Bone shoulder mantle\n' +
-          '    g.strokeStyle = \'#cfc8b4\';\n' +
-          '    g.lineWidth = 2;\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(-10, -8);\n' +
-          '    g.lineTo(10, -8);\n' +
-          '    g.stroke();\n' +
-          '    // Deep hood & pale eyes\n' +
-          '    g.fillStyle = \'#242b25\';\n' +
-          '    g.beginPath();\n' +
-          '    g.arc(0, -15, 7, 0, Math.PI * 2);\n' +
-          '    g.fill();\n' +
-          '    g.fillStyle = \'#8eb882\';\n' +
-          '    g.fillRect(-2.5, -16, 2, 1.8);\n' +
-          '    g.fillRect(1.5, -16, 2, 1.8);\n' +
-          '    // Skull-topped staff\n' +
-          '    var bob = Math.sin(t * 2.6) * 1.2;\n' +
-          '    g.strokeStyle = \'#4a3b2c\';\n' +
-          '    g.lineWidth = 2.6;\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(13, 16);\n' +
-          '    g.lineTo(14, -20 + bob);\n' +
-          '    g.stroke();\n' +
-          '    g.fillStyle = \'#d4ccb8\';\n' +
-          '    g.beginPath();\n' +
-          '    g.arc(14, -22 + bob, 4, 0, Math.PI * 2);\n' +
-          '    g.fill();\n' +
-          '  }\n\n' +
-          '  function drawGargoyle(g, t) {\n' +
-          '    var flap = Math.sin(t * 4.8) * 8;\n' +
-          '    // Chiseled slate wings\n' +
-          '    g.fillStyle = \'#5b5866\';\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(-3, -4);\n' +
-          '    g.lineTo(-22, -18 + flap);\n' +
-          '    g.lineTo(-14, 4 + flap * 0.4);\n' +
-          '    g.closePath();\n' +
-          '    g.fill();\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(3, -4);\n' +
-          '    g.lineTo(22, -18 - flap);\n' +
-          '    g.lineTo(14, 4 - flap * 0.4);\n' +
-          '    g.closePath();\n' +
-          '    g.fill();\n' +
-          '    // Compact granite torso & horned head\n' +
-          '    g.fillStyle = \'#6e6a78\';\n' +
-          '    g.beginPath();\n' +
-          '    g.ellipse(0, 1, 9.5, 11, 0, 0, Math.PI * 2);\n' +
-          '    g.fill();\n' +
-          '    g.strokeStyle = \'#383540\';\n' +
-          '    g.lineWidth = 1.6;\n' +
-          '    g.stroke();\n' +
-          '    g.beginPath();\n' +
-          '    g.arc(0, -11, 6, 0, Math.PI * 2);\n' +
-          '    g.fill();\n' +
-          '    // Stone horns\n' +
-          '    g.strokeStyle = \'#928e9c\';\n' +
-          '    g.lineWidth = 1.8;\n' +
-          '    g.beginPath();\n' +
-          '    g.moveTo(-4, -15);\n' +
-          '    g.lineTo(-8, -21);\n' +
-          '    g.moveTo(4, -15);\n' +
-          '    g.lineTo(8, -21);\n' +
-          '    g.stroke();\n' +
-          '  }\n\n' +
-          '  /* === ANCHOR: RENDERER_EXPORTS === */'
+        search: '    var dpr = window.devicePixelRatio || 1;',
+        replace: '    var dpr = state.graphics === \'low\' ? 1 : Math.min(2, window.devicePixelRatio || 1);'
       }
     ]
   },
   {
     file: 'js/ui.js',
-    marker: 'inspAbility:',
+    marker: 'rotateOverlay:',
     edits: [
       {
-        search: '      inspRole: document.getElementById(\'insp-role\'),',
+        search: '      grimoireHint: document.getElementById(\'grimoire-hint\')',
         replace:
-          '      inspRole: document.getElementById(\'insp-role\'),\n' +
-          '      inspAbility: document.getElementById(\'insp-ability\'),'
+          '      grimoireHint: document.getElementById(\'grimoire-hint\'),\n' +
+          '      btnPause: document.getElementById(\'btn-pause-toggle\'),\n' +
+          '      labelPause: document.getElementById(\'label-pause\'),\n' +
+          '      btnFullscreen: document.getElementById(\'btn-fullscreen-toggle\'),\n' +
+          '      btnDockCollapse: document.getElementById(\'btn-dock-collapse\'),\n' +
+          '      unitDock: document.getElementById(\'unit-dock\'),\n' +
+          '      rotateOverlay: document.getElementById(\'rotate-overlay\'),\n' +
+          '      btnRotateFullscreen: document.getElementById(\'btn-rotate-fullscreen\')'
       },
       {
-        search: '    els.inspRole.textContent = def.role;',
+        search:
+          '    els.btnGrimoireClose.addEventListener(\'click\', function () {\n' +
+          '      RR.AUDIO.playUiClick(300);\n' +
+          '      handlers.onToggleGrimoire();\n' +
+          '    });',
         replace:
-          '    els.inspRole.textContent = def.role;\n' +
-          '    if (def.ability) {\n' +
-          '      els.inspAbility.classList.remove(\'hidden\');\n' +
-          '      els.inspAbility.textContent = \'Ability: \' + def.ability + (def.counter ? \' · Counter: \' + def.counter : \'\');\n' +
-          '    } else {\n' +
-          '      els.inspAbility.classList.add(\'hidden\');\n' +
-          '    }'
+          '    els.btnGrimoireClose.addEventListener(\'click\', function () {\n' +
+          '      RR.AUDIO.playUiClick(300);\n' +
+          '      handlers.onToggleGrimoire();\n' +
+          '    });\n' +
+          '    els.btnPause.addEventListener(\'click\', function () {\n' +
+          '      RR.AUDIO.playUiClick(330);\n' +
+          '      handlers.onTogglePause();\n' +
+          '    });\n' +
+          '    els.btnFullscreen.addEventListener(\'click\', function () {\n' +
+          '      RR.AUDIO.playUiClick(380);\n' +
+          '      handlers.onRequestFullscreen();\n' +
+          '    });\n' +
+          '    els.btnRotateFullscreen.addEventListener(\'click\', function () {\n' +
+          '      handlers.onRequestFullscreen();\n' +
+          '    });\n' +
+          '    els.btnDockCollapse.addEventListener(\'click\', function () {\n' +
+          '      RR.AUDIO.playUiClick(340);\n' +
+          '      handlers.onToggleDockCollapse();\n' +
+          '    });'
+      },
+      {
+        search: '    els.pauseBanner.classList.toggle(\'hidden\', !state.paused);',
+        replace:
+          '    els.rotateOverlay.classList.toggle(\'hidden\', !state.rotatePaused);\n' +
+          '    els.pauseBanner.classList.toggle(\'hidden\', !state.paused || state.rotatePaused);\n' +
+          '    els.btnPause.setAttribute(\'aria-pressed\', state.manualPaused ? \'true\' : \'false\');\n' +
+          '    els.labelPause.textContent = state.manualPaused ? \'Resume\' : \'Pause\';\n' +
+          '    els.unitDock.classList.toggle(\'collapsed\', !!state.dockCollapsed);\n' +
+          '    els.btnDockCollapse.setAttribute(\'aria-expanded\', state.dockCollapsed ? \'false\' : \'true\');\n' +
+          '    els.btnDockCollapse.textContent = state.dockCollapsed ? \'▴\' : \'▾\';'
+      }
+    ]
+  },
+  {
+    file: 'js/main.js',
+    marker: 'function isTouchMobileOrTablet()',
+    edits: [
+      {
+        search:
+          '  function resizeCanvas() {\n' +
+          '    var dpr = window.devicePixelRatio || 1;\n' +
+          '    canvas.width = Math.floor(window.innerWidth * dpr);\n' +
+          '    canvas.height = Math.floor(window.innerHeight * dpr);\n' +
+          '    clampCamera();\n' +
+          '  }',
+        replace:
+          '  function getEffectiveDpr() {\n' +
+          '    return state.graphics === \'low\' ? 1 : Math.min(2, window.devicePixelRatio || 1);\n' +
+          '  }\n\n' +
+          '  function isTouchMobileOrTablet() {\n' +
+          '    var hasTouch = (navigator.maxTouchPoints > 0) || (\'ontouchstart\' in window);\n' +
+          '    var coarse = window.matchMedia && window.matchMedia(\'(pointer: coarse)\').matches;\n' +
+          '    return hasTouch && coarse;\n' +
+          '  }\n\n' +
+          '  function syncPauseState() {\n' +
+          '    var shouldPause = document.hidden || state.manualPaused || state.rotatePaused;\n' +
+          '    if (shouldPause !== state.paused) {\n' +
+          '      state.paused = shouldPause;\n' +
+          '      if (state.paused) {\n' +
+          '        RR.AUDIO.suspend();\n' +
+          '      } else {\n' +
+          '        lastFrameTime = performance.now();\n' +
+          '        lastLowRender = lastFrameTime;\n' +
+          '        RR.AUDIO.resume();\n' +
+          '      }\n' +
+          '    }\n' +
+          '    RR.UI.sync(state);\n' +
+          '  }\n\n' +
+          '  function updateOrientationGuard() {\n' +
+          '    state.rotatePaused = isTouchMobileOrTablet() && window.innerHeight > window.innerWidth;\n' +
+          '    syncPauseState();\n' +
+          '  }\n\n' +
+          '  function requestFullscreenLandscape() {\n' +
+          '    var el = document.documentElement;\n' +
+          '    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;\n' +
+          '    try {\n' +
+          '      var p = req ? req.call(el) : null;\n' +
+          '      if (p && typeof p.then === \'function\') {\n' +
+          '        p.then(function () {\n' +
+          '          if (screen.orientation && typeof screen.orientation.lock === \'function\') {\n' +
+          '            screen.orientation.lock(\'landscape\').catch(function () {});\n' +
+          '          }\n' +
+          '        }).catch(function () {});\n' +
+          '      } else if (screen.orientation && typeof screen.orientation.lock === \'function\') {\n' +
+          '        screen.orientation.lock(\'landscape\').catch(function () {});\n' +
+          '      }\n' +
+          '    } catch (err) {\n' +
+          '      // Gracefully ignore on browsers without fullscreen/orientation lock (e.g. iOS Safari)\n' +
+          '    }\n' +
+          '  }\n\n' +
+          '  function resizeCanvas() {\n' +
+          '    var dpr = getEffectiveDpr();\n' +
+          '    canvas.width = Math.floor(window.innerWidth * dpr);\n' +
+          '    canvas.height = Math.floor(window.innerHeight * dpr);\n' +
+          '    clampCamera();\n' +
+          '    updateOrientationGuard();\n' +
+          '  }'
+      },
+      {
+        search:
+          '    window.addEventListener(\'resize\', resizeCanvas);\n\n' +
+          '    // Pause cleanly when browser tab is hidden\n' +
+          '    document.addEventListener(\'visibilitychange\', function () {\n' +
+          '      state.paused = document.hidden;\n' +
+          '      if (!state.paused) {\n' +
+          '        lastFrameTime = performance.now();\n' +
+          '        lastLowRender = lastFrameTime;\n' +
+          '      }\n' +
+          '      RR.UI.sync(state);\n' +
+          '    });',
+        replace:
+          '    window.addEventListener(\'resize\', resizeCanvas);\n' +
+          '    window.addEventListener(\'orientationchange\', function () {\n' +
+          '      setTimeout(resizeCanvas, 120);\n' +
+          '    });\n\n' +
+          '    // Prevent long-press context menu on battlefield canvas\n' +
+          '    canvas.addEventListener(\'contextmenu\', function (ev) {\n' +
+          '      ev.preventDefault();\n' +
+          '    });\n\n' +
+          '    // Pause cleanly when browser tab is hidden\n' +
+          '    document.addEventListener(\'visibilitychange\', syncPauseState);'
+      },
+      {
+        search:
+          '      onToggleGraphics: function () {\n' +
+          '        state.graphics = state.graphics === \'high\' ? \'low\' : \'high\';\n' +
+          '        RR.STATE.savePreferences(state);\n' +
+          '        RR.UI.sync(state);\n' +
+          '      },',
+        replace:
+          '      onToggleGraphics: function () {\n' +
+          '        state.graphics = state.graphics === \'high\' ? \'low\' : \'high\';\n' +
+          '        RR.STATE.savePreferences(state);\n' +
+          '        resizeCanvas();\n' +
+          '        RR.UI.sync(state);\n' +
+          '      },'
+      },
+      {
+        search:
+          '      onSelectGrimoireCard: function (cardUid) {\n' +
+          '        RR.GRIMOIRE.selectOrCastCard(state, cardUid);\n' +
+          '      }',
+        replace:
+          '      onSelectGrimoireCard: function (cardUid) {\n' +
+          '        RR.GRIMOIRE.selectOrCastCard(state, cardUid);\n' +
+          '      },\n' +
+          '      onTogglePause: function () {\n' +
+          '        state.manualPaused = !state.manualPaused;\n' +
+          '        syncPauseState();\n' +
+          '      },\n' +
+          '      onRequestFullscreen: requestFullscreenLandscape,\n' +
+          '      onToggleDockCollapse: function () {\n' +
+          '        state.dockCollapsed = !state.dockCollapsed;\n' +
+          '        RR.UI.sync(state);\n' +
+          '      }'
+      },
+      {
+        search:
+          '    resizeCanvas();\n' +
+          '    bindInput();',
+        replace:
+          '    bindInput();\n' +
+          '    var dprBoot = getEffectiveDpr();\n' +
+          '    canvas.width = Math.floor(window.innerWidth * dprBoot);\n' +
+          '    canvas.height = Math.floor(window.innerHeight * dprBoot);\n' +
+          '    clampCamera();'
+      },
+      {
+        search:
+          '    requestAnimationFrame(tick);\n' +
+          '  }\n\n' +
+          '  boot();',
+        replace:
+          '    updateOrientationGuard();\n' +
+          '    requestAnimationFrame(tick);\n' +
+          '  }\n\n' +
+          '  boot();'
       }
     ]
   }
@@ -487,7 +622,7 @@ function run() {
   }
 
   if (!plans.length) {
-    console.log('\nPhase 7 is already applied (' + alreadyApplied + ' files).');
+    console.log('\nMobile patch is already applied (' + alreadyApplied + ' files).');
     return;
   }
 
@@ -504,7 +639,7 @@ function run() {
     fs.writeFileSync(plans[w].fullPath, plans[w].output, 'utf8');
     console.log('[WROTE] ' + plans[w].file);
   }
-  console.log('\nPhase 7 applied successfully.');
+  console.log('\nMobile patch applied successfully.');
 }
 
 run();

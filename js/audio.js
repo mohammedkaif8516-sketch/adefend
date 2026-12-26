@@ -36,8 +36,22 @@
     osc.stop(now + 0.065);
   }
 
+  function suspend() {
+    if (ctx && ctx.state === 'running') {
+      ctx.suspend().catch(function () {});
+    }
+  }
+
+  function resume() {
+    if (!muted && ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(function () {});
+    }
+  }
+
   RR.AUDIO = {
     playUiClick: playUiClick,
+    suspend: suspend,
+    resume: resume,
     setMuted: function (v) { muted = !!v; },
     isMuted: function () { return muted; }
   };

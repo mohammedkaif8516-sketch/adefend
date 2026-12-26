@@ -553,6 +553,7 @@
       clearGold: 75,
       groups: [
         { key: 'golem', count: 2, path: 'main', interval: 2.6 },
+        { key: 'gem_golem', count: 1, path: 'north', interval: 2.0 },
         { key: 'troll', count: 2, path: 'north', interval: 2.0 },
         { key: 'wraith', count: 4, path: 'air', interval: 1.25 },
         { key: 'necromancer', count: 1, path: 'main', interval: 1.8 },
@@ -575,6 +576,36 @@
     }
   ];
 
+  /* === ANCHOR: DATA_UPGRADES === */
+  var UPGRADES = {
+    maxLevel: 8,
+    // Cumulative multipliers per level (index 0 = Lv 1 .. index 7 = Lv 8)
+    damageMult: [1.0, 1.22, 1.46, 1.72, 2.02, 2.36, 2.75, 3.25],
+    hpMult: [1.0, 1.18, 1.38, 1.60, 1.85, 2.12, 2.45, 2.90],
+    rangeAdd: [0, 8, 16, 24, 32, 42, 52, 66],
+    speedMult: [1.0, 1.05, 1.10, 1.16, 1.23, 1.30, 1.38, 1.48],
+    // Cost table for reaching levels 2..8 (scaled by base unit gold)
+    costs: {
+      2: { goldMult: 0.55, nectar: 0, diamonds: 0 },
+      3: { goldMult: 0.80, nectar: 0, diamonds: 0 },
+      4: { goldMult: 1.05, nectar: 6, diamonds: 0 },
+      5: { goldMult: 1.30, nectar: 10, diamonds: 0 },
+      6: { goldMult: 1.60, nectar: 14, diamonds: 0 },
+      7: { goldMult: 1.95, nectar: 18, diamonds: 2 },
+      8: { goldMult: 2.40, nectar: 24, diamonds: 4 }
+    },
+    milestones: {
+      archmage: { 3: 'Arcane Focus (+15% bolt speed & splash 32)', 5: 'Command Sigil (pierces + slows 1.0s)', 8: 'Grand Archon Form: Twin Starbolts every 4th cast' },
+      elementalist: { 3: 'Superheated Steam (splash 46 on cast)', 5: 'Dual Conduit (faster fire/frost cycling)', 8: 'Tempest Sage Form: Steam Nova every 4th cast' },
+      sorceress: { 3: 'Arc Conduit (+1 chain target)', 5: 'Storm Weaver (+2 chain targets total)', 8: 'Astral Empress Form: 5-target Chain Surge' },
+      alchemist: { 3: 'Caustic Splash (+16 splash radius)', 5: 'Acid Melt (+4 extra armour shred)', 8: 'Grand Apothecary Form: Volatile Barrel every 4th throw' },
+      druid: { 3: 'Briar Snare (longer 3.2s root slow)', 5: 'Grove Mend (heals nearby allies on cast)', 8: 'Elder Oak Form: Thornburst Splash every 4th cast' },
+      hedge_witch: { 3: 'Herbal Draught (+12 stronger ally heal)', 5: 'Purify Brew (cleanses Warlock curses)', 8: 'Moonlight Matron Form: Radiant Sanctuary every 4th cast' },
+      young_dragon: { 3: 'Cinder Cone (+18 breath splash radius)', 5: 'Molten Scales (shreds enemy armour)', 8: 'Crimson Sovereign Form: Dragonfire Barrage every 4th breath' },
+      villager: { 3: 'Iron Pike (+20 reach & armour pierce)', 5: 'Militia Captain (swift double thrust)', 8: 'Champion Warden Form: Banner Cleave every 4th strike' }
+    }
+  };
+
   /* === ANCHOR: DATA_EXPORTS === */
   RR.DATA = {
     PALETTE: PALETTE,
@@ -587,6 +618,114 @@
     PATHS: PATHS,
     TOWERS: TOWERS,
     BUILD_PADS: BUILD_PADS,
-    WAVES: WAVES
+    WAVES: WAVES,
+    UPGRADES: UPGRADES,
+    GARDEN: {
+      x: 470,
+      y: 685,
+      interval: 8.0,
+      nectarYield: 3
+    },
+    RUNES: {
+      circle: {
+        id: 'circle',
+        name: 'Ward Rune',
+        cooldown: 11,
+        radius: 115,
+        duration: 5.5,
+        heal: 55,
+        colour: '#d1b262'
+      },
+      zigzag: {
+        id: 'zigzag',
+        name: 'Lightning Rune',
+        cooldown: 9,
+        radius: 155,
+        damage: 78,
+        maxTargets: 4,
+        colour: '#8bb4d4'
+      },
+      triangle: {
+        id: 'triangle',
+        name: 'Fire Rune',
+        cooldown: 10,
+        radius: 110,
+        damage: 92,
+        burnDuration: 4.0,
+        colour: '#c96234'
+      },
+      line: {
+        id: 'line',
+        name: 'Frost Wall',
+        cooldown: 10,
+        length: 140,
+        duration: 6.0,
+        dps: 18,
+        colour: '#72a9bd'
+      }
+    },
+    GRIMOIRE: {
+      maxHand: 5,
+      baseDropChance: 0.35,
+      pages: {
+        page_militia: {
+          id: 'page_militia',
+          name: 'Militia Charter',
+          kind: 'summon',
+          targetMode: 'ground',
+          unitKey: 'villager',
+          colour: '#b89b72',
+          desc: 'Summon a Villager defender at no gold cost.'
+        },
+        page_druid: {
+          id: 'page_druid',
+          name: 'Grove Calling',
+          kind: 'summon',
+          targetMode: 'ground',
+          unitKey: 'druid',
+          colour: '#548c57',
+          desc: 'Summon a Druid to root foes and gather nectar.'
+        },
+        page_ember_rain: {
+          id: 'page_ember_rain',
+          name: 'Ember Volley',
+          kind: 'spell',
+          targetMode: 'area',
+          radius: 120,
+          damage: 85,
+          colour: '#c46233',
+          desc: 'Tap battlefield to rain burning embers (85 dmg + burn).'
+        },
+        page_frost_nova: {
+          id: 'page_frost_nova',
+          name: 'Frost Nova',
+          kind: 'spell',
+          targetMode: 'area',
+          radius: 150,
+          damage: 45,
+          colour: '#72a9bd',
+          desc: 'Tap battlefield to chill & slow foes for 4s (45 dmg).'
+        },
+        page_ward_bell: {
+          id: 'page_ward_bell',
+          name: 'Sanctuary Bell',
+          kind: 'spell',
+          targetMode: 'instant',
+          heal: 45,
+          colour: '#d1b262',
+          desc: 'Instantly heals all allies (+45 HP) and cleanses curses.'
+        },
+        page_gold_tome: {
+          id: 'page_gold_tome',
+          name: 'Alchemist\'s Ledger',
+          kind: 'spell',
+          targetMode: 'instant',
+          gold: 45,
+          nectar: 6,
+          colour: '#c99b42',
+          desc: 'Instantly grants +45 Gold and +6 Nectar.'
+        }
+      }
+    }
   };
 })(window.RR = window.RR || {});

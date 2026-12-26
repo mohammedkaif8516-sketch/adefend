@@ -43,38 +43,25 @@
     g.fillStyle = baseGrad;
     g.fillRect(0, 0, W, H);
 
-    // 2. Painterly mossy turf patches (soft matte blobs)
-    for (var i = 0; i < 240; i++) {
+    /* FIX7_CLEAN_MAP */
+    // 2. Very subtle painterly meadow variation (no specks or dots)
+    for (var i = 0; i < 90; i++) {
       var px = rand() * W;
       var py = rand() * H;
-      var rx = 28 + rand() * 88;
-      var ry = 18 + rand() * 54;
+      var rx = 55 + rand() * 110;
+      var ry = 35 + rand() * 70;
       g.save();
       g.translate(px, py);
-      g.rotate((rand() - 0.5) * 0.8);
+      g.rotate((rand() - 0.5) * 0.6);
       if (px > W * 0.72) {
-        g.fillStyle = rand() > 0.5 ? 'rgba(62, 54, 66, 0.28)' : 'rgba(72, 74, 78, 0.25)';
+        g.fillStyle = rand() > 0.5 ? 'rgba(62, 54, 66, 0.14)' : 'rgba(72, 74, 78, 0.12)';
       } else {
-        g.fillStyle = rand() > 0.5 ? 'rgba(46, 71, 51, 0.28)' : 'rgba(98, 118, 72, 0.22)';
+        g.fillStyle = rand() > 0.5 ? 'rgba(46, 71, 51, 0.14)' : 'rgba(98, 118, 72, 0.11)';
       }
       g.beginPath();
       g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       g.fill();
       g.restore();
-    }
-
-    // 3. Subtle grass tufts and soil grain
-    g.lineWidth = 1.2;
-    for (var t = 0; t < 460; t++) {
-      var gx = rand() * W;
-      var gy = rand() * H;
-      g.strokeStyle = gx > W * 0.75 ? 'rgba(84, 79, 86, 0.35)' : 'rgba(34, 54, 37, 0.36)';
-      g.beginPath();
-      g.moveTo(gx, gy);
-      g.lineTo(gx - 2, gy - 5 - rand() * 4);
-      g.moveTo(gx + 2, gy);
-      g.lineTo(gx + 4, gy - 4 - rand() * 4);
-      g.stroke();
     }
 
     // 4. Winding stream & enchanted pond cutting north-to-south
@@ -112,16 +99,7 @@
       drawTree(g, treePositions[tr], P);
     }
 
-    // 10. Wildflowers near meadow & garden
-    var flowerCols = ['#d9b65c', '#c97b84', '#d9d2be', '#7b99b8'];
-    for (var f = 0; f < 85; f++) {
-      var fx = 120 + rand() * 880;
-      var fy = 160 + rand() * 640;
-      g.fillStyle = flowerCols[Math.floor(rand() * flowerCols.length)];
-      g.beginPath();
-      g.arc(fx, fy, 1.8 + rand() * 1.4, 0, Math.PI * 2);
-      g.fill();
-    }
+    // Clean meadow without scattered flower dots
 
     mapCache = c;
   }
@@ -189,44 +167,36 @@
       g.bezierCurveTo(960, 465, 1120, 515, 1375, 475);
     }
 
-    // Outer worn verge
-    g.strokeStyle = P.dirtDark;
-    g.lineWidth = 78;
+    // Clean, high-contrast smooth packed-earth road (no pebble clutter)
+    g.strokeStyle = '#473928';
+    g.lineWidth = 74;
     traceMainPath();
     g.stroke();
 
-    // Main packed earth
-    g.strokeStyle = P.dirtMid;
-    g.lineWidth = 62;
+    g.strokeStyle = '#8e7553';
+    g.lineWidth = 64;
     traceMainPath();
     g.stroke();
 
-    // Inner trodden ochre track
-    g.strokeStyle = P.dirtLight;
-    g.lineWidth = 36;
+    g.strokeStyle = '#a88e68';
+    g.lineWidth = 42;
     traceMainPath();
     g.stroke();
 
-    // Secondary northern flank trail
+    // Secondary northern flank trail (clean smooth edges)
     g.beginPath();
     g.moveTo(520, 482);
     g.bezierCurveTo(600, 345, 860, 310, 1080, 472);
-    g.strokeStyle = P.dirtDark;
-    g.lineWidth = 38;
+    g.strokeStyle = '#473928';
+    g.lineWidth = 42;
     g.stroke();
-    g.strokeStyle = P.dirtMid;
-    g.lineWidth = 26;
+    g.strokeStyle = '#8e7553';
+    g.lineWidth = 34;
     g.stroke();
-
-    // Scattered cobblestones along the road
-    for (var i = 0; i < 120; i++) {
-      var sx = 240 + rand() * 1100;
-      var sy = 455 + (rand() - 0.5) * 56;
-      g.fillStyle = rand() > 0.5 ? 'rgba(116, 120, 125, 0.45)' : 'rgba(84, 72, 56, 0.45)';
-      g.beginPath();
-      g.ellipse(sx, sy, 4 + rand() * 4, 2.5 + rand() * 2.5, rand(), 0, Math.PI * 2);
-      g.fill();
-    }
+    g.strokeStyle = '#a68c67';
+    g.lineWidth = 20;
+    g.stroke();
+    void rand;
     g.restore();
   }
 
@@ -591,6 +561,8 @@
       drawNecromancer(g, animPhase);
     } else if (key === 'gargoyle') {
       drawGargoyle(g, animPhase);
+    } else if (key === 'gem_golem') {
+      drawGemGolem(g, animPhase);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -961,16 +933,6 @@
   /* === ANCHOR: RENDERER_AMBIENT === */
   function initParticles(state) {
     state.particles = [];
-    for (var i = 0; i < 36; i++) {
-      state.particles.push({
-        x: Math.random() * RR.DATA.WORLD.width,
-        y: Math.random() * RR.DATA.WORLD.height,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -4 - Math.random() * 10,
-        r: 1.4 + Math.random() * 1.8,
-        phase: Math.random() * Math.PI * 2
-      });
-    }
   }
 
   function updateParticles(state, dt) {
@@ -1009,7 +971,7 @@
   /* === ANCHOR: RENDERER_MAIN_DRAW === */
   function render(ctx, canvas, state) {
     if (!mapCache) buildMapCache();
-    var dpr = window.devicePixelRatio || 1;
+    var dpr = state.graphics === 'low' ? 1 : Math.min(2, window.devicePixelRatio || 1);
     var viewW = canvas.width / dpr;
     var viewH = canvas.height / dpr;
     var cam = state.camera;
@@ -1126,26 +1088,20 @@
         ctx.fill();
       }
 
-      for (var p = 0; p < state.particles.length; p++) {
-        var pt = state.particles[p];
-        var alpha = 0.22 + 0.22 * Math.sin(pt.phase);
-        ctx.fillStyle = isNight
-          ? 'rgba(212, 185, 112, ' + alpha.toFixed(2) + ')'
-          : 'rgba(235, 224, 188, ' + (alpha * 0.8).toFixed(2) + ')';
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Ambient floating particles removed for clean map readability
     }
 
     /* === ANCHOR: RENDERER_WORLD_OVERLAYS === */
     drawPathGuides(ctx, state);
+    drawEnchantedGarden(ctx, state);
     drawBuildPadsAndTowers(ctx, state);
     drawDeployedUnits(ctx, state);
     drawPlacementPreview(ctx, state);
     drawVillageStatus(ctx, state);
     drawActiveEnemies(ctx, state);
     drawProjectilesAndEffects(ctx, state);
+    drawRuneZonesAndStroke(ctx, state);
+    drawGrimoireDrops(ctx, state);
     drawFloatingTexts(ctx, state);
     ctx.restore();
 
@@ -1688,9 +1644,11 @@
       var def = RR.STATE.getEntityDef(u);
       if (!def) continue;
       var isSel = state.selectedUid === u.uid;
+      var uStats = RR.UNITS.getStatsAtLevel(u.key, u.level || 1);
       if (state.showAllRanges || isSel) {
-        drawRangeCircle(g, u.x, u.y, def.stats.range, def.rangeColour, false, isSel);
+        drawRangeCircle(g, u.x, u.y, uStats.range, def.rangeColour, false, isSel);
       }
+      drawUnitRankVisuals(g, u, def, state);
       if (isSel) {
         g.save();
         g.strokeStyle = '#e8cf97';
@@ -1701,17 +1659,43 @@
         g.restore();
       }
       var flying = def.type === 'flying';
+      var lungeX = u.facing * u.attackFlash * 5;
+      var lungeY = -u.attackFlash * 3;
+      if (u.attackFlash > 0.25) {
+        g.save();
+        g.globalAlpha = u.attackFlash * 0.55;
+        g.strokeStyle = def.rangeColour;
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.arc(u.x + u.facing * 12, u.y - 10, 8 + (1 - u.attackFlash) * 10, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      var lvScale = 1 + ((u.level || 1) - 1) * 0.022;
       if (state.graphics === 'high') {
         g.save();
-        g.translate(u.x, u.y - u.attackFlash * 2.5);
+        g.translate(u.x + lungeX, u.y + lungeY);
+        g.scale(lvScale, lvScale);
         drawCharacter(g, u.key, u.facing, state.elapsed + u.animSeed, flying);
         g.restore();
       } else {
         var spr = getCachedStaticSprite(u.key, flying);
         g.save();
-        g.translate(u.x, u.y);
-        g.scale(u.facing, 1);
+        g.translate(u.x + lungeX, u.y + lungeY);
+        g.scale(u.facing * lvScale, lvScale);
         g.drawImage(spr, -48, -52);
+        g.restore();
+      }
+      drawUnitLevelBadge(g, u);
+      if (u.key === 'villager' && u.roleMode === 'worker') {
+        g.save();
+        g.fillStyle = '#c99b42';
+        g.strokeStyle = '#473215';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(u.x - 14, u.y - 16, 5.5, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
         g.restore();
       }
     }
@@ -1958,6 +1942,189 @@
     g.moveTo(4, -15);
     g.lineTo(8, -21);
     g.stroke();
+  }
+
+  function drawUnitRankVisuals(g, u, def, state) {
+    var lv = u.level || 1;
+    if (lv < 2) return;
+    g.save();
+    g.translate(u.x, u.y + 15);
+    // Progressive ground sigil rings for levels 3..8
+    if (lv >= 3) {
+      g.strokeStyle = lv >= 8 ? '#d9b259' : (lv >= 5 ? def.rangeColour : 'rgba(205, 192, 162, 0.72)');
+      g.lineWidth = lv >= 8 ? 2.4 : 1.6;
+      g.beginPath();
+      g.ellipse(0, 0, 19 + (lv - 3) * 1.4, 8 + (lv - 3) * 0.55, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    if (lv >= 6) {
+      g.strokeStyle = lv >= 8 ? 'rgba(235, 206, 128, 0.7)' : 'rgba(214, 184, 122, 0.55)';
+      g.lineWidth = 1.2;
+      g.setLineDash([4, 4]);
+      g.beginPath();
+      g.ellipse(0, 0, 26, 11, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    // Ascended Level 8 matte crown halo above head
+    if (lv >= 8) {
+      g.strokeStyle = '#d9b259';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(0, -49, 10, 3.5, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    void state;
+    g.restore();
+  }
+
+  function drawUnitLevelBadge(g, u) {
+    var lv = u.level || 1;
+    if (lv < 2) return;
+    g.save();
+    g.fillStyle = lv >= 8 ? '#6e4d1c' : 'rgba(34, 30, 26, 0.84)';
+    g.strokeStyle = lv >= 8 ? '#e3bf6b' : (lv >= 5 ? '#b89452' : '#756b5e');
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.roundRect(u.x - 14, u.y + 18, 28, 13, 4);
+    g.fill();
+    g.stroke();
+    g.font = '700 9.5px "Trebuchet MS", sans-serif';
+    g.fillStyle = lv >= 8 ? '#f7e7ba' : '#e8dcc2';
+    g.textAlign = 'center';
+    g.fillText(lv >= 8 ? 'MAX' : 'Lv ' + lv, u.x, u.y + 27.5);
+    g.restore();
+  }
+
+  function drawEnchantedGarden(g, state) {
+    var gd = RR.DATA.GARDEN;
+    if (!gd) return;
+    var pct = 1 - Math.max(0, Math.min(1, state.gardenTimer / gd.interval));
+    g.save();
+    g.strokeStyle = 'rgba(120, 179, 107, 0.55)';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(gd.x, gd.y, 44, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2);
+    g.stroke();
+    g.font = '700 10px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(28, 36, 26, 0.8)';
+    g.fillRect(gd.x - 42, gd.y + 34, 84, 15);
+    g.fillStyle = '#cce3be';
+    g.fillText('Nectar Garden', gd.x, gd.y + 45);
+    g.restore();
+  }
+
+  function drawGemGolem(g, t) {
+    var shift = Math.sin(t * 1.6) * 1.1;
+    // Deep slate boulder body
+    g.fillStyle = '#4f5866';
+    g.beginPath();
+    g.moveTo(-18, 16);
+    g.lineTo(-22, -6 + shift);
+    g.lineTo(-12, -22 + shift);
+    g.lineTo(12, -22 + shift);
+    g.lineTo(22, -6 + shift);
+    g.lineTo(17, 16);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#2b323d';
+    g.lineWidth = 2;
+    g.stroke();
+    // Embedded diamond crystal clusters (matte sapphire-teal)
+    g.fillStyle = '#6fa6c7';
+    g.beginPath();
+    g.moveTo(0, -14 + shift);
+    g.lineTo(7, -4 + shift);
+    g.lineTo(0, 7 + shift);
+    g.lineTo(-7, -4 + shift);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#9bc6de';
+    g.beginPath();
+    g.moveTo(-13, -15 + shift);
+    g.lineTo(-8, -24 + shift);
+    g.lineTo(-4, -14 + shift);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(13, -14 + shift);
+    g.lineTo(9, -23 + shift);
+    g.lineTo(5, -13 + shift);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawRuneZonesAndStroke(g, state) {
+    // Active Ward rings and Frost Walls
+    if (state.activeRuneZones && state.activeRuneZones.length) {
+      for (var i = 0; i < state.activeRuneZones.length; i++) {
+        var z = state.activeRuneZones[i];
+        var alpha = Math.min(1, z.life / Math.min(1.5, z.maxLife));
+        g.save();
+        g.globalAlpha = alpha * 0.78;
+        if (z.type === 'ward') {
+          g.fillStyle = 'rgba(209, 178, 98, 0.14)';
+          g.beginPath();
+          g.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = z.colour;
+          g.lineWidth = 2.6;
+          g.stroke();
+        } else if (z.type === 'frost_wall') {
+          g.strokeStyle = '#345869';
+          g.lineWidth = 14;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(z.ax, z.ay);
+          g.lineTo(z.bx, z.by);
+          g.stroke();
+          g.strokeStyle = '#9bc6d9';
+          g.lineWidth = 7;
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
+    // Live freehand parchment-gold rune ink
+    if (state.runeStroke && state.runeStroke.length > 1) {
+      g.save();
+      g.strokeStyle = '#e8cf8a';
+      g.lineWidth = 4;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(state.runeStroke[0].x, state.runeStroke[0].y);
+      for (var s = 1; s < state.runeStroke.length; s++) {
+        g.lineTo(state.runeStroke[s].x, state.runeStroke[s].y);
+      }
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawGrimoireDrops(g, state) {
+    if (!state.grimoireDrops || !state.grimoireDrops.length) return;
+    for (var i = 0; i < state.grimoireDrops.length; i++) {
+      var d = state.grimoireDrops[i];
+      g.save();
+      g.translate(d.x, d.y);
+      g.rotate(Math.sin(d.life * 6) * 0.16);
+      g.fillStyle = '#e8d8b5';
+      g.strokeStyle = '#574636';
+      g.lineWidth = 1.4;
+      g.fillRect(-7, -9, 14, 18);
+      g.strokeRect(-7, -9, 14, 18);
+      g.strokeStyle = '#8f5c24';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(-4, -3);
+      g.lineTo(4, -3);
+      g.moveTo(-4, 2);
+      g.lineTo(3, 2);
+      g.stroke();
+      g.restore();
+    }
   }
 
   /* === ANCHOR: RENDERER_EXPORTS === */

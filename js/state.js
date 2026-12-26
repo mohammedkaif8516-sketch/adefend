@@ -5,13 +5,16 @@
   function createInitialState() {
     var econ = RR.DATA.ECONOMY.starting;
     return {
-      phase: 7,
+      phase: 11,
       mode: 'siege',
       timeOfDay: 'day',
       graphics: 'high',
       showAllRanges: true,
-      showcaseOpen: true,
+      showcaseOpen: false,
       paused: false,
+      manualPaused: false,
+      rotatePaused: false,
+      dockCollapsed: false,
       elapsed: 0,
       fps: 60,
       selectedUid: null,
@@ -28,17 +31,7 @@
         targetY: RR.DATA.WORLD.height * 0.5,
         targetZoom: RR.DATA.WORLD.defaultZoom
       },
-      showcaseEntities: RR.DATA.SHOWCASE_ENTITIES.map(function (item, idx) {
-        return {
-          uid: item.uid,
-          faction: item.faction,
-          key: item.key,
-          x: item.x,
-          y: item.y,
-          facing: item.facing,
-          animSeed: idx * 1.37
-        };
-      }),
+      showcaseEntities: [],
       showPaths: true,
       village: {
         hp: RR.DATA.VILLAGE.maxHp,
@@ -69,6 +62,17 @@
       deployedUnits: [],
       placingUnitKey: null,
       hoverWorld: { x: 640, y: 480, active: false },
+      gardenTimer: 4.0,
+      runeMode: false,
+      runeTapCast: null,
+      runeStroke: [],
+      runeStartTime: 0,
+      runeCooldowns: { circle: 0, zigzag: 0, triangle: 0, line: 0 },
+      activeRuneZones: [],
+      grimoireOpen: false,
+      grimoireHand: [],
+      activeGrimoireCardId: null,
+      grimoireDrops: [],
       /* === ANCHOR: STATE_EXTRA_FIELDS === */
       particles: []
     };
@@ -78,7 +82,13 @@
   function loadPreferences(state) {
     try {
       var raw = localStorage.getItem(RR.DATA.WORLD.saveKey);
-      if (!raw) return;
+      if (!raw) {
+        // Default phones to Low graphics on first visit for smooth battery-friendly play
+        var isPhone = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) &&
+          Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 500;
+        if (isPhone) state.graphics = 'low';
+        return;
+      }
       var parsed = JSON.parse(raw);
       if (!parsed || parsed.version !== RR.DATA.WORLD.saveVersion) return;
       if (parsed.graphics === 'high' || parsed.graphics === 'low') {
@@ -138,9 +148,9 @@
         return state.activeEnemies[j];
       }
     }
-    for (var i = 0; i < state.showcaseEntities.length; i++) {
-      if (state.showcaseEntities[i].uid === state.selectedUid) {
-        return state.showcaseEntities[i];
+    for (var i = 0; i < RR.DATA.SHOWCASE_ENTITIES.length; i++) {
+      if (RR.DATA.SHOWCASE_ENTITIES[i].uid === state.selectedUid) {
+        return RR.DATA.SHOWCASE_ENTITIES[i];
       }
     }
     return null;

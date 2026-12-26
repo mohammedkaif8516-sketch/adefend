@@ -63,7 +63,31 @@
       resultBody: document.getElementById('result-body'),
       btnReplaySiege: document.getElementById('btn-replay-siege'),
       unitDockList: document.getElementById('unit-dock-list'),
-      dockHint: document.getElementById('dock-hint')
+      dockHint: document.getElementById('dock-hint'),
+      inspUpgradeBox: document.getElementById('insp-upgrade-box'),
+      inspLevelBadge: document.getElementById('insp-level-badge'),
+      inspUpgradePreview: document.getElementById('insp-upgrade-preview'),
+      inspUpgradeMilestone: document.getElementById('insp-upgrade-milestone'),
+      btnUpgradeUnit: document.getElementById('btn-upgrade-unit'),
+      inspVillagerRole: document.getElementById('insp-villager-role'),
+      btnRoleMilitia: document.getElementById('btn-role-militia'),
+      btnRoleWorker: document.getElementById('btn-role-worker'),
+      btnRuneMode: document.getElementById('btn-rune-mode'),
+      runeHint: document.getElementById('rune-hint'),
+      runeBtnRow: document.getElementById('rune-btn-row'),
+      btnGrimoire: document.getElementById('btn-grimoire-toggle'),
+      grimoireCount: document.getElementById('grimoire-count'),
+      grimoirePanel: document.getElementById('grimoire-panel'),
+      btnGrimoireClose: document.getElementById('btn-grimoire-close'),
+      grimoireList: document.getElementById('grimoire-list'),
+      grimoireHint: document.getElementById('grimoire-hint'),
+      btnPause: document.getElementById('btn-pause-toggle'),
+      labelPause: document.getElementById('label-pause'),
+      btnFullscreen: document.getElementById('btn-fullscreen-toggle'),
+      btnDockCollapse: document.getElementById('btn-dock-collapse'),
+      unitDock: document.getElementById('unit-dock'),
+      rotateOverlay: document.getElementById('rotate-overlay'),
+      btnRotateFullscreen: document.getElementById('btn-rotate-fullscreen')
     };
 
     els.btnTime.addEventListener('click', function () {
@@ -117,6 +141,59 @@
     els.btnSellTower.addEventListener('click', function () {
       handlers.onSellSelectedTower();
     });
+    els.btnUpgradeUnit.addEventListener('click', function () {
+      handlers.onUpgradeSelectedUnit();
+    });
+    els.btnRoleMilitia.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(360);
+      handlers.onSetVillagerRole('militia');
+    });
+    els.btnRoleWorker.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(410);
+      handlers.onSetVillagerRole('worker');
+    });
+    els.btnRuneMode.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(420);
+      handlers.onToggleRuneMode();
+    });
+    els.btnGrimoire.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(390);
+      handlers.onToggleGrimoire();
+    });
+    els.btnGrimoireClose.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(300);
+      handlers.onToggleGrimoire();
+    });
+    els.btnPause.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(330);
+      handlers.onTogglePause();
+    });
+    els.btnFullscreen.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(380);
+      handlers.onRequestFullscreen();
+    });
+    els.btnRotateFullscreen.addEventListener('click', function () {
+      handlers.onRequestFullscreen();
+    });
+    els.btnDockCollapse.addEventListener('click', function () {
+      RR.AUDIO.playUiClick(340);
+      handlers.onToggleDockCollapse();
+    });
+    els.grimoireList.addEventListener('click', function (ev) {
+      var cardBtn = ev.target.closest('[data-card-uid]');
+      if (cardBtn) {
+        handlers.onSelectGrimoireCard(cardBtn.dataset.cardUid);
+      }
+    });
+    var rBtns = els.runeBtnRow.querySelectorAll('[data-rune]');
+    for (var rb = 0; rb < rBtns.length; rb++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          RR.AUDIO.playUiClick(400);
+          handlers.onTapRune(btn.dataset.rune);
+        });
+      })(rBtns[rb]);
+    }
     var priBtns = els.inspTowerActions.querySelectorAll('[data-priority]');
     for (var p = 0; p < priBtns.length; p++) {
       (function (btn) {
@@ -143,7 +220,7 @@
   /* === ANCHOR: UI_SHOWCASE_LIST === */
   function buildShowcaseList(state, handlers) {
     els.showcaseList.innerHTML = '';
-    for (var i = 0; i < state.showcaseEntities.length; i++) {
+    for (var i = 0; i < RR.DATA.SHOWCASE_ENTITIES.length; i++) {
       (function (ent) {
         var def = RR.STATE.getEntityDef(ent);
         if (!def) return;
@@ -169,7 +246,7 @@
           handlers.onFocusEntity(ent.uid);
         });
         els.showcaseList.appendChild(btn);
-      })(state.showcaseEntities[i]);
+      })(RR.DATA.SHOWCASE_ENTITIES[i]);
     }
   }
 
@@ -192,7 +269,13 @@
 
     els.btnShowcase.setAttribute('aria-pressed', state.showcaseOpen ? 'true' : 'false');
     els.showcasePanel.classList.toggle('hidden', !state.showcaseOpen);
-    els.pauseBanner.classList.toggle('hidden', !state.paused);
+    els.rotateOverlay.classList.toggle('hidden', !state.rotatePaused);
+    els.pauseBanner.classList.toggle('hidden', !state.paused || state.rotatePaused);
+    els.btnPause.setAttribute('aria-pressed', state.manualPaused ? 'true' : 'false');
+    els.labelPause.textContent = state.manualPaused ? 'Resume' : 'Pause';
+    els.unitDock.classList.toggle('collapsed', !!state.dockCollapsed);
+    els.btnDockCollapse.setAttribute('aria-expanded', state.dockCollapsed ? 'false' : 'true');
+    els.btnDockCollapse.textContent = state.dockCollapsed ? '▴' : '▾';
     els.resVillageHp.textContent = state.village.hp + '/' + state.village.maxHp;
     els.villageHpPill.classList.toggle('hurt', state.village.hurtFlash > 0);
     els.btnPaths.setAttribute('aria-pressed', state.showPaths ? 'true' : 'false');
@@ -231,6 +314,8 @@
 
     syncBuildBar(state);
     syncUnitDock(state);
+    syncRunes(state);
+    syncGrimoire(state);
     syncInspector(state);
     syncPerf(state);
   }
@@ -295,6 +380,62 @@
     }
   }
 
+  function syncRunes(state) {
+    els.btnRuneMode.setAttribute('aria-pressed', state.runeMode ? 'true' : 'false');
+    var canvasEl = document.getElementById('game-canvas');
+    if (canvasEl) canvasEl.classList.toggle('rune-draw', state.runeMode || !!state.runeTapCast);
+    if (state.runeMode) {
+      els.runeHint.textContent = 'Sketch ◯ Ward, ⚡ Bolt, △ Fire, or ━ Frost';
+    } else if (state.runeTapCast && RR.DATA.RUNES[state.runeTapCast]) {
+      els.runeHint.textContent = 'Tap battlefield to cast ' + RR.DATA.RUNES[state.runeTapCast].name;
+    } else {
+      els.runeHint.textContent = 'Tap a rune or use Draw Rune';
+    }
+    var rBtns = els.runeBtnRow.querySelectorAll('[data-rune]');
+    for (var i = 0; i < rBtns.length; i++) {
+      var type = rBtns[i].dataset.rune;
+      var cd = state.runeCooldowns[type] || 0;
+      rBtns[i].disabled = cd > 0;
+      rBtns[i].setAttribute('aria-pressed', state.runeTapCast === type ? 'true' : 'false');
+      var cdEl = rBtns[i].querySelector('[data-cd]');
+      if (cdEl) cdEl.textContent = cd > 0 ? Math.ceil(cd) + 's' : '';
+    }
+  }
+
+  function syncGrimoire(state) {
+    var hand = state.grimoireHand || [];
+    els.grimoireCount.textContent = hand.length;
+    els.btnGrimoire.setAttribute('aria-pressed', state.grimoireOpen ? 'true' : 'false');
+    els.grimoirePanel.classList.toggle('hidden', !state.grimoireOpen);
+    if (!state.grimoireOpen) return;
+    if (state.activeGrimoireCardId) {
+      els.grimoireHint.textContent = 'Tap the battlefield to cast or summon the selected page.';
+    } else {
+      els.grimoireHint.textContent = 'Defeated foes drop new pages (max ' + RR.DATA.GRIMOIRE.maxHand + '). Tap a page to use.';
+    }
+    if (!hand.length) {
+      els.grimoireList.innerHTML = '<div class="grimoire-empty">No pages in hand. Defeat enemies to collect new pages.</div>';
+      return;
+    }
+    els.grimoireList.innerHTML = hand
+      .map(function (c) {
+        var def = RR.DATA.GRIMOIRE.pages[c.pageId];
+        if (!def) return '';
+        var activeCls = state.activeGrimoireCardId === c.uid ? ' active' : '';
+        var kindCls = def.kind === 'summon' ? ' summon' : '';
+        return (
+          '<button type="button" class="page-card' + activeCls + '" data-card-uid="' + c.uid + '">' +
+            '<span class="page-card-top">' +
+              '<span class="page-card-title">' + def.name + '</span>' +
+              '<span class="page-kind' + kindCls + '">' + def.kind + '</span>' +
+            '</span>' +
+            '<span class="page-desc">' + def.desc + '</span>' +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+
   function syncUnitDock(state) {
     var cards = els.unitDockList.querySelectorAll('.unit-card');
     for (var i = 0; i < cards.length; i++) {
@@ -351,7 +492,7 @@
       els.inspAbility.classList.add('hidden');
     }
 
-    var st = def.stats;
+    var st = ent.kind === 'unit' ? RR.UNITS.getStatsAtLevel(ent.key, ent.level || 1) : def.stats;
     var statList = [
       { label: 'HP', val: ent.isActive ? Math.ceil(ent.hp) + '/' + ent.maxHp : st.hp },
       { label: 'Damage', val: st.damage },
@@ -375,8 +516,41 @@
       for (var p = 0; p < priBtns.length; p++) {
         priBtns[p].setAttribute('aria-pressed', priBtns[p].dataset.priority === ent.priority ? 'true' : 'false');
       }
-      var refund = Math.round((def.cost.gold || 0) * 0.7);
-      els.btnSellTower.textContent = 'Sell (+' + refund + 'g)';
+      var baseGold = ent.kind === 'unit' ? (ent.totalGoldSpent || def.cost.gold || 0) : (def.cost.gold || 0);
+      var refund = Math.round(baseGold * 0.7);
+      els.btnSellTower.textContent = (ent.kind === 'unit' ? 'Dismiss' : 'Sell') + ' (+' + refund + 'g)';
+    }
+    var isUnit = ent.kind === 'unit';
+    els.inspUpgradeBox.classList.toggle('hidden', !isUnit);
+    var isVillager = isUnit && ent.key === 'villager';
+    els.inspVillagerRole.classList.toggle('hidden', !isVillager);
+    if (isVillager) {
+      els.btnRoleMilitia.setAttribute('aria-pressed', ent.roleMode !== 'worker' ? 'true' : 'false');
+      els.btnRoleWorker.setAttribute('aria-pressed', ent.roleMode === 'worker' ? 'true' : 'false');
+    }
+    if (isUnit) {
+      var lv = ent.level || 1;
+      var maxLv = RR.DATA.UPGRADES.maxLevel;
+      els.inspLevelBadge.textContent = lv >= maxLv ? 'Lv 8 · Ascended' : 'Lv ' + lv + ' / ' + maxLv;
+      els.inspUpgradeMilestone.textContent = RR.UNITS.getMilestoneText(ent.key, lv);
+      if (lv >= maxLv) {
+        els.inspUpgradePreview.textContent = 'Max Form Reached';
+        els.btnUpgradeUnit.textContent = 'Ascended (Max Level)';
+        els.btnUpgradeUnit.disabled = true;
+      } else {
+        var nextSt = RR.UNITS.getStatsAtLevel(ent.key, lv + 1);
+        var cost = RR.UNITS.getUpgradeCost(ent.key, lv + 1);
+        els.inspUpgradePreview.textContent =
+          'DMG ' + st.damage + '→' + nextSt.damage +
+          ' · RNG ' + st.range + '→' + nextSt.range +
+          ' · SPD ' + st.attackSpeed + '→' + nextSt.attackSpeed;
+        var cParts = [];
+        if (cost.gold) cParts.push(cost.gold + 'g');
+        if (cost.nectar) cParts.push(cost.nectar + 'n');
+        if (cost.diamonds) cParts.push(cost.diamonds + '◆');
+        els.btnUpgradeUnit.textContent = 'Upgrade to Lv ' + (lv + 1) + ' (' + cParts.join(' · ') + ')';
+        els.btnUpgradeUnit.disabled = !RR.ECONOMY.canAfford(state, cost);
+      }
     }
   }
 

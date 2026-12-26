@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Runes &amp; Ramparts</title>
   <link rel="stylesheet" href="styles.css">
   <!-- === ANCHOR: HTML_HEAD_END === -->
@@ -22,7 +22,7 @@
         </span>
         <div class="title-stack">
           <h1 class="game-title">Runes &amp; Ramparts</h1>
-          <span id="phase-subtitle" class="game-subtitle">Phase 7 · Enemy Abilities</span>
+          <span id="phase-subtitle" class="game-subtitle">Phase 11 · Grimoire Cards</span>
         </div>
       </div>
 
@@ -87,7 +87,7 @@
           </span>
           <span id="label-gfx" class="btn-label">High</span>
         </button>
-        <button id="btn-showcase-toggle" class="iron-btn" type="button" aria-pressed="true" title="Toggle Art Showcase Drawer">
+        <button id="btn-showcase-toggle" class="iron-btn" type="button" aria-pressed="false" title="Toggle Art Showcase Drawer">
           <span class="btn-icon" aria-hidden="true">
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M3 4.5h14v11H3z"/>
@@ -120,6 +120,42 @@
             </svg>
           </span>
           <span id="label-wave-btn" class="btn-label">Start Wave</span>
+        </button>
+        <button id="btn-rune-mode" class="iron-btn rune-toggle-btn" type="button" aria-pressed="false" title="Toggle Freehand Rune Drawing">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 15l4-10 4 6 4-7"/>
+              <circle cx="16" cy="4" r="1.4" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="btn-label">Draw Rune</span>
+        </button>
+        <button id="btn-grimoire-toggle" class="iron-btn" type="button" aria-pressed="false" title="Open Grimoire Spellbook Pages">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 3.5h9a2 2 0 0 1 2 2v11H6a2 2 0 0 0-2 2v-15z"/>
+              <path d="M15 5.5h1.5v11H6"/>
+            </svg>
+          </span>
+          <span class="btn-label">Grimoire</span>
+          <span id="grimoire-count" class="count-badge">2</span>
+        </button>
+        <button id="btn-pause-toggle" class="iron-btn" type="button" aria-pressed="false" title="Pause / Resume">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor">
+              <rect x="5" y="4" width="3.5" height="12" rx="1"/>
+              <rect x="11.5" y="4" width="3.5" height="12" rx="1"/>
+            </svg>
+          </span>
+          <span id="label-pause" class="btn-label">Pause</span>
+        </button>
+        <button id="btn-fullscreen-toggle" class="iron-btn" type="button" title="Play Fullscreen (Landscape)">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3.5 7.5V3.5h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>
+            </svg>
+          </span>
+          <span class="btn-label">Fullscreen</span>
         </button>
         <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->
       </div>
@@ -189,6 +225,19 @@
         </div>
         <button id="btn-sell-tower" class="iron-btn danger-btn compact-pill" type="button">Sell</button>
       </div>
+      <div id="insp-upgrade-box" class="insp-upgrade-box hidden">
+        <div class="upgrade-head">
+          <span id="insp-level-badge" class="level-badge">Lv 1 / 8</span>
+          <span id="insp-upgrade-preview" class="upgrade-preview"></span>
+        </div>
+        <div id="insp-upgrade-milestone" class="upgrade-milestone"></div>
+        <button id="btn-upgrade-unit" class="iron-btn upgrade-btn" type="button">Upgrade</button>
+      </div>
+      <div id="insp-villager-role" class="villager-role-row hidden">
+        <span class="priority-label">Role:</span>
+        <button id="btn-role-militia" class="iron-btn compact-pill" type="button">Militia</button>
+        <button id="btn-role-worker" class="iron-btn compact-pill" type="button">Gold Worker</button>
+      </div>
       <!-- === ANCHOR: HTML_INSPECTOR_ACTIONS === -->
     </section>
 
@@ -217,9 +266,54 @@
       <div class="dock-head">
         <span class="dock-title">Defenders</span>
         <span id="dock-hint" class="dock-hint">Tap a hero, then tap meadow to deploy</span>
+        <button id="btn-dock-collapse" class="iron-btn dock-collapse-btn" type="button" aria-expanded="true" title="Collapse / Expand Defenders Bar">▾</button>
       </div>
       <div id="unit-dock-list" class="dock-list"></div>
     </nav>
+    <!-- Rune Casting Bar (Tap Alternative + Drawing Guide) -->
+    <section id="rune-bar" class="parchment-panel" aria-label="Rune Spells">
+      <div class="rune-bar-head">
+        <span class="dock-title">Runes</span>
+        <span id="rune-hint" class="dock-hint">Tap a rune or use Draw Rune</span>
+      </div>
+      <div id="rune-btn-row" class="rune-btn-row">
+        <button class="iron-btn rune-btn" data-rune="circle" type="button" title="Circle: Ward (Heal &amp; Cleanse)">
+          <span class="rune-sym">◯</span><span class="rune-name">Ward</span><span class="rune-cd" data-cd="circle"></span>
+        </button>
+        <button class="iron-btn rune-btn" data-rune="zigzag" type="button" title="Zigzag: Lightning Chain">
+          <span class="rune-sym">⚡</span><span class="rune-name">Bolt</span><span class="rune-cd" data-cd="zigzag"></span>
+        </button>
+        <button class="iron-btn rune-btn" data-rune="triangle" type="button" title="Triangle: Ember Fire Blast">
+          <span class="rune-sym">△</span><span class="rune-name">Fire</span><span class="rune-cd" data-cd="triangle"></span>
+        </button>
+        <button class="iron-btn rune-btn" data-rune="line" type="button" title="Line: Frost Wall">
+          <span class="rune-sym">━</span><span class="rune-name">Frost</span><span class="rune-cd" data-cd="line"></span>
+        </button>
+      </div>
+    </section>
+    <!-- Grimoire Spellbook Drawer -->
+    <aside id="grimoire-panel" class="parchment-panel hidden" aria-label="Grimoire Spellbook">
+      <div class="panel-header">
+        <h2>Grimoire Pages</h2>
+        <button id="btn-grimoire-close" class="iron-btn icon-only compact" type="button" aria-label="Close Grimoire">&times;</button>
+      </div>
+      <p id="grimoire-hint" class="panel-note">Defeated foes drop new pages. Tap a page to cast or summon.</p>
+      <div id="grimoire-list" class="grimoire-list"></div>
+    </aside>
+    <!-- Portrait Rotate Overlay (Phones & Tablets Only) -->
+    <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-label="Rotate Device">
+      <div class="rotate-card parchment-panel">
+        <svg class="rotate-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.4">
+          <rect x="14" y="6" width="20" height="34" rx="4"/>
+          <line x1="21" y1="35" x2="27" y2="35"/>
+          <path d="M38 18a14 14 0 0 1 0 12"/>
+          <polyline points="35,27 38,30 41,27"/>
+        </svg>
+        <h2>Rotate your device to play</h2>
+        <p>Runes &amp; Ramparts is crafted for landscape view. Your progress is paused safely until you rotate.</p>
+        <button id="btn-rotate-fullscreen" class="iron-btn wave-btn" type="button">Play fullscreen</button>
+      </div>
+    </div>
     <!-- === ANCHOR: HTML_HUD_OVERLAYS === -->
   </div>
 
