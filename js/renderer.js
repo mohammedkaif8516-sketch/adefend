@@ -841,24 +841,30 @@
       g.stroke();
     }
 
-    // Realistic head, face, brow & layered silver beard
+    /* YOUNG_DISTINCT_HEROES */
+    // Youthful scholar scarf with gold clasp
+    g.fillStyle = '#b88939';
+    g.beginPath(); g.ellipse(0.4, -9.2, 7.6, 2.8, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e8c468';
+    g.beginPath(); g.arc(0.4, -8.8, 1.8, 0, Math.PI * 2); g.fill();
+
+    // Youthful face, bright eyes & chestnut bangs
     var headNod = isPortrait ? 0 : Math.sin(t * 1.4) * 0.5;
-    g.fillStyle = '#dbb696';
+    g.fillStyle = '#e6c2a2';
     g.beginPath(); g.arc(0.5, -14.2 + headNod, 5.8, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(94, 62, 42, 0.22)';
-    g.beginPath(); g.arc(2.5, -13.8 + headNod, 4.6, -Math.PI * 0.4, Math.PI * 0.5); g.fill();
-    // Eyes glancing toward floating spellbook
+    g.fillStyle = 'rgba(217, 128, 114, 0.28)';
+    g.beginPath(); g.arc(-2.4, -12.6 + headNod, 1.3, 0, Math.PI * 2); g.arc(3.4, -12.6 + headNod, 1.3, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#241c17';
-    g.fillRect(-0.8, -15.2 + headNod, 1.4, 1.4);
-    g.fillRect(2.6, -15.2 + headNod, 1.4, 1.4);
-    // Layered silver beard
-    g.fillStyle = '#d9d4c9';
+    g.fillRect(-1.0, -15.3 + headNod, 1.5, 1.8);
+    g.fillRect(2.5, -15.3 + headNod, 1.5, 1.8);
+    g.fillStyle = '#ffffff';
+    g.fillRect(-0.8, -15.1 + headNod, 0.6, 0.6);
+    g.fillRect(2.7, -15.1 + headNod, 0.6, 0.6);
+    // Chestnut bangs peeking under hat
+    g.fillStyle = '#6b4428';
     g.beginPath();
-    g.moveTo(-4.6, -12.2 + headNod);
-    g.lineTo(5.2, -12.2 + headNod);
-    g.quadraticCurveTo(3.2 + clothSway * 0.3, -4.5, 0.6 + clothSway * 0.4, -1.5);
-    g.quadraticCurveTo(-3.2, -4.8, -4.6, -12.2 + headNod);
-    g.closePath();
+    g.moveTo(-5.2, -16.8 + headNod); g.lineTo(-2.5, -14.8 + headNod); g.lineTo(0.2, -16.4 + headNod);
+    g.lineTo(2.8, -14.6 + headNod); g.lineTo(5.6, -16.8 + headNod); g.lineTo(5.2, -18.6 + headNod); g.lineTo(-5.2, -18.6 + headNod); g.closePath();
     g.fill();
 
     // Pointed wizard hat with shaded under-brim & gold band
@@ -985,12 +991,16 @@
       g.beginPath(); g.moveTo(-11, -5.5); g.quadraticCurveTo(0, -12.5, 11, -5.5); g.lineTo(8.5, -2); g.quadraticCurveTo(0, -5, -8.5, -2); g.closePath(); g.fill();
       g.strokeStyle = '#243d24'; g.lineWidth = 1.1; g.stroke();
     }
-    // Face, brown beard, hood & branching antlers
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0.3, -14, 5.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(94, 62, 42, 0.22)'; g.beginPath(); g.arc(2.3, -13.6, 4.4, -Math.PI * 0.4, Math.PI * 0.5); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.2, -15, 1.3, 1.3); g.fillRect(2.1, -15, 1.3, 1.3);
-    g.fillStyle = '#634730'; g.beginPath(); g.moveTo(-4, -12); g.lineTo(4.5, -12); g.lineTo(0.4, -5.5); g.closePath(); g.fill();
-    g.fillStyle = '#446b46'; g.beginPath(); g.arc(0, -15.5, 7.2, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Youthful face, tousled hair & woven leaf-and-flower circlet
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0.3, -14, 5.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(217, 128, 114, 0.28)';
+    g.beginPath(); g.arc(-2.3, -12.5, 1.2, 0, Math.PI * 2); g.arc(2.9, -12.5, 1.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.4, -15.1, 1.5, 1.7); g.fillRect(1.9, -15.1, 1.5, 1.7);
+    g.fillStyle = '#6e4d2e'; g.beginPath(); g.arc(0, -16, 6.4, Math.PI * 0.92, Math.PI * 2.08); g.fill();
+    // Woven green leaf circlet with yellow blossom
+    g.strokeStyle = '#6ea858'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(-6, -17.2); g.quadraticCurveTo(0, -19.2, 6, -17.2); g.stroke();
+    g.fillStyle = '#f2d56b'; g.beginPath(); g.arc(-3.5, -18, 1.6, 0, Math.PI * 2); g.arc(3.5, -18, 1.6, 0, Math.PI * 2); g.fill();
     g.strokeStyle = lv >= 5 ? '#99764d' : '#6e5238'; g.lineWidth = lv >= 8 ? 2.2 : 1.7; g.lineCap = 'round';
     g.beginPath();
     g.moveTo(-4, -20.5); g.lineTo(-9.5, -28.5); g.moveTo(-7, -24.5); g.lineTo(-4, -27.5);
@@ -2142,10 +2152,16 @@
       g.strokeStyle = lv >= 8 ? '#f0c467' : '#c48d49'; g.lineWidth = 1.7;
       g.beginPath(); g.moveTo(-10, 13.5); g.lineTo(10, 13.5); g.stroke();
     }
-    // Face, hair & deep cowl
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -14, 5.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.6, -15, 1.3, 1.3); g.fillRect(1.8, -15, 1.3, 1.3);
-    g.fillStyle = '#52352c'; g.beginPath(); g.arc(0, -15.5, 7.2, Math.PI * 0.88, Math.PI * 2.12); g.fill();
+    // Two-tone fire & frost scarf
+    g.fillStyle = '#d97c38'; g.fillRect(-7, -10, 7, 3);
+    g.fillStyle = '#7cb8cf'; g.fillRect(0, -10, 7, 3);
+    // Youthful face, swept dark hair & split-gem headband
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -14.2, 5.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.7, -15.2, 1.5, 1.7); g.fillRect(1.7, -15.2, 1.5, 1.7);
+    g.fillStyle = '#2b2226'; g.beginPath(); g.arc(0, -16.2, 6.6, Math.PI * 0.88, Math.PI * 2.12); g.fill();
+    g.strokeStyle = '#d4ab53'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, -17); g.lineTo(6, -17); g.stroke();
+    g.fillStyle = '#e88a3c'; g.beginPath(); g.arc(-1.4, -17.2, 1.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8ad0eb'; g.beginPath(); g.arc(1.4, -17.2, 1.6, 0, Math.PI * 2); g.fill();
     // Hands raised juggling flame & ice orbs
     g.fillStyle = '#dbb696';
     g.beginPath(); g.arc(-9.5, -3.5, 2.2, 0, Math.PI * 2); g.arc(9.5, -3.5, 2.2, 0, Math.PI * 2); g.fill();
@@ -2182,11 +2198,14 @@
     g.fillStyle = '#47311e'; g.fillRect(-9, 1, 18, 2.8);
     g.fillStyle = '#96bd4d'; g.fillRect(-6, 2.5, 3, 5.2); g.fillRect(3, 2.5, 3, 5.2);
     if (lv >= 5) { g.fillStyle = '#d4ab53'; g.fillRect(-1.5, 0.6, 3, 3.4); }
-    // Head, tousled hair & brass goggles
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -14, 5.8, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#593f2b'; g.beginPath(); g.arc(0, -16, 6.2, Math.PI * 0.95, Math.PI * 2.05); g.fill();
-    g.fillStyle = '#c49945'; g.fillRect(-5.4, -16.2, 4.8, 3.4); g.fillRect(0.6, -16.2, 4.8, 3.4);
-    g.fillStyle = '#a4cf67'; g.fillRect(-4.4, -15.3, 2.8, 1.7); g.fillRect(1.6, -15.3, 2.8, 1.7);
+    // Chest bandolier of glowing potion vials
+    g.strokeStyle = '#47311e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -8); g.lineTo(7, 2); g.stroke();
+    g.fillStyle = '#96bd4d'; g.fillRect(-4.5, -6, 2.4, 4); g.fillStyle = '#6eb8d4'; g.fillRect(0, -3.5, 2.4, 4);
+    // Youthful face, apothecary beret & oversized brass-and-lime goggles
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -14, 5.8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4a5c38'; g.beginPath(); g.ellipse(-1, -19.2, 8.2, 3.4, -0.14, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c49945'; g.fillRect(-5.5, -16.2, 4.9, 3.6); g.fillRect(0.6, -16.2, 4.9, 3.6);
+    g.fillStyle = '#b5e36f'; g.fillRect(-4.5, -15.3, 2.9, 1.8); g.fillRect(1.6, -15.3, 2.9, 1.8);
     // Hands & round-bottom bubbling lime flask
     g.fillStyle = '#dbb696'; g.beginPath(); g.arc(-9, -1, 2.1, 0, Math.PI * 2); g.arc(9.5, -1, 2.2, 0, Math.PI * 2); g.fill();
     var fx = 12.8 + atk * 4, fy = -2 + mix;
@@ -2218,12 +2237,21 @@
     g.fillStyle = 'rgba(28, 18, 10, 0.28)'; g.fillRect(1.5, -6, 7, 21);
     g.strokeStyle = '#382819'; g.lineWidth = 1.2; g.strokeRect(-9.5, -8.5, 19, 23.5);
     g.fillStyle = '#47311e'; g.fillRect(-8.5, 3, 17, 2.4);
-    // Face & cap (steel helm at Lv 3+)
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -13.2, 5.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.4, -14.2, 1.3, 1.3); g.fillRect(1.8, -14.2, 1.3, 1.3);
-    g.fillStyle = lv >= 3 ? '#727982' : '#7d6549';
-    g.beginPath(); g.arc(0, -15, 6.4, Math.PI, Math.PI * 2); g.fill();
-    g.strokeStyle = '#332b24'; g.lineWidth = 1.1; g.stroke();
+    // Red scout neckerchief
+    g.fillStyle = '#a84238';
+    g.beginPath(); g.moveTo(-6, -8.5); g.lineTo(6, -8.5); g.lineTo(0, -3.5); g.closePath(); g.fill();
+    // Youthful face & straw sun-hat (plumed kettle helm at Lv 3+)
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -13.2, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -14.3, 1.4, 1.6); g.fillRect(1.7, -14.3, 1.4, 1.6);
+    if (lv >= 3) {
+      g.fillStyle = '#78808a'; g.beginPath(); g.ellipse(0, -16.2, 9.2, 2.4, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, -16.2, 6.2, Math.PI, Math.PI * 2); g.fill();
+      g.fillStyle = '#c94d3e'; g.beginPath(); g.ellipse(-1, -23, 2.5, 3.6, -0.3, 0, Math.PI * 2); g.fill();
+    } else {
+      g.fillStyle = '#d4b26a'; g.beginPath(); g.ellipse(0, -16.4, 10.2, 2.6, -0.05, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, -16.6, 5.8, Math.PI, Math.PI * 2); g.fill();
+      g.strokeStyle = '#8c6b35'; g.lineWidth = 1.1; g.stroke();
+    }
     // Warm belt lantern & hands
     g.fillStyle = '#e0a94c'; g.beginPath(); g.arc(-9.8, 3 + step * 0.4, 3.1, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#4a331d'; g.lineWidth = 1.1; g.stroke();
@@ -3034,11 +3062,13 @@
     // Steel shoulder guards
     g.fillStyle = lv >= 5 ? '#6ec5cc' : '#6b7480';
     g.beginPath(); g.ellipse(-11.5, -7, 4.5, 3.2, -0.3, 0, Math.PI * 2); g.ellipse(11.5, -7, 4.5, 3.2, 0.3, 0, Math.PI * 2); g.fill();
-    // Face, thick braided beard & banded smith cap
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -13.5, 5.8, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.5, -14.5, 1.3, 1.3); g.fillRect(1.8, -14.5, 1.3, 1.3);
-    g.fillStyle = '#784c2e'; g.beginPath(); g.moveTo(-5, -11.5); g.lineTo(5, -11.5); g.lineTo(3, -3); g.lineTo(-3, -3); g.closePath(); g.fill();
-    g.fillStyle = '#4a525c'; g.beginPath(); g.arc(0, -15.5, 6.4, Math.PI, Math.PI * 2); g.fill();
+    // Youthful face, spiky auburn hair & brass forge-goggles pushed up on forehead
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -13.5, 5.8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.6, -14.5, 1.5, 1.7); g.fillRect(1.7, -14.5, 1.5, 1.7);
+    g.fillStyle = '#9c4e28';
+    g.beginPath(); g.moveTo(-6, -16); g.lineTo(-5, -22.5); g.lineTo(-1.5, -19.5); g.lineTo(0.5, -23.5); g.lineTo(3, -19.5); g.lineTo(6, -22); g.lineTo(6, -16); g.closePath(); g.fill();
+    g.fillStyle = '#c49945'; g.fillRect(-5.2, -18.8, 4.4, 2.8); g.fillRect(0.8, -18.8, 4.4, 2.8);
+    g.fillStyle = '#75cfd6'; g.fillRect(-4.3, -18.2, 2.6, 1.5); g.fillRect(1.7, -18.2, 2.6, 1.5);
     // Miniature anvil at feet
     if (!isPortrait) { g.fillStyle = '#363a40'; g.fillRect(8, 10, 10, 5); g.fillRect(6, 8, 14, 3); }
     // Hand & runic hammer striking anvil
@@ -3068,10 +3098,12 @@
     g.beginPath(); g.moveTo(1.5, -11); g.lineTo(7, -11); g.quadraticCurveTo(12.5, -1, 12, 15.5); g.lineTo(2, 15.5); g.closePath(); g.fill();
     g.strokeStyle = '#6b6459'; g.lineWidth = 1.3; g.stroke();
     g.fillStyle = '#d4ab53'; g.fillRect(-1.8, -9, 3.6, 24);
-    // Veiled hood & serene face
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -14, 5.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.4, -14.8, 1.2, 1.2); g.fillRect(1.8, -14.8, 1.2, 1.2);
-    g.fillStyle = '#ded8ca'; g.beginPath(); g.arc(0, -15.5, 7, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Silver-white bob hair, youthful face & golden third-eye circlet
+    g.fillStyle = '#e6e1d6'; g.beginPath(); g.ellipse(0, -13, 7.6, 7.2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e8c6a8'; g.beginPath(); g.arc(0, -14, 5.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -14.8, 1.3, 1.5); g.fillRect(1.7, -14.8, 1.3, 1.5);
+    g.strokeStyle = '#d9b459'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-5.5, -16.8); g.lineTo(5.5, -16.8); g.stroke();
+    g.fillStyle = '#7cb8cf'; g.beginPath(); g.arc(0, -17, 1.6, 0, Math.PI * 2); g.fill();
     // Hands & levitating crystal orb
     g.fillStyle = '#dbb696'; g.beginPath(); g.arc(8.5, -5, 2.1, 0, Math.PI * 2); g.fill();
     var ox = 12.8 + atk * 3, oy = -11 + bob;
@@ -3103,10 +3135,12 @@
     g.strokeStyle = '#24201a'; g.lineWidth = 1.3; g.stroke();
     g.fillStyle = lv >= 5 ? '#f0e599' : '#d9ce84'; g.fillRect(-2, -9.5, 4, 24.5);
     g.fillStyle = '#332d24'; g.fillRect(-8.5, 0.5, 17, 2.6);
-    // Face & hood
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -14, 5.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.4, -14.8, 1.2, 1.2); g.fillRect(1.8, -14.8, 1.2, 1.2);
-    g.fillStyle = '#3d382e'; g.beginPath(); g.arc(0, -15.5, 6.8, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Youthful face & wide-brimmed pale-gold hunter hat
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -14, 5.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -14.8, 1.3, 1.5); g.fillRect(1.7, -14.8, 1.3, 1.5);
+    g.fillStyle = '#3b352c'; g.beginPath(); g.ellipse(0, -17.2, 11.2, 2.8, 0, 0, Math.PI * 2); g.fill();
+    g.fillRect(-5.5, -23, 11, 5.8);
+    g.fillStyle = '#e6db8c'; g.fillRect(-5.5, -18.4, 11, 1.6);
     // Hand & swinging brass censer on chain
     g.fillStyle = '#dbb696'; g.beginPath(); g.arc(9, -5.5, 2.1, 0, Math.PI * 2); g.fill();
     var cx = 12 + swing + atk * 3;
@@ -3135,10 +3169,16 @@
     g.strokeStyle = '#271b36'; g.lineWidth = 1.3; g.stroke();
     g.fillStyle = '#3b2a52'; g.fillRect(-8.5, 0.5, 17, 2.6);
     if (lv >= 3) { g.strokeStyle = '#b598e0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-10, 13.5); g.lineTo(10, 13.5); g.stroke(); }
-    // Face & deep violet hood
-    g.fillStyle = '#dbb696'; g.beginPath(); g.arc(0, -14.5, 5.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#241c17'; g.fillRect(-1.4, -15.3, 1.2, 1.2); g.fillRect(1.8, -15.3, 1.2, 1.2);
-    g.fillStyle = '#473461'; g.beginPath(); g.arc(0, -16, 7, Math.PI * 0.88, Math.PI * 2.12); g.fill();
+    // Fur-trimmed shoulder collar
+    g.fillStyle = '#d4cedb'; g.beginPath(); g.ellipse(0, -9.2, 8.8, 2.8, 0, 0, Math.PI * 2); g.fill();
+    // Youthful face, dark hair & carved white-wolf mask resting on side of head
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -14.5, 5.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -15.3, 1.4, 1.6); g.fillRect(1.7, -15.3, 1.4, 1.6);
+    g.fillStyle = '#2a2038'; g.beginPath(); g.arc(0, -16.2, 6.4, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Carved white-wolf mask worn tilted on left temple
+    g.fillStyle = '#ede8f2';
+    g.beginPath(); g.moveTo(-8, -19.5); g.lineTo(-6.5, -24.5); g.lineTo(-3.5, -20.5); g.lineTo(-1, -24); g.lineTo(-1.5, -17.5); g.lineTo(-6.5, -16.5); g.closePath(); g.fill();
+    g.fillStyle = '#7c56b3'; g.fillRect(-6, -19.5, 1.6, 1.2);
     // Hand, carved spirit staff & orbiting violet wisps
     g.strokeStyle = '#4a3728'; g.lineWidth = 2.6;
     g.beginPath(); g.moveTo(10.5, 15.5); g.lineTo(13 + atk * 3, -10 + bob); g.stroke();
