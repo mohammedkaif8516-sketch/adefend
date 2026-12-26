@@ -2150,33 +2150,114 @@
     g.fill();
   }
 
+  function drawRuneLabel(g, x, y, text, colour) {
+    g.save();
+    g.font = '700 10px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center';
+    var tw = g.measureText(text).width + 12;
+    g.fillStyle = 'rgba(28, 24, 20, 0.84)';
+    g.fillRect(x - tw * 0.5, y - 9, tw, 15);
+    g.strokeStyle = colour;
+    g.lineWidth = 1.2;
+    g.strokeRect(x - tw * 0.5, y - 9, tw, 15);
+    g.fillStyle = '#f2e5c9';
+    g.fillText(text, x, y + 2);
+    g.restore();
+  }
+
   function drawRuneZonesAndStroke(g, state) {
-    // Active Ward rings and Frost Walls
+    var isHigh = state.graphics === 'high';
+    var pulse = isHigh ? 0.5 + 0.5 * Math.sin(state.elapsed * 4.2) : 0.5;
+    // Inscribed ground runes showing their active area & effect
     if (state.activeRuneZones && state.activeRuneZones.length) {
       for (var i = 0; i < state.activeRuneZones.length; i++) {
         var z = state.activeRuneZones[i];
-        var alpha = Math.min(1, z.life / Math.min(1.5, z.maxLife));
+        var pct = z.maxLife > 0 ? Math.max(0, Math.min(1, z.life / z.maxLife)) : 0;
+        var alpha = Math.min(1, z.life / Math.min(1.2, z.maxLife));
         g.save();
-        g.globalAlpha = alpha * 0.78;
+        g.globalAlpha = alpha * 0.88;
         if (z.type === 'ward') {
+          // Inscribed golden Ward circle + inner shield cross + duration arc
           g.fillStyle = 'rgba(209, 178, 98, 0.14)';
+          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(209, 178, 98, 0.45)';
+          g.lineWidth = 1.6;
+          g.beginPath(); g.arc(z.x, z.y, z.radius * 0.78, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = z.colour;
+          g.lineWidth = 3;
+          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();
+          // Center heal cross
+          g.strokeStyle = '#ebd38a';
+          g.lineWidth = 2.6;
           g.beginPath();
-          g.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-          g.fill();
+          g.moveTo(z.x - 9, z.y); g.lineTo(z.x + 9, z.y);
+          g.moveTo(z.x, z.y - 9); g.lineTo(z.x, z.y + 9);
+          g.stroke();
+          drawRuneLabel(g, z.x, z.y + 24, 'WARD · Heal & Slow', z.colour);
+        } else if (z.type === 'lightning_rune') {
+          // Inscribed storm-blue Zigzag rune on the ground
+          g.fillStyle = 'rgba(139, 180, 212, 0.11)';
+          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = z.colour;
+          g.lineWidth = 2.4;
+          g.setLineDash([7, 5]);
+          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();
+          g.setLineDash([]);
+          // Carved lightning bolt sigil
+          g.strokeStyle = '#b5d7f0';
+          g.lineWidth = 3.2;
+          g.lineJoin = 'miter';
+          g.beginPath();
+          g.moveTo(z.x - 14, z.y - 16);
+          g.lineTo(z.x + 6, z.y - 3);
+          g.lineTo(z.x - 6, z.y + 3);
+          g.lineTo(z.x + 14, z.y + 16);
+          g.stroke();
+          drawRuneLabel(g, z.x, z.y + 28, 'LIGHTNING · Zaps Foes', z.colour);
+        } else if (z.type === 'fire_rune') {
+          // Inscribed ember Triangle rune on the ground
+          g.fillStyle = 'rgba(201, 98, 52, ' + (0.14 + pulse * 0.06).toFixed(2) + ')';
+          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();
           g.strokeStyle = z.colour;
           g.lineWidth = 2.6;
-          g.stroke();
-        } else if (z.type === 'frost_wall') {
-          g.strokeStyle = '#345869';
-          g.lineWidth = 14;
-          g.lineCap = 'round';
+          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();
+          // Carved equilateral fire triangle
+          var tr = 22;
+          g.strokeStyle = '#e68c57';
+          g.lineWidth = 3;
           g.beginPath();
-          g.moveTo(z.ax, z.ay);
-          g.lineTo(z.bx, z.by);
+          g.moveTo(z.x, z.y - tr);
+          g.lineTo(z.x + tr * 0.88, z.y + tr * 0.65);
+          g.lineTo(z.x - tr * 0.88, z.y + tr * 0.65);
+          g.closePath();
           g.stroke();
+          drawRuneLabel(g, z.x, z.y + 28, 'FIRE · Burns Area', z.colour);
+        } else if (z.type === 'frost_wall') {
+          // Crystalline Frost Wall barrier + ice spikes along the drawn line
+          g.strokeStyle = '#2f5061';
+          g.lineWidth = 16;
+          g.lineCap = 'round';
+          g.beginPath(); g.moveTo(z.ax, z.ay); g.lineTo(z.bx, z.by); g.stroke();
           g.strokeStyle = '#9bc6d9';
-          g.lineWidth = 7;
+          g.lineWidth = 8;
           g.stroke();
+          // Faceted ice crystals along the wall
+          var mx = (z.ax + z.bx) * 0.5;
+          var my = (z.ay + z.by) * 0.5;
+          g.fillStyle = '#cde6f0';
+          for (var c = 0; c <= 4; c++) {
+            var frac = c / 4;
+            var cx = z.ax + (z.bx - z.ax) * frac;
+            var cy = z.ay + (z.by - z.ay) * frac;
+            g.beginPath();
+            g.moveTo(cx, cy - 11);
+            g.lineTo(cx + 5, cy);
+            g.lineTo(cx, cy + 7);
+            g.lineTo(cx - 5, cy);
+            g.closePath();
+            g.fill();
+          }
+          drawRuneLabel(g, mx, my + 24, 'FROST WALL · Chills', z.colour);
         }
         g.restore();
       }

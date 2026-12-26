@@ -158,6 +158,17 @@
         prevX = target.x;
         prevY = target.y - 8;
       }
+      state.activeRuneZones.push({
+        type: 'lightning_rune',
+        x: x,
+        y: y,
+        radius: cfg.radius * 0.85,
+        damage: Math.round(dmg * 0.45),
+        tickTimer: 1.0,
+        life: 4.5 * q,
+        maxLife: 4.5 * q,
+        colour: cfg.colour
+      });
       state.impactEffects.push({ x: x, y: y, r: 64, colour: cfg.colour, life: 0.28, maxLife: 0.28 });
       RR.AUDIO.playUiClick(620);
     } else if (type === 'triangle') {
@@ -173,6 +184,17 @@
           en.hitFlash = 0.24;
         }
       }
+      state.activeRuneZones.push({
+        type: 'fire_rune',
+        x: x,
+        y: y,
+        radius: fRad * 0.78,
+        dps: Math.round(24 * q),
+        tickTimer: 0.7,
+        life: 5.0 * q,
+        maxLife: 5.0 * q,
+        colour: cfg.colour
+      });
       state.impactEffects.push({ x: x, y: y, r: fRad, colour: cfg.colour, life: 0.38, maxLife: 0.38 });
       RR.AUDIO.playUiClick(240);
     } else if (type === 'line') {
@@ -242,7 +264,60 @@
         for (var w = 0; w < state.activeEnemies.length; w++) {
           var wf = state.activeEnemies[w];
           if (RR.COMBAT.distance(zone.x, zone.y, wf.x, wf.y) <= zone.radius) {
-            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.5);
+            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.6);
+          }
+        }
+        zone.healTick = (typeof zone.healTick === 'number' ? zone.healTick : 1.1) - dt;
+        if (zone.healTick <= 0) {
+          zone.healTick = 1.2;
+          var allies = state.deployedUnits.concat(state.towers);
+          for (var a = 0; a < allies.length; a++) {
+            if (RR.COMBAT.distance(zone.x, zone.y, allies[a].x, allies[a].y) <= zone.radius) {
+              if (allies[a].hp < allies[a].maxHp) allies[a].hp = Math.min(allies[a].maxHp, allies[a].hp + 12);
+              allies[a].curseTimer = 0;
+            }
+          }
+        }
+      } else if (zone.type === 'lightning_rune') {
+        zone.tickTimer -= dt;
+        if (zone.tickTimer <= 0) {
+          zone.tickTimer = 1.1;
+          var nearest = null;
+          var bestD = zone.radius;
+          for (var le = 0; le < state.activeEnemies.length; le++) {
+            var lf = state.activeEnemies[le];
+            if (lf.hp <= 0) continue;
+            var ld = RR.COMBAT.distance(zone.x, zone.y, lf.x, lf.y);
+            if (ld <= bestD) {
+              bestD = ld;
+              nearest = lf;
+            }
+          }
+          if (nearest) {
+            nearest.hp = Math.max(0, nearest.hp - zone.damage);
+            nearest.hitFlash = 0.2;
+            state.impactEffects.push({
+              type: 'chain', x: zone.x, y: zone.y, tx: nearest.x, ty: nearest.y - 8, colour: zone.colour, life: 0.25, maxLife: 0.25
+            });
+          }
+        }
+      } else if (zone.type === 'fire_rune') {
+        zone.tickTimer -= dt;
+        if (zone.tickTimer <= 0) {
+          zone.tickTimer = 0.75;
+          var burnedAny = false;
+          for (var fe = 0; fe < state.activeEnemies.length; fe++) {
+            var ff = state.activeEnemies[fe];
+            if (ff.hp <= 0) continue;
+            if (RR.COMBAT.distance(zone.x, zone.y, ff.x, ff.y) <= zone.radius) {
+              ff.hp = Math.max(0, ff.hp - Math.round(zone.dps * 0.75));
+              ff.burnTimer = Math.max(ff.burnTimer || 0, 2.5);
+              ff.hitFlash = 0.16;
+              burnedAny = true;
+            }
+          }
+          if (burnedAny) {
+            state.impactEffects.push({ x: zone.x, y: zone.y, r: zone.radius, colour: zone.colour, life: 0.28, maxLife: 0.28 });
           }
         }
       }

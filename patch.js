@@ -9,184 +9,277 @@ var ROOT = __dirname;
 
 var PATCHES = [
   {
-    file: 'index.html',
-    marker: 'id="btn-speed-toggle"',
+    file: 'js/runes.js',
+    marker: 'type: \'lightning_rune\'',
     edits: [
       {
-        search: '<span id="phase-subtitle" class="game-subtitle">Phase 19 · Codex &amp; Quests</span>',
-        replace: '<span id="phase-subtitle" class="game-subtitle">Storybook Strategy · v1.0</span>'
+        search:
+          '      state.impactEffects.push({ x: x, y: y, r: 64, colour: cfg.colour, life: 0.28, maxLife: 0.28 });\n' +
+          '      RR.AUDIO.playUiClick(620);\n' +
+          '    } else if (type === \'triangle\') {',
+        replace:
+          '      state.activeRuneZones.push({\n' +
+          '        type: \'lightning_rune\',\n' +
+          '        x: x,\n' +
+          '        y: y,\n' +
+          '        radius: cfg.radius * 0.85,\n' +
+          '        damage: Math.round(dmg * 0.45),\n' +
+          '        tickTimer: 1.0,\n' +
+          '        life: 4.5 * q,\n' +
+          '        maxLife: 4.5 * q,\n' +
+          '        colour: cfg.colour\n' +
+          '      });\n' +
+          '      state.impactEffects.push({ x: x, y: y, r: 64, colour: cfg.colour, life: 0.28, maxLife: 0.28 });\n' +
+          '      RR.AUDIO.playUiClick(620);\n' +
+          '    } else if (type === \'triangle\') {'
       },
       {
-        search: '        <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->',
+        search:
+          '      state.impactEffects.push({ x: x, y: y, r: fRad, colour: cfg.colour, life: 0.38, maxLife: 0.38 });\n' +
+          '      RR.AUDIO.playUiClick(240);\n' +
+          '    } else if (type === \'line\') {',
         replace:
-          '        <button id="btn-speed-toggle" class="iron-btn" type="button" aria-pressed="false" title="Toggle 1x / 2x Battle Speed">\n' +
-          '          <span id="label-speed" class="btn-label" style="display:inline">1&times;</span>\n' +
-          '        </button>\n' +
-          '        <!-- === ANCHOR: HTML_TOP_CONTROLS_END === -->'
+          '      state.activeRuneZones.push({\n' +
+          '        type: \'fire_rune\',\n' +
+          '        x: x,\n' +
+          '        y: y,\n' +
+          '        radius: fRad * 0.78,\n' +
+          '        dps: Math.round(24 * q),\n' +
+          '        tickTimer: 0.7,\n' +
+          '        life: 5.0 * q,\n' +
+          '        maxLife: 5.0 * q,\n' +
+          '        colour: cfg.colour\n' +
+          '      });\n' +
+          '      state.impactEffects.push({ x: x, y: y, r: fRad, colour: cfg.colour, life: 0.38, maxLife: 0.38 });\n' +
+          '      RR.AUDIO.playUiClick(240);\n' +
+          '    } else if (type === \'line\') {'
+      },
+      {
+        search:
+          '      } else if (zone.type === \'ward\') {\n' +
+          '        for (var w = 0; w < state.activeEnemies.length; w++) {\n' +
+          '          var wf = state.activeEnemies[w];\n' +
+          '          if (RR.COMBAT.distance(zone.x, zone.y, wf.x, wf.y) <= zone.radius) {\n' +
+          '            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.5);\n' +
+          '          }\n' +
+          '        }\n' +
+          '      }\n' +
+          '      alive.push(zone);',
+        replace:
+          '      } else if (zone.type === \'ward\') {\n' +
+          '        for (var w = 0; w < state.activeEnemies.length; w++) {\n' +
+          '          var wf = state.activeEnemies[w];\n' +
+          '          if (RR.COMBAT.distance(zone.x, zone.y, wf.x, wf.y) <= zone.radius) {\n' +
+          '            wf.slowTimer = Math.max(wf.slowTimer || 0, 0.6);\n' +
+          '          }\n' +
+          '        }\n' +
+          '        zone.healTick = (typeof zone.healTick === \'number\' ? zone.healTick : 1.1) - dt;\n' +
+          '        if (zone.healTick <= 0) {\n' +
+          '          zone.healTick = 1.2;\n' +
+          '          var allies = state.deployedUnits.concat(state.towers);\n' +
+          '          for (var a = 0; a < allies.length; a++) {\n' +
+          '            if (RR.COMBAT.distance(zone.x, zone.y, allies[a].x, allies[a].y) <= zone.radius) {\n' +
+          '              if (allies[a].hp < allies[a].maxHp) allies[a].hp = Math.min(allies[a].maxHp, allies[a].hp + 12);\n' +
+          '              allies[a].curseTimer = 0;\n' +
+          '            }\n' +
+          '          }\n' +
+          '        }\n' +
+          '      } else if (zone.type === \'lightning_rune\') {\n' +
+          '        zone.tickTimer -= dt;\n' +
+          '        if (zone.tickTimer <= 0) {\n' +
+          '          zone.tickTimer = 1.1;\n' +
+          '          var nearest = null;\n' +
+          '          var bestD = zone.radius;\n' +
+          '          for (var le = 0; le < state.activeEnemies.length; le++) {\n' +
+          '            var lf = state.activeEnemies[le];\n' +
+          '            if (lf.hp <= 0) continue;\n' +
+          '            var ld = RR.COMBAT.distance(zone.x, zone.y, lf.x, lf.y);\n' +
+          '            if (ld <= bestD) {\n' +
+          '              bestD = ld;\n' +
+          '              nearest = lf;\n' +
+          '            }\n' +
+          '          }\n' +
+          '          if (nearest) {\n' +
+          '            nearest.hp = Math.max(0, nearest.hp - zone.damage);\n' +
+          '            nearest.hitFlash = 0.2;\n' +
+          '            state.impactEffects.push({\n' +
+          '              type: \'chain\', x: zone.x, y: zone.y, tx: nearest.x, ty: nearest.y - 8, colour: zone.colour, life: 0.25, maxLife: 0.25\n' +
+          '            });\n' +
+          '          }\n' +
+          '        }\n' +
+          '      } else if (zone.type === \'fire_rune\') {\n' +
+          '        zone.tickTimer -= dt;\n' +
+          '        if (zone.tickTimer <= 0) {\n' +
+          '          zone.tickTimer = 0.75;\n' +
+          '          var burnedAny = false;\n' +
+          '          for (var fe = 0; fe < state.activeEnemies.length; fe++) {\n' +
+          '            var ff = state.activeEnemies[fe];\n' +
+          '            if (ff.hp <= 0) continue;\n' +
+          '            if (RR.COMBAT.distance(zone.x, zone.y, ff.x, ff.y) <= zone.radius) {\n' +
+          '              ff.hp = Math.max(0, ff.hp - Math.round(zone.dps * 0.75));\n' +
+          '              ff.burnTimer = Math.max(ff.burnTimer || 0, 2.5);\n' +
+          '              ff.hitFlash = 0.16;\n' +
+          '              burnedAny = true;\n' +
+          '            }\n' +
+          '          }\n' +
+          '          if (burnedAny) {\n' +
+          '            state.impactEffects.push({ x: zone.x, y: zone.y, r: zone.radius, colour: zone.colour, life: 0.28, maxLife: 0.28 });\n' +
+          '          }\n' +
+          '        }\n' +
+          '      }\n' +
+          '      alive.push(zone);'
       }
     ]
   },
   {
-    file: 'js/state.js',
-    marker: 'gameSpeed: 1,',
-    edits: [
-      {
-        search: '      phase: 19,',
-        replace: '      phase: 20,'
-      },
-      {
-        search: '      /* === ANCHOR: STATE_EXTRA_FIELDS === */\n      particles: []',
-        replace:
-          '      gameSpeed: 1,\n' +
-          '      /* === ANCHOR: STATE_EXTRA_FIELDS === */\n' +
-          '      particles: []'
-      }
-    ]
-  },
-  {
-    file: 'js/enemies.js',
-    marker: 'state.runicTraps = [];',
+    file: 'js/renderer.js',
+    marker: 'function drawRuneLabel(g, x, y, text, colour)',
     edits: [
       {
         search:
-          '    state.activeEnemies = [];\n' +
-          '    state.projectiles = [];\n' +
-          '    state.impactEffects = [];',
+          '  function drawRuneZonesAndStroke(g, state) {\n' +
+          '    // Active Ward rings and Frost Walls\n' +
+          '    if (state.activeRuneZones && state.activeRuneZones.length) {\n' +
+          '      for (var i = 0; i < state.activeRuneZones.length; i++) {\n' +
+          '        var z = state.activeRuneZones[i];\n' +
+          '        var alpha = Math.min(1, z.life / Math.min(1.5, z.maxLife));\n' +
+          '        g.save();\n' +
+          '        g.globalAlpha = alpha * 0.78;\n' +
+          '        if (z.type === \'ward\') {\n' +
+          '          g.fillStyle = \'rgba(209, 178, 98, 0.14)\';\n' +
+          '          g.beginPath();\n' +
+          '          g.arc(z.x, z.y, z.radius, 0, Math.PI * 2);\n' +
+          '          g.fill();\n' +
+          '          g.strokeStyle = z.colour;\n' +
+          '          g.lineWidth = 2.6;\n' +
+          '          g.stroke();\n' +
+          '        } else if (z.type === \'frost_wall\') {\n' +
+          '          g.strokeStyle = \'#345869\';\n' +
+          '          g.lineWidth = 14;\n' +
+          '          g.lineCap = \'round\';\n' +
+          '          g.beginPath();\n' +
+          '          g.moveTo(z.ax, z.ay);\n' +
+          '          g.lineTo(z.bx, z.by);\n' +
+          '          g.stroke();\n' +
+          '          g.strokeStyle = \'#9bc6d9\';\n' +
+          '          g.lineWidth = 7;\n' +
+          '          g.stroke();\n' +
+          '        }\n' +
+          '        g.restore();\n' +
+          '      }\n' +
+          '    }',
         replace:
-          '    state.activeEnemies = [];\n' +
-          '    state.projectiles = [];\n' +
-          '    state.impactEffects = [];\n' +
-          '    state.deathEffects = [];\n' +
-          '    state.runicTraps = [];\n' +
-          '    state.spiritWolves = [];\n' +
-          '    state.activeRuneZones = [];\n' +
-          '    state.grimoireDrops = [];'
-      }
-    ]
-  },
-  {
-    file: 'js/combat.js',
-    marker: 'if (aliveFx.length > 24)',
-    edits: [
-      {
-        search: '    state.floatingTexts = aliveTxt;',
-        replace:
-          '    if (aliveTxt.length > 18) aliveTxt = aliveTxt.slice(aliveTxt.length - 18);\n' +
-          '    state.floatingTexts = aliveTxt;'
-      },
-      {
-        search: '    state.impactEffects = aliveFx;',
-        replace:
-          '    if (aliveFx.length > 24) aliveFx = aliveFx.slice(aliveFx.length - 24);\n' +
-          '    state.impactEffects = aliveFx;'
-      }
-    ]
-  },
-  {
-    file: 'js/ui.js',
-    marker: 'btnSpeed:',
-    edits: [
-      {
-        search: '      codexBody: document.getElementById(\'codex-body\')',
-        replace:
-          '      codexBody: document.getElementById(\'codex-body\'),\n' +
-          '      btnSpeed: document.getElementById(\'btn-speed-toggle\'),\n' +
-          '      labelSpeed: document.getElementById(\'label-speed\')'
-      },
-      {
-        search:
-          '    els.btnCodexClose.addEventListener(\'click\', function () {\n' +
-          '      RR.AUDIO.playUiClick(300);\n' +
-          '      handlers.onToggleCodex();\n' +
-          '    });',
-        replace:
-          '    els.btnCodexClose.addEventListener(\'click\', function () {\n' +
-          '      RR.AUDIO.playUiClick(300);\n' +
-          '      handlers.onToggleCodex();\n' +
-          '    });\n' +
-          '    els.btnSpeed.addEventListener(\'click\', function () {\n' +
-          '      RR.AUDIO.playUiClick(410);\n' +
-          '      handlers.onToggleSpeed();\n' +
-          '    });'
-      },
-      {
-        search: '    els.labelPause.textContent = state.manualPaused ? \'Resume\' : \'Pause\';',
-        replace:
-          '    els.labelPause.textContent = state.manualPaused ? \'Resume\' : \'Pause\';\n' +
-          '    els.btnSpeed.setAttribute(\'aria-pressed\', state.gameSpeed > 1 ? \'true\' : \'false\');\n' +
-          '    els.labelSpeed.textContent = state.gameSpeed + \'×\';'
-      }
-    ]
-  },
-  {
-    file: 'js/main.js',
-    marker: 'onToggleSpeed:',
-    edits: [
-      {
-        search:
-          '      } else if (ev.key === \'0\') {\n' +
-          '        resetCamera();\n' +
-          '      }',
-        replace:
-          '      } else if (ev.key === \'0\') {\n' +
-          '        resetCamera();\n' +
-          '      } else if (ev.key === \'Escape\') {\n' +
-          '        state.placingUnitKey = null;\n' +
-          '        state.runeMode = false;\n' +
-          '        state.runeTapCast = null;\n' +
-          '        state.activeGrimoireCardId = null;\n' +
-          '        state.selectedPadId = null;\n' +
-          '        state.selectedUid = null;\n' +
-          '        state.showcaseOpen = false;\n' +
-          '        state.grimoireOpen = false;\n' +
-          '        state.campaign.open = false;\n' +
-          '        state.codex.open = false;\n' +
-          '        RR.UI.sync(state);\n' +
-          '      }'
-      },
-      {
-        search:
-          '    var dt = Math.min(0.05, (now - lastFrameTime) / 1000);\n' +
-          '    lastFrameTime = now;\n\n' +
-          '    state.elapsed += dt;\n' +
-          '    updateCamera(dt);\n' +
-          '    RR.RENDERER.updateParticles(state, dt);\n' +
-          '    RR.ECONOMY.update(state, dt);\n' +
-          '    RR.UNITS.update(state, dt);\n' +
-          '    RR.ENEMIES.update(state, dt);\n' +
-          '    RR.COMBAT.update(state, dt);\n' +
-          '    RR.GRIMOIRE.update(state, dt);\n' +
-          '    RR.RUNES.update(state, dt);',
-        replace:
-          '    var rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);\n' +
-          '    lastFrameTime = now;\n' +
-          '    var dt = rawDt;\n' +
-          '    var simDt = rawDt * (state.gameSpeed || 1);\n\n' +
-          '    state.elapsed += simDt;\n' +
-          '    updateCamera(rawDt);\n' +
-          '    RR.RENDERER.updateParticles(state, simDt);\n' +
-          '    RR.ECONOMY.update(state, simDt);\n' +
-          '    RR.UNITS.update(state, simDt);\n' +
-          '    RR.ENEMIES.update(state, simDt);\n' +
-          '    RR.COMBAT.update(state, simDt);\n' +
-          '    RR.GRIMOIRE.update(state, simDt);\n' +
-          '    RR.RUNES.update(state, simDt);'
-      },
-      {
-        search:
-          '      onSelectCodexTab: function (tab) {\n' +
-          '        state.codex.tab = tab;\n' +
-          '        RR.UI.sync(state);\n' +
-          '      },',
-        replace:
-          '      onSelectCodexTab: function (tab) {\n' +
-          '        state.codex.tab = tab;\n' +
-          '        RR.UI.sync(state);\n' +
-          '      },\n' +
-          '      onToggleSpeed: function () {\n' +
-          '        state.gameSpeed = state.gameSpeed === 1 ? 2 : 1;\n' +
-          '        RR.UI.sync(state);\n' +
-          '      },'
+          '  function drawRuneLabel(g, x, y, text, colour) {\n' +
+          '    g.save();\n' +
+          '    g.font = \'700 10px "Trebuchet MS", sans-serif\';\n' +
+          '    g.textAlign = \'center\';\n' +
+          '    var tw = g.measureText(text).width + 12;\n' +
+          '    g.fillStyle = \'rgba(28, 24, 20, 0.84)\';\n' +
+          '    g.fillRect(x - tw * 0.5, y - 9, tw, 15);\n' +
+          '    g.strokeStyle = colour;\n' +
+          '    g.lineWidth = 1.2;\n' +
+          '    g.strokeRect(x - tw * 0.5, y - 9, tw, 15);\n' +
+          '    g.fillStyle = \'#f2e5c9\';\n' +
+          '    g.fillText(text, x, y + 2);\n' +
+          '    g.restore();\n' +
+          '  }\n\n' +
+          '  function drawRuneZonesAndStroke(g, state) {\n' +
+          '    var isHigh = state.graphics === \'high\';\n' +
+          '    var pulse = isHigh ? 0.5 + 0.5 * Math.sin(state.elapsed * 4.2) : 0.5;\n' +
+          '    // Inscribed ground runes showing their active area & effect\n' +
+          '    if (state.activeRuneZones && state.activeRuneZones.length) {\n' +
+          '      for (var i = 0; i < state.activeRuneZones.length; i++) {\n' +
+          '        var z = state.activeRuneZones[i];\n' +
+          '        var pct = z.maxLife > 0 ? Math.max(0, Math.min(1, z.life / z.maxLife)) : 0;\n' +
+          '        var alpha = Math.min(1, z.life / Math.min(1.2, z.maxLife));\n' +
+          '        g.save();\n' +
+          '        g.globalAlpha = alpha * 0.88;\n' +
+          '        if (z.type === \'ward\') {\n' +
+          '          // Inscribed golden Ward circle + inner shield cross + duration arc\n' +
+          '          g.fillStyle = \'rgba(209, 178, 98, 0.14)\';\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
+          '          g.strokeStyle = \'rgba(209, 178, 98, 0.45)\';\n' +
+          '          g.lineWidth = 1.6;\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius * 0.78, 0, Math.PI * 2); g.stroke();\n' +
+          '          g.strokeStyle = z.colour;\n' +
+          '          g.lineWidth = 3;\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
+          '          // Center heal cross\n' +
+          '          g.strokeStyle = \'#ebd38a\';\n' +
+          '          g.lineWidth = 2.6;\n' +
+          '          g.beginPath();\n' +
+          '          g.moveTo(z.x - 9, z.y); g.lineTo(z.x + 9, z.y);\n' +
+          '          g.moveTo(z.x, z.y - 9); g.lineTo(z.x, z.y + 9);\n' +
+          '          g.stroke();\n' +
+          '          drawRuneLabel(g, z.x, z.y + 24, \'WARD · Heal & Slow\', z.colour);\n' +
+          '        } else if (z.type === \'lightning_rune\') {\n' +
+          '          // Inscribed storm-blue Zigzag rune on the ground\n' +
+          '          g.fillStyle = \'rgba(139, 180, 212, 0.11)\';\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
+          '          g.strokeStyle = z.colour;\n' +
+          '          g.lineWidth = 2.4;\n' +
+          '          g.setLineDash([7, 5]);\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
+          '          g.setLineDash([]);\n' +
+          '          // Carved lightning bolt sigil\n' +
+          '          g.strokeStyle = \'#b5d7f0\';\n' +
+          '          g.lineWidth = 3.2;\n' +
+          '          g.lineJoin = \'miter\';\n' +
+          '          g.beginPath();\n' +
+          '          g.moveTo(z.x - 14, z.y - 16);\n' +
+          '          g.lineTo(z.x + 6, z.y - 3);\n' +
+          '          g.lineTo(z.x - 6, z.y + 3);\n' +
+          '          g.lineTo(z.x + 14, z.y + 16);\n' +
+          '          g.stroke();\n' +
+          '          drawRuneLabel(g, z.x, z.y + 28, \'LIGHTNING · Zaps Foes\', z.colour);\n' +
+          '        } else if (z.type === \'fire_rune\') {\n' +
+          '          // Inscribed ember Triangle rune on the ground\n' +
+          '          g.fillStyle = \'rgba(201, 98, 52, \' + (0.14 + pulse * 0.06).toFixed(2) + \')\';\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, 0, Math.PI * 2); g.fill();\n' +
+          '          g.strokeStyle = z.colour;\n' +
+          '          g.lineWidth = 2.6;\n' +
+          '          g.beginPath(); g.arc(z.x, z.y, z.radius, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); g.stroke();\n' +
+          '          // Carved equilateral fire triangle\n' +
+          '          var tr = 22;\n' +
+          '          g.strokeStyle = \'#e68c57\';\n' +
+          '          g.lineWidth = 3;\n' +
+          '          g.beginPath();\n' +
+          '          g.moveTo(z.x, z.y - tr);\n' +
+          '          g.lineTo(z.x + tr * 0.88, z.y + tr * 0.65);\n' +
+          '          g.lineTo(z.x - tr * 0.88, z.y + tr * 0.65);\n' +
+          '          g.closePath();\n' +
+          '          g.stroke();\n' +
+          '          drawRuneLabel(g, z.x, z.y + 28, \'FIRE · Burns Area\', z.colour);\n' +
+          '        } else if (z.type === \'frost_wall\') {\n' +
+          '          // Crystalline Frost Wall barrier + ice spikes along the drawn line\n' +
+          '          g.strokeStyle = \'#2f5061\';\n' +
+          '          g.lineWidth = 16;\n' +
+          '          g.lineCap = \'round\';\n' +
+          '          g.beginPath(); g.moveTo(z.ax, z.ay); g.lineTo(z.bx, z.by); g.stroke();\n' +
+          '          g.strokeStyle = \'#9bc6d9\';\n' +
+          '          g.lineWidth = 8;\n' +
+          '          g.stroke();\n' +
+          '          // Faceted ice crystals along the wall\n' +
+          '          var mx = (z.ax + z.bx) * 0.5;\n' +
+          '          var my = (z.ay + z.by) * 0.5;\n' +
+          '          g.fillStyle = \'#cde6f0\';\n' +
+          '          for (var c = 0; c <= 4; c++) {\n' +
+          '            var frac = c / 4;\n' +
+          '            var cx = z.ax + (z.bx - z.ax) * frac;\n' +
+          '            var cy = z.ay + (z.by - z.ay) * frac;\n' +
+          '            g.beginPath();\n' +
+          '            g.moveTo(cx, cy - 11);\n' +
+          '            g.lineTo(cx + 5, cy);\n' +
+          '            g.lineTo(cx, cy + 7);\n' +
+          '            g.lineTo(cx - 5, cy);\n' +
+          '            g.closePath();\n' +
+          '            g.fill();\n' +
+          '          }\n' +
+          '          drawRuneLabel(g, mx, my + 24, \'FROST WALL · Chills\', z.colour);\n' +
+          '        }\n' +
+          '        g.restore();\n' +
+          '      }\n' +
+          '    }'
       }
     ]
   }
@@ -254,7 +347,7 @@ function run() {
   }
 
   if (!plans.length) {
-    console.log('\nPhase 20 is already applied (' + alreadyApplied + ' files).');
+    console.log('\nRune visual patch is already applied (' + alreadyApplied + ' files).');
     return;
   }
 
@@ -271,7 +364,7 @@ function run() {
     fs.writeFileSync(plans[w].fullPath, plans[w].output, 'utf8');
     console.log('[WROTE] ' + plans[w].file);
   }
-  console.log('\nPhase 20 applied successfully. Runes & Ramparts v1.0 is complete!');
+  console.log('\nGround rune visuals applied successfully.');
 }
 
 run();
