@@ -1259,7 +1259,6 @@
       var st = RR.STATE && RR.STATE.current;
       if (st && RR.COMBAT.triggerVillageBarrage) RR.COMBAT.triggerVillageBarrage(st);
     });
-    bar.appendChild(relicBtnEl);
     bar.appendChild(barrageBtnEl);
     document.body.appendChild(bar);
 
@@ -1321,4 +1320,85 @@
     }
   }
   setInterval(renderRelicModal, 600);
+  /* MOBILE_HUD_CLEANUP */
+  function initMobileHudCleanup() {
+    if (typeof document === 'undefined' || document.getElementById('rr-mobile-hud-style')) return;
+    var style = document.createElement('style');
+    style.id = 'rr-mobile-hud-style';
+    style.textContent =
+      '#zoom-controls, .zoom-controls, .camera-controls, #btn-zoom-in, #btn-zoom-out, #btn-zoom-reset { display: none !important; }\n' +
+      '#rr-topbar-toggle { position: fixed; top: 8px; left: 10px; z-index: 60; padding: 5px 10px; border-radius: 7px; border: 1.5px solid #8c7a5b; background: rgba(34, 28, 22, 0.92); color: #efe2c6; font: 700 12px "Trebuchet MS", sans-serif; cursor: pointer; display: none; box-shadow: 0 3px 10px rgba(0,0,0,0.45); }\n' +
+      'body.rr-topbar-collapsed #rr-topbar-toggle { display: inline-flex; align-items: center; gap: 5px; }\n' +
+      'body.rr-topbar-collapsed .rr-topbar-managed { display: none !important; }\n' +
+      '.rr-topbar-inline-collapse { padding: 4px 8px; border-radius: 6px; border: 1px solid #8c7a5b; background: rgba(46, 38, 30, 0.9); color: #efe2c6; font: 700 11px "Trebuchet MS", sans-serif; cursor: pointer; flex-shrink: 0; }\n' +
+      '.rr-runes-in-topbar { position: static !important; top: auto !important; left: auto !important; transform: none !important; margin: 0 auto !important; padding: 2px 4px !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; background: transparent !important; border: none !important; box-shadow: none !important; }\n' +
+      '.rr-runes-in-topbar, .rr-runes-in-topbar button { pointer-events: none !important; cursor: default !important; }\n' +
+      '.rr-runes-in-topbar button { padding: 3px 7px !important; min-width: 0 !important; font-size: 11px !important; line-height: 1.15 !important; }\n' +
+      '@media (max-width: 960px), (max-height: 540px) {\n' +
+      '  #boss-bar, .boss-bar, #boss-banner, .boss-banner, .boss-hp-wrap { transform: scale(0.76); transform-origin: top center; max-width: 260px !important; padding: 4px 8px !important; font-size: 11px !important; }\n' +
+      '  .rr-runes-in-topbar button { padding: 2px 5px !important; font-size: 10px !important; }\n' +
+      '}';
+    document.head.appendChild(style);
+
+    // 1. Locate topbar and make it collapsible
+    var topbar = document.getElementById('top-bar') || document.getElementById('topbar') || document.querySelector('.top-bar, .hud-top, header');
+    if (topbar) {
+      topbar.classList.add('rr-topbar-managed');
+      var inlineBtn = document.createElement('button');
+      inlineBtn.className = 'rr-topbar-inline-collapse';
+      inlineBtn.title = 'Collapse Top Bar';
+      inlineBtn.textContent = '▲';
+      inlineBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        document.body.classList.add('rr-topbar-collapsed');
+      });
+      topbar.insertBefore(inlineBtn, topbar.firstChild);
+
+      var expandBtn = document.createElement('button');
+      expandBtn.id = 'rr-topbar-toggle';
+      expandBtn.textContent = 'HUD ▼';
+      expandBtn.addEventListener('click', function () {
+        document.body.classList.remove('rr-topbar-collapsed');
+      });
+      document.body.appendChild(expandBtn);
+
+      // 2. Move the 4 Rune buttons (Ward, Bolt, Fire, Frost) inside the topbar
+      var runeBar = document.getElementById('rune-bar') || document.getElementById('runes-bar') || document.querySelector('.rune-bar, .runes-bar, .rune-dock');
+      if (!runeBar) {
+        var allBtns = document.querySelectorAll('button');
+        for (var i = 0; i < allBtns.length; i++) {
+          if (/\bWard\b/i.test(allBtns[i].textContent || '')) {
+            runeBar = allBtns[i].parentElement;
+            break;
+          }
+        }
+      }
+      if (runeBar && runeBar !== topbar) {
+        runeBar.classList.add('rr-runes-in-topbar');
+        if (topbar.children.length >= 2) {
+          topbar.insertBefore(runeBar, topbar.lastElementChild);
+        } else {
+          topbar.appendChild(runeBar);
+        }
+      }
+    }
+
+    // 3. Remove any standalone +, -, reset zoom buttons if they use custom IDs
+    var zBtns = document.querySelectorAll('button');
+    for (var z = 0; z < zBtns.length; z++) {
+      var txt = (zBtns[z].textContent || '').trim();
+      var aria = (zBtns[z].getAttribute('aria-label') || zBtns[z].title || '').toLowerCase();
+      if (txt === '+' || txt === '-' || txt === '−' || aria.indexOf('zoom') !== -1 || aria.indexOf('reset view') !== -1) {
+        if (zBtns[z].parentElement && zBtns[z].parentElement.children.length <= 3) {
+          zBtns[z].parentElement.style.display = 'none';
+        } else {
+          zBtns[z].style.display = 'none';
+        }
+      }
+    }
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMobileHudCleanup);
+    else setTimeout(initMobileHudCleanup, 60);
+  }
 })(window.RR = window.RR || {});

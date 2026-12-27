@@ -4161,7 +4161,7 @@
     g.textAlign = 'center';
     var bw = Math.min(viewW - 24, g.measureText(txt).width + 30);
     var bx = (viewW - bw) * 0.5;
-    var by = 60;
+    var by = (typeof document !== 'undefined' && document.body && document.body.classList.contains('rr-topbar-collapsed')) ? 10 : (viewH < 540 ? 48 : 60);
     g.fillStyle = 'rgba(24, 20, 18, 0.86)';
     g.fillRect(bx, by, bw, 24);
     g.strokeStyle = ev.colour;
@@ -4292,10 +4292,13 @@
     minimapStateRef = state;
     var W = (RR.DATA.WORLD && RR.DATA.WORLD.width) || 2800;
     var H = (RR.DATA.WORLD && RR.DATA.WORLD.height) || 1800;
-    var mw = viewW < 640 ? 128 : 168;
+    /* MOBILE_HUD_MINIMAP_TUNE */
+    var isMob = viewW < 960 || viewH < 540;
+    var topCollapsed = typeof document !== 'undefined' && document.body && document.body.classList.contains('rr-topbar-collapsed');
+    var mw = isMob ? 104 : 156;
     var mh = Math.round(mw * (H / W));
-    var mx = viewW - mw - 12;
-    var my = 62;
+    var mx = viewW - mw - 10;
+    var my = topCollapsed ? 10 : (isMob ? 50 : 62);
     minimapRect = { x: mx, y: my, w: mw, h: mh };
     var sx = mw / W;
     var sy = mh / H;

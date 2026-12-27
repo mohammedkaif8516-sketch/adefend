@@ -86,6 +86,34 @@
     /* === ANCHOR: ENEMIES_UPDATE === */
     /* EPIC4_BOSS_PHASES */
     updateBossTelegraphs(state, dt);
+    /* VILLAGE_SLOW_REGEN */
+    if (typeof state.lastVillageHp !== 'number') state.lastVillageHp = state.village.hp;
+    if (state.village.hp < state.lastVillageHp) {
+      state.villageRegenDelay = 8.0;
+      state.villageRegenProgress = 0;
+    }
+    state.lastVillageHp = state.village.hp;
+    if (state.village.hp > 0 && state.village.hp < state.village.maxHp) {
+      if (state.villageRegenDelay > 0) {
+        state.villageRegenDelay = Math.max(0, state.villageRegenDelay - dt);
+      } else {
+        var sunLv = (state.villageLevels && state.villageLevels.sunmeadow) || 1;
+        var regenInterval = Math.max(10, 20 - (sunLv - 1) * 2.5);
+        state.villageRegenProgress = (state.villageRegenProgress || 0) + dt;
+        if (state.villageRegenProgress >= regenInterval) {
+          state.villageRegenProgress -= regenInterval;
+          state.village.hp = Math.min(state.village.maxHp, state.village.hp + 1);
+          state.lastVillageHp = state.village.hp;
+          state.floatingTexts.push({
+            x: 310, y: 445,
+            text: '+1 Village HP',
+            colour: '#8cd47e', life: 1.4, maxLife: 1.4
+          });
+          RR.STATE.savePreferences(state);
+          RR.UI.sync(state);
+        }
+      }
+    }
     if (state.village.hurtFlash > 0) {
       state.village.hurtFlash = Math.max(0, state.village.hurtFlash - dt);
     }
