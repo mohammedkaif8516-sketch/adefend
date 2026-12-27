@@ -503,6 +503,28 @@
         state.wave.spawnQueue.push({ key: 'cinder_wyvern', path: 'air', interval: 1.2 });
       }
     }
+   // state.phoenixUsedThisWave = false;
+   // state.wave.spawnTimer = 0.2;
+    /* HORDE_WAVE_SCALING */
+    var bossKeys = {
+      warlock: 1, elder_dragon: 1, void_sovereign: 1,
+      abyssal_behemoth: 1, dread_seraph: 1, eclipse_overlord: 1
+    };
+    var hordeMult = Math.min(4, 2.5 + ((state.waveCycle || 1) - 1) * 0.5);
+    var boostedQueue = [];
+    for (var hq = 0; hq < state.wave.spawnQueue.length; hq++) {
+      var item = state.wave.spawnQueue[hq];
+      if (bossKeys[item.key]) {
+        boostedQueue.push(item);
+      } else {
+        var copies = Math.floor(hordeMult) + (Math.random() < (hordeMult % 1) ? 1 : 0);
+        var fastInt = Math.max(0.22, (item.interval || 0.8) * 0.45);
+        for (var hc = 0; hc < copies; hc++) {
+          boostedQueue.push({ key: item.key, path: item.path, interval: fastInt });
+        }
+      }
+    }
+    state.wave.spawnQueue = boostedQueue;
     state.phoenixUsedThisWave = false;
     state.wave.spawnTimer = 0.2;
     var evTag = state.realmEvent ? (' · ' + state.realmEvent.name + '!') : '';
