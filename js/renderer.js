@@ -4387,9 +4387,20 @@
     g.restore();
   }
 
-  /* DRAG_DROP_HEROES_UI */
-  var heroDrag = { unit: null, active: false, startClientX: 0, startClientY: 0, worldX: 0, worldY: 0 };
+  /* DRAG_DROP_HEROES_V2 */
+  var heroDragStateRef = null;
+  var heroDrag = {
+    unit: null, active: false, isTouch: false, holding: false,
+    holdStartMs: 0, holdTimer: null,
+    startClientX: 0, startClientY: 0, camX: 0, camY: 0,
+    worldX: 0, worldY: 0
+  };
   var heroDragListenersBound = false;
+
+  function cancelHeroHold() {
+    if (heroDrag.holdTimer) { clearTimeout(heroDrag.holdTimer); heroDrag.holdTimer = null; }
+    heroDrag.holding = false;
+  }
 
   function clientToWorld(clientX, clientY, canvas, state) {
     var rect = canvas.getBoundingClientRect();
@@ -4407,11 +4418,11 @@
     heroDragListenersBound = true;
     document.addEventListener('pointerdown', function (e) {
       if (!e.target || e.target.tagName !== 'CANVAS') return;
-      var st = RR.STATE && RR.STATE.current;
+      var st = heroDragStateRef;
       if (!st || st.placingUnitKey || st.activeRuneMode) return;
       var wp = clientToWorld(e.clientX, e.clientY, e.target, st);
       var units = st.deployedUnits || [];
-      var best = null, bestD = 32;
+      var best = null, bestD = 42;
       for (var i = 0; i < units.length; i++) {
         var u = units[i];
         if (u.statueTimer > 0) continue;
@@ -4419,25 +4430,52 @@
         if (d < bestD) { bestD = d; best = u; }
       }
       if (best) {
+        cancelHeroHold();
         heroDrag.unit = best;
         heroDrag.active = false;
+        heroDrag.isTouch = e.pointerType === 'touch';
         heroDrag.startClientX = e.clientX;
         heroDrag.startClientY = e.clientY;
+        heroDrag.camX = st.camera.x;
+        heroDrag.camY = st.camera.y;
         heroDrag.worldX = best.x;
         heroDrag.worldY = best.y;
+        if (heroDrag.isTouch) {
+          heroDrag.holding = true;
+          heroDrag.holdStartMs = Date.now();
+          heroDrag.holdTimer = setTimeout(function () {
+            if (!heroDrag.unit || !heroDrag.holding) return;
+            heroDrag.holding = false;
+            heroDrag.active = true;
+            if (heroDragStateRef) {
+              heroDrag.camX = heroDragStateRef.camera.x;
+              heroDrag.camY = heroDragStateRef.camera.y;
+            }
+            if (RR.AUDIO && RR.AUDIO.playUiClick) RR.AUDIO.playUiClick(620);
+          }, 1500);
+        }
       }
     }, true);
     document.addEventListener('pointermove', function (e) {
       if (!heroDrag.unit) return;
-      var st = RR.STATE && RR.STATE.current;
+      var st = heroDragStateRef;
       var cvs = document.querySelector('canvas');
       if (!st || !cvs) return;
       var dx = e.clientX - heroDrag.startClientX;
       var dy = e.clientY - heroDrag.startClientY;
-      if (!heroDrag.active && Math.hypot(dx, dy) >= 10) {
+      var moved = Math.hypot(dx, dy);
+      if (heroDrag.isTouch) {
+        if (heroDrag.holding && moved > 14) {
+          cancelHeroHold();
+          heroDrag.unit = null;
+          return;
+        }
+      } else if (!heroDrag.active && moved >= 8) {
         heroDrag.active = true;
       }
       if (heroDrag.active) {
+        st.camera.x = heroDrag.camX;
+        st.camera.y = heroDrag.camY;
         var wp = clientToWorld(e.clientX, e.clientY, cvs, st);
         heroDrag.worldX = wp.x;
         heroDrag.worldY = wp.y;
@@ -4447,8 +4485,11 @@
     }, true);
     window.addEventListener('pointerup', function (e) {
       if (!heroDrag.unit) return;
-      var st = RR.STATE && RR.STATE.current;
+      cancelHeroHold();
+      var st = heroDragStateRef;
       if (heroDrag.active && st && RR.UNITS.relocate) {
+        st.camera.x = heroDrag.camX;
+        st.camera.y = heroDrag.camY;
         RR.UNITS.relocate(st, heroDrag.unit, heroDrag.worldX, heroDrag.worldY);
         e.stopImmediatePropagation();
         e.preventDefault();
@@ -4456,12 +4497,32 @@
       heroDrag.unit = null;
       heroDrag.active = false;
     }, true);
+    window.addEventListener('pointercancel', function () {
+      cancelHeroHold();
+      heroDrag.unit = null;
+      heroDrag.active = false;
+    }, true);
   }
 
   function drawHeroDragPreview(g, state) {
+    heroDragStateRef = state;
     ensureHeroDragListeners();
-    if (!heroDrag.active || !heroDrag.unit) return;
+    if (!heroDrag.unit) return;
     var u = heroDrag.unit;
+    // Mobile 1.5s hold-to-lift charging ring
+    if (heroDrag.holding) {
+      var prog = Math.min(1, (Date.now() - heroDrag.holdStartMs) / 1500);
+      g.save();
+      g.strokeStyle = 'rgba(240, 216, 144, 0.35)';
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(u.x, u.y - 4, 28, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#f5d782';
+      g.lineWidth = 3.5;
+      g.beginPath(); g.arc(u.x, u.y - 4, 28, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2); g.stroke();
+      g.restore();
+      return;
+    }
+    if (!heroDrag.active) return;
     var def = RR.DATA.UNITS && RR.DATA.UNITS[u.key];
     if (!def) return;
     var snapped = RR.UNITS.snapToTile ? RR.UNITS.snapToTile(heroDrag.worldX, heroDrag.worldY) : { x: heroDrag.worldX, y: heroDrag.worldY };
@@ -4469,6 +4530,12 @@
     var ts = (RR.DATA.WORLD && RR.DATA.WORLD.tileSize) || 80;
     var st = RR.UNITS.getStatsAtLevel(u.key, u.level || 1);
     g.save();
+    // Lifted golden halo around dragged hero
+    g.strokeStyle = '#f5d782';
+    g.lineWidth = 2.6;
+    g.beginPath(); g.arc(heroDrag.worldX, heroDrag.worldY - 12, 22, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(245, 215, 130, 0.22)';
+    g.fill();
     // Dashed reposition guide line
     g.strokeStyle = valid ? '#ebd07c' : '#d45a4c';
     g.lineWidth = 2;
