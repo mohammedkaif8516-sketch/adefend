@@ -919,9 +919,34 @@
       var refund = Math.round(baseGold * 0.7);
       els.btnSellTower.textContent = (ent.kind === 'unit' ? 'Dismiss' : 'Sell') + ' (+' + refund + 'g)';
     }
+    //var isUnit = ent.kind === 'unit';
+  //  var canUpgrade = isUnit || ent.kind === 'tower';
+   // els.inspUpgradeBox.classList.toggle('hidden', !canUpgrade);
     var isUnit = ent.kind === 'unit';
     var canUpgrade = isUnit || ent.kind === 'tower';
     els.inspUpgradeBox.classList.toggle('hidden', !canUpgrade);
+    var moveBtn = document.getElementById('btn-move-hero');
+    if (!moveBtn && els.inspUpgradeBox) {
+      moveBtn = document.createElement('button');
+      moveBtn.id = 'btn-move-hero';
+      moveBtn.style.cssText = 'margin-top:6px;width:100%;padding:6px 10px;border-radius:6px;border:1.5px solid #d4ab53;background:#3a3022;color:#f5e8cc;font:700 12px "Trebuchet MS",sans-serif;cursor:pointer;';
+      els.inspUpgradeBox.appendChild(moveBtn);
+    }
+    if (moveBtn) {
+      var canMove = isUnit && !(ent.statueTimer > 0);
+      moveBtn.style.display = canMove ? 'block' : 'none';
+      if (canMove) {
+        moveBtn.textContent = '✥ Move / Drop Hero';
+        moveBtn.onclick = function () {
+          state.relocatingUid = ent.uid;
+          state.selectedUid = null;
+          state.toast.text = 'Hero lifted! Tap any empty tile to drop.';
+          state.toast.timer = 3.0;
+          if (RR.AUDIO && RR.AUDIO.playUiClick) RR.AUDIO.playUiClick(580);
+          RR.UI.sync(state);
+        };
+      }
+    }
     if (ent.kind === 'tower') {
       var tLv = ent.level || 1;
       els.inspLevelBadge.textContent = tLv >= 5 ? 'Lv 5 · Fortress' : 'Lv ' + tLv + ' / 5';
