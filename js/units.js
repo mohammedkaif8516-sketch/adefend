@@ -725,11 +725,36 @@
     state.activeSynergies = links;
   }
 
+  function canRelocateTo(state, unit, x, y) {
+    if (!unit || unit.statueTimer > 0) return false;
+    var snapped = snapToTile(x, y);
+    if (Math.abs(snapped.x - unit.x) < 4 && Math.abs(snapped.y - unit.y) < 4) return true;
+    return canPlaceAt(state, snapped.x, snapped.y, null);
+  }
+
+  function relocate(state, unit, x, y) {
+    if (!canRelocateTo(state, unit, x, y)) return false;
+    var snapped = snapToTile(x, y);
+    if (Math.abs(snapped.x - unit.x) < 4 && Math.abs(snapped.y - unit.y) < 4) return false;
+    unit.x = snapped.x;
+    unit.y = snapped.y;
+    state.impactEffects.push({
+      x: unit.x, y: unit.y + 8, r: 34, colour: '#ebd07c', life: 0.28, maxLife: 0.28
+    });
+    RR.AUDIO.playUiClick(520);
+    RR.STATE.savePreferences(state);
+    RR.UI.sync(state);
+    return true;
+  }
+
   RR.UNITS = {
     getDefinition: getDefinition,
     listAll: listAll,
     getDeployableGroundKeys: getDeployableGroundKeys,
     snapToTile: snapToTile,
+    /* DRAG_DROP_HEROES */
+    canRelocateTo: canRelocateTo,
+    relocate: relocate,
     canPlaceAt: canPlaceAt,
     getStatsAtLevel: getStatsAtLevel,
     getUpgradeCost: getUpgradeCost,

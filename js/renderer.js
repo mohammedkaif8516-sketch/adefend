@@ -1511,6 +1511,7 @@
     drawBossTelegraphs(ctx, state);
     drawHeroSynergies(ctx, state);
     drawDeployedUnits(ctx, state);
+    drawHeroDragPreview(ctx, state);
     drawRaidElements(ctx, state);
     drawPlacementPreview(ctx, state);
     drawVillageStatus(ctx, state);
@@ -4380,6 +4381,105 @@
       g.lineWidth = 1.6;
     }
     g.strokeRect(mx, my, mw, mh);
+    g.restore();
+  }
+
+  /* DRAG_DROP_HEROES_UI */
+  var heroDrag = { unit: null, active: false, startClientX: 0, startClientY: 0, worldX: 0, worldY: 0 };
+  var heroDragListenersBound = false;
+
+  function clientToWorld(clientX, clientY, canvas, state) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = clientX - rect.left;
+    var sy = clientY - rect.top;
+    var cam = state.camera;
+    return {
+      x: cam.x + (sx - rect.width * 0.5) / cam.zoom,
+      y: cam.y + (sy - rect.height * 0.5) / cam.zoom
+    };
+  }
+
+  function ensureHeroDragListeners() {
+    if (heroDragListenersBound || typeof document === 'undefined') return;
+    heroDragListenersBound = true;
+    document.addEventListener('pointerdown', function (e) {
+      if (!e.target || e.target.tagName !== 'CANVAS') return;
+      var st = RR.STATE && RR.STATE.current;
+      if (!st || st.placingUnitKey || st.activeRuneMode) return;
+      var wp = clientToWorld(e.clientX, e.clientY, e.target, st);
+      var units = st.deployedUnits || [];
+      var best = null, bestD = 32;
+      for (var i = 0; i < units.length; i++) {
+        var u = units[i];
+        if (u.statueTimer > 0) continue;
+        var d = RR.COMBAT.distance(wp.x, wp.y, u.x, u.y);
+        if (d < bestD) { bestD = d; best = u; }
+      }
+      if (best) {
+        heroDrag.unit = best;
+        heroDrag.active = false;
+        heroDrag.startClientX = e.clientX;
+        heroDrag.startClientY = e.clientY;
+        heroDrag.worldX = best.x;
+        heroDrag.worldY = best.y;
+      }
+    }, true);
+    document.addEventListener('pointermove', function (e) {
+      if (!heroDrag.unit) return;
+      var st = RR.STATE && RR.STATE.current;
+      var cvs = document.querySelector('canvas');
+      if (!st || !cvs) return;
+      var dx = e.clientX - heroDrag.startClientX;
+      var dy = e.clientY - heroDrag.startClientY;
+      if (!heroDrag.active && Math.hypot(dx, dy) >= 10) {
+        heroDrag.active = true;
+      }
+      if (heroDrag.active) {
+        var wp = clientToWorld(e.clientX, e.clientY, cvs, st);
+        heroDrag.worldX = wp.x;
+        heroDrag.worldY = wp.y;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    window.addEventListener('pointerup', function (e) {
+      if (!heroDrag.unit) return;
+      var st = RR.STATE && RR.STATE.current;
+      if (heroDrag.active && st && RR.UNITS.relocate) {
+        RR.UNITS.relocate(st, heroDrag.unit, heroDrag.worldX, heroDrag.worldY);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+      heroDrag.unit = null;
+      heroDrag.active = false;
+    }, true);
+  }
+
+  function drawHeroDragPreview(g, state) {
+    ensureHeroDragListeners();
+    if (!heroDrag.active || !heroDrag.unit) return;
+    var u = heroDrag.unit;
+    var def = RR.DATA.UNITS && RR.DATA.UNITS[u.key];
+    if (!def) return;
+    var snapped = RR.UNITS.snapToTile ? RR.UNITS.snapToTile(heroDrag.worldX, heroDrag.worldY) : { x: heroDrag.worldX, y: heroDrag.worldY };
+    var valid = RR.UNITS.canRelocateTo ? RR.UNITS.canRelocateTo(state, u, snapped.x, snapped.y) : false;
+    var ts = (RR.DATA.WORLD && RR.DATA.WORLD.tileSize) || 80;
+    var st = RR.UNITS.getStatsAtLevel(u.key, u.level || 1);
+    g.save();
+    // Dashed reposition guide line
+    g.strokeStyle = valid ? '#ebd07c' : '#d45a4c';
+    g.lineWidth = 2;
+    g.setLineDash([6, 6]);
+    g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(snapped.x, snapped.y); g.stroke();
+    g.setLineDash([]);
+    // Target tile highlight
+    g.fillStyle = valid ? 'rgba(217, 184, 112, 0.24)' : 'rgba(184, 75, 62, 0.28)';
+    g.strokeStyle = valid ? '#f0d890' : '#d45a4c';
+    g.lineWidth = 2.2;
+    g.fillRect(snapped.x - ts * 0.5 + 2, snapped.y - ts * 0.5 + 2, ts - 4, ts - 4);
+    g.strokeRect(snapped.x - ts * 0.5 + 2, snapped.y - ts * 0.5 + 2, ts - 4, ts - 4);
+    // Range ring preview at target tile
+    drawRangeCircle(g, snapped.x, snapped.y, st.range, valid ? def.rangeColour : '#b84b3e', false, true);
     g.restore();
   }
 
