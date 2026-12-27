@@ -4534,9 +4534,44 @@
     }, true);
   }
 
+  //function drawHeroDragPreview(g, state) {
+    //heroDragStateRef = state;
+    //ensureHeroDragListeners();
+    //if (!heroDrag.unit) return;
   function drawHeroDragPreview(g, state) {
     heroDragStateRef = state;
     ensureHeroDragListeners();
+    if (state.relocatingUid) {
+      var rList = state.deployedUnits || [];
+      var rU = null;
+      for (var k = 0; k < rList.length; k++) {
+        if (rList[k].uid === state.relocatingUid) { rU = rList[k]; break; }
+      }
+      if (rU) {
+        var tsR = (RR.DATA.WORLD && RR.DATA.WORLD.tileSize) || 80;
+        g.save();
+        g.strokeStyle = '#f5d782';
+        g.lineWidth = 2.6;
+        g.beginPath(); g.arc(rU.x, rU.y - 6, 26, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = 'rgba(245, 215, 130, 0.22)';
+        g.fill();
+        g.font = '700 10px "Trebuchet MS", sans-serif';
+        g.textAlign = 'center';
+        g.fillStyle = '#fff2c2';
+        g.fillText('LIFTED · Tap empty tile', rU.x, rU.y - 36);
+        if (state.hoverWorld && state.hoverWorld.active) {
+          var sn = RR.UNITS.snapToTile ? RR.UNITS.snapToTile(state.hoverWorld.x, state.hoverWorld.y) : state.hoverWorld;
+          var ok = RR.UNITS.canRelocateTo ? RR.UNITS.canRelocateTo(state, rU, sn.x, sn.y) : false;
+          g.fillStyle = ok ? 'rgba(217, 184, 112, 0.22)' : 'rgba(184, 75, 62, 0.26)';
+          g.strokeStyle = ok ? '#f0d890' : '#d45a4c';
+          g.lineWidth = 2;
+          g.fillRect(sn.x - tsR * 0.5 + 2, sn.y - tsR * 0.5 + 2, tsR - 4, tsR - 4);
+          g.strokeRect(sn.x - tsR * 0.5 + 2, sn.y - tsR * 0.5 + 2, tsR - 4, tsR - 4);
+        }
+        g.restore();
+      }
+      return;
+    }
     if (!heroDrag.unit) return;
     var u = heroDrag.unit;
     // Mobile 1.5s hold-to-lift charging ring
