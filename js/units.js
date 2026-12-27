@@ -201,8 +201,10 @@
     for (var i = 0; i < enemies.length; i++) {
       var foe = enemies[i];
       if (foe.hp <= 0) continue;
+      //var fDef = RR.STATE.getEntityDef(foe);
+      //if (!fDef || !RR.COMBAT.canTarget(def.targetType, fDef.type)) continue;
       var fDef = RR.STATE.getEntityDef(foe);
-      if (!fDef || !RR.COMBAT.canTarget(def.targetType, fDef.type)) continue;
+      if (!fDef) continue;
       var dist = RR.COMBAT.distance(unit.x, unit.y, foe.x, foe.y);
       var uStats = getStatsAtLevel(unit.key, unit.level);
       if (dist > uStats.range * rMult) continue;
