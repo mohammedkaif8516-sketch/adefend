@@ -1229,12 +1229,14 @@
   function injectHeroSynergiesIntoCodex() {
     var defs = (RR.DATA && RR.DATA.HERO_SYNERGIES) || [];
     if (!defs.length) return;
-    var activeTab = document.querySelector('.codex-tab.active, [data-codex-tab].active');
+    var modal = document.getElementById('codex-modal') || document.querySelector('#modal-codex, .codex-modal, [id*="codex"]');
+    if (!modal || modal.classList.contains('hidden') || modal.style.display === 'none') return;
+    var activeTab = modal.querySelector('.active, [aria-selected="true"], .is-active');
     if (!activeTab || !/synerg/i.test(activeTab.textContent || '')) return;
-    var container = document.getElementById('codex-list') || document.getElementById('codex-body') || document.querySelector('.codex-list, .codex-body');
+    var container = modal.querySelector('#codex-list, #codex-body, #codex-content, .codex-list, .codex-body, .codex-content, .modal-body') || modal;
     if (!container || container.querySelector('.hero-synergies-section')) return;
     var activeIds = {};
-    var stLinks = (RR.STATE && RR.STATE.current && RR.STATE.current.activeSynergies) || [];
+    var stLinks = [];
     for (var k = 0; k < stLinks.length; k++) activeIds[stLinks[k].id] = true;
     var wrap = document.createElement('div');
     wrap.className = 'hero-synergies-section';
