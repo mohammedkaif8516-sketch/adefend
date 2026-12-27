@@ -4416,11 +4416,41 @@
   function ensureHeroDragListeners() {
     if (heroDragListenersBound || typeof document === 'undefined') return;
     heroDragListenersBound = true;
+  //  document.addEventListener('pointerdown', function (e) {
+     // if (!e.target || e.target.tagName !== 'CANVAS') return;
+    //  var st = heroDragStateRef;
+     // if (!st || st.placingUnitKey || st.activeRuneMode) return;
+      //var wp = clientToWorld(e.clientX, e.clientY, e.target, st);
     document.addEventListener('pointerdown', function (e) {
       if (!e.target || e.target.tagName !== 'CANVAS') return;
       var st = heroDragStateRef;
       if (!st || st.placingUnitKey || st.activeRuneMode) return;
       var wp = clientToWorld(e.clientX, e.clientY, e.target, st);
+      if (st.relocatingUid) {
+        var rUnits = st.deployedUnits || [];
+        var rUnit = null;
+        for (var ri = 0; ri < rUnits.length; ri++) {
+          if (rUnits[ri].uid === st.relocatingUid) { rUnit = rUnits[ri]; break; }
+        }
+        if (rUnit && RR.UNITS.relocate) {
+          var snappedTap = RR.UNITS.snapToTile ? RR.UNITS.snapToTile(wp.x, wp.y) : wp;
+          if (Math.abs(snappedTap.x - rUnit.x) < 4 && Math.abs(snappedTap.y - rUnit.y) < 4) {
+            st.relocatingUid = null;
+            st.toast.text = 'Move cancelled.';
+            st.toast.timer = 1.5;
+          } else if (RR.UNITS.relocate(st, rUnit, wp.x, wp.y)) {
+            st.relocatingUid = null;
+          } else {
+            st.floatingTexts.push({ x: snappedTap.x, y: snappedTap.y - 16, text: 'Tile Blocked!', colour: '#d45a4c', life: 1.0, maxLife: 1.0 });
+            if (RR.AUDIO && RR.AUDIO.playUiClick) RR.AUDIO.playUiClick(180);
+          }
+        } else {
+          st.relocatingUid = null;
+        }
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
       var units = st.deployedUnits || [];
       var best = null, bestD = 42;
       for (var i = 0; i < units.length; i++) {
