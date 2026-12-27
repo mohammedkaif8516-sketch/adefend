@@ -46,6 +46,13 @@
         maxHp: RR.DATA.VILLAGE.maxHp,
         hurtFlash: 0
       },
+      /* EPIC6_RELICS_STATE */
+      villageLevels: { oakhaven: 1, sunmeadow: 1, briarford: 1, highwatch: 1 },
+      relics: { phoenix_feather: false, runic_hourglass: false, kings_banner: false },
+      phoenixUsedThisWave: false,
+      barrageCooldown: 0,
+      selectedVillageId: null,
+      villageVolleyTimer: 3.5,
       activeEnemies: [],
       nextEntityId: 1,
       testSpawnCounter: 0,
@@ -193,6 +200,20 @@
       if (parsed.village && typeof parsed.village.hp === 'number') {
         state.village.hp = Math.max(1, Math.min(state.village.maxHp, parsed.village.hp));
       }
+      if (parsed.villageLevels) {
+        var vKeys = ['oakhaven', 'sunmeadow', 'briarford', 'highwatch'];
+        for (var vi = 0; vi < vKeys.length; vi++) {
+          var vk = vKeys[vi];
+          if (typeof parsed.villageLevels[vk] === 'number') {
+            state.villageLevels[vk] = Math.max(1, Math.min(5, parsed.villageLevels[vk]));
+          }
+        }
+      }
+      if (parsed.relics) {
+        state.relics.phoenix_feather = !!parsed.relics.phoenix_feather;
+        state.relics.runic_hourglass = !!parsed.relics.runic_hourglass;
+        state.relics.kings_banner = !!parsed.relics.kings_banner;
+      }
       /* ENEMY_PERSISTENCE */
       if (parsed.wave && typeof parsed.wave.current === 'number') {
         state.wave.current = Math.max(0, Math.min(state.wave.total, parsed.wave.current));
@@ -242,6 +263,8 @@
             hp: typeof stw.hp === 'number' ? stw.hp : tDef.stats.hp,
             maxHp: tDef.stats.hp,
             cooldown: 0,
+            level: Math.max(1, Math.min(5, stw.level || 1)),
+            totalGoldSpent: typeof stw.totalGoldSpent === 'number' ? stw.totalGoldSpent : (tDef.cost.gold || 0),
             priority: stw.priority || 'first',
             recoil: 0,
             curseTimer: 0,
@@ -363,6 +386,8 @@
         waveCycle: state.waveCycle || 1,
         nextEntityId: state.nextEntityId || 1,
         village: { hp: state.village.hp, maxHp: state.village.maxHp },
+        villageLevels: state.villageLevels,
+        relics: state.relics,
         wave: {
           current: state.wave.current,
           kills: state.wave.kills,
@@ -373,7 +398,7 @@
           villageHpAtStart: state.wave.villageHpAtStart
         },
         towers: state.towers.map(function (t) {
-          return { uid: t.uid, padId: t.padId, key: t.key, x: t.x, y: t.y, hp: t.hp, priority: t.priority };
+          return { uid: t.uid, padId: t.padId, key: t.key, x: t.x, y: t.y, hp: t.hp, priority: t.priority, level: t.level || 1, totalGoldSpent: t.totalGoldSpent || 0 };
         }),
         deployedUnits: state.deployedUnits.map(function (u) {
           return {

@@ -119,7 +119,11 @@
       return false;
     }
     var q = quality || 1.0;
-    state.runeCooldowns[type] = cfg.cooldown;
+    /* EPIC1_HIGHWATCH_CD */
+    /* EPIC3_TEMPEST_RUNES */
+    var hwLv = (state.villageLevels && state.villageLevels.highwatch) || 1;
+    var tempestMult = (state.realmEvent && state.realmEvent.id === 'arcane_tempest') ? 0.5 : 1.0;
+    state.runeCooldowns[type] = Number((cfg.cooldown * Math.max(0.6, 1 - (hwLv - 1) * 0.08) * tempestMult).toFixed(2));
 
     if (type === 'circle') {
       // Ward: heal & cleanse allies + create protective ward ring
@@ -150,7 +154,16 @@
       var prevX = x, prevY = y - 60;
       for (var h = 0; h < Math.min(cfg.maxTargets, hits.length); h++) {
         var target = hits[h].foe;
-        target.hp = Math.max(0, target.hp - dmg);
+        /* EPIC4_RUNE_SHATTER */
+        if (target.barrierHp > 0) {
+          target.barrierHp = Math.max(0, target.barrierHp - Math.round(dmg * 2.5));
+          if (target.barrierHp <= 0) {
+            target.slowTimer = Math.max(target.slowTimer || 0, 2.5);
+            state.floatingTexts.push({ x: target.x, y: target.y - 46, text: 'BARRIER SHATTERED!', colour: '#f0d890', life: 1.4, maxLife: 1.4 });
+          }
+        } else {
+          target.hp = Math.max(0, target.hp - dmg);
+        }
         target.hitFlash = 0.22;
         state.impactEffects.push({
           type: 'chain', x: prevX, y: prevY, tx: target.x, ty: target.y - 8, colour: cfg.colour, life: 0.3, maxLife: 0.3
@@ -179,7 +192,15 @@
         var en = state.activeEnemies[f];
         if (en.hp <= 0) continue;
         if (RR.COMBAT.distance(x, y, en.x, en.y) <= fRad) {
-          en.hp = Math.max(0, en.hp - fDmg);
+          if (en.barrierHp > 0) {
+            en.barrierHp = Math.max(0, en.barrierHp - Math.round(fDmg * 2.5));
+            if (en.barrierHp <= 0) {
+              en.slowTimer = Math.max(en.slowTimer || 0, 2.5);
+              state.floatingTexts.push({ x: en.x, y: en.y - 46, text: 'BARRIER SHATTERED!', colour: '#f0d890', life: 1.4, maxLife: 1.4 });
+            }
+          } else {
+            en.hp = Math.max(0, en.hp - fDmg);
+          }
           en.burnTimer = Math.max(en.burnTimer || 0, cfg.burnDuration * q);
           en.hitFlash = 0.24;
         }
@@ -209,6 +230,12 @@
       RR.AUDIO.playUiClick(440);
     }
 
+    /* EPIC6_HOURGLASS_RELIC */
+    if (state.relics && state.relics.runic_hourglass && state.activeRuneZones.length > 0) {
+      var zLast = state.activeRuneZones[state.activeRuneZones.length - 1];
+      zLast.life = Number((zLast.life * 1.35).toFixed(2));
+      zLast.maxLife = Number((zLast.maxLife * 1.35).toFixed(2));
+    }
     state.floatingTexts.push({
       x: x,
       y: y - 24,

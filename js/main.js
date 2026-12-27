@@ -239,7 +239,25 @@
         return;
       }
     }
+    /* EPIC1_VILLAGE_TAP */
+    // 1b. Check the 4 upgradeable villages
+    if (RR.DATA.VILLAGES) {
+      var vIds = Object.keys(RR.DATA.VILLAGES);
+      for (var vi = 0; vi < vIds.length; vi++) {
+        var vil = RR.DATA.VILLAGES[vIds[vi]];
+        if (RR.COMBAT.distance(wp.x, wp.y, vil.x, vil.y) < 72) {
+          state.selectedVillageId = vil.id;
+          state.selectedUid = null;
+          state.selectedPadId = null;
+          state.previewTowerKey = null;
+          RR.AUDIO.playUiClick(450);
+          RR.UI.sync(state);
+          return;
+        }
+      }
+    }
     // 2. Otherwise check towers, active enemies, and showcase units
+    state.selectedVillageId = null;
     state.selectedPadId = null;
     state.previewTowerKey = null;
     var best = null;
@@ -616,6 +634,7 @@
       onResetCamera: resetCamera,
       onSelectEntity: function (uid) {
         state.selectedUid = uid;
+        if (!uid) state.selectedVillageId = null;
         RR.UI.sync(state);
       },
       onFocusEntity: focusEntity,
@@ -682,7 +701,29 @@
         }
       },
       onUpgradeSelectedUnit: function () {
-        if (state.selectedUid && RR.UNITS.upgrade(state, state.selectedUid)) {
+        if (state.selectedVillageId && RR.DATA.VILLAGES && RR.DATA.VILLAGES[state.selectedVillageId]) {
+          var vDef = RR.DATA.VILLAGES[state.selectedVillageId];
+          var curLv = (state.villageLevels && state.villageLevels[vDef.id]) || 1;
+          if (curLv < vDef.maxLevel) {
+            var vCost = { gold: Math.round(vDef.baseCost * Math.pow(1.75, curLv - 1)), nectar: 0, diamonds: 0 };
+            if (RR.ECONOMY.spend(state, vCost)) {
+              state.villageLevels[vDef.id] = curLv + 1;
+              if (vDef.id === 'briarford') {
+                state.village.hp = Math.min(state.village.maxHp, state.village.hp + 4);
+              }
+              state.floatingTexts.push({
+                x: vDef.x, y: vDef.y - 44,
+                text: vDef.name + ' Lv ' + (curLv + 1) + '!',
+                colour: vDef.colour, life: 1.5, maxLife: 1.5
+              });
+              RR.AUDIO.playUpgrade(curLv + 1 >= vDef.maxLevel);
+              RR.STATE.savePreferences(state);
+              RR.UI.sync(state);
+            }
+          }
+          return;
+        }
+        if (state.selectedUid && (RR.UNITS.upgrade(state, state.selectedUid) || RR.COMBAT.upgradeTower(state, state.selectedUid))) {
           RR.STATE.savePreferences(state);
           RR.UI.sync(state);
         }

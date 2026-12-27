@@ -12,7 +12,7 @@
     });
   }
 
-  var GROUND_ROSTER = ['villager', 'druid', 'alchemist', 'archmage', 'elementalist', 'runesmith', 'enchantress', 'seer', 'exorcist', 'hedge_witch', 'sorceress', 'summoner', 'young_dragon'];
+  var GROUND_ROSTER = ['villager', 'druid', 'alchemist', 'archmage', 'elementalist', 'runesmith', 'enchantress', 'seer', 'exorcist', 'hedge_witch', 'sorceress', 'summoner', 'young_dragon', 'paladin', 'chronomancer', 'valkyrie'];
 
   function getDeployableGroundKeys() {
     return GROUND_ROSTER.slice();
@@ -31,7 +31,19 @@
     return typeof caps[unitKey] === 'number' ? caps[unitKey] : 4;
   }
 
+  /* TILE_SNAP_PLACEMENT */
+  function snapToTile(x, y) {
+    var ts = (RR.DATA.WORLD && RR.DATA.WORLD.tileSize) || 80;
+    return {
+      x: Math.floor(x / ts) * ts + ts * 0.5,
+      y: Math.floor(y / ts) * ts + ts * 0.5
+    };
+  }
+
   function canPlaceAt(state, x, y, unitKey) {
+    var snapped = snapToTile(x, y);
+    x = snapped.x;
+    y = snapped.y;
     if (unitKey && getUnitCount(state, unitKey) >= getUnitCap(unitKey)) return false;
     var W = RR.DATA.WORLD.width;
     var H = RR.DATA.WORLD.height;
@@ -53,6 +65,9 @@
   function deploy(state, unitKey, x, y) {
     var def = getDefinition(unitKey);
     if (!def) return null;
+    var snapped = snapToTile(x, y);
+    x = snapped.x;
+    y = snapped.y;
     if (getUnitCount(state, unitKey) >= getUnitCap(unitKey)) {
       state.toast.text = def.name + ' limit reached (' + getUnitCap(unitKey) + ' max)';
       state.toast.timer = 1.8;
@@ -178,9 +193,11 @@
     return false;
   }
 
-  function pickUnitTarget(unit, def, enemies) {
+  /* EPIC1_VILLAGE_UNITS */
+  function pickUnitTarget(unit, def, enemies, rangeMult) {
     var best = null;
     var bestScore = -Infinity;
+    var rMult = rangeMult || 1;
     for (var i = 0; i < enemies.length; i++) {
       var foe = enemies[i];
       if (foe.hp <= 0) continue;
@@ -188,7 +205,7 @@
       if (!fDef || !RR.COMBAT.canTarget(def.targetType, fDef.type)) continue;
       var dist = RR.COMBAT.distance(unit.x, unit.y, foe.x, foe.y);
       var uStats = getStatsAtLevel(unit.key, unit.level);
-      if (dist > uStats.range) continue;
+      if (dist > uStats.range * rMult) continue;
       var score = 0;
       if (unit.priority === 'strongest') {
         score = foe.hp;
@@ -403,6 +420,8 @@
 
   function update(state, dt) {
     /* === ANCHOR: UNITS_UPDATE === */
+    /* EPIC2_SYNERGIES_LOGIC */
+    computeHeroSynergies(state);
     if (state.mode === 'raid') {
       updateRaiders(state, dt);
     }
@@ -413,7 +432,8 @@
       if (!def) continue;
       if (u.hurtFlash > 0) u.hurtFlash = Math.max(0, u.hurtFlash - dt);
       if (u.statueTimer > 0) {
-        u.statueTimer = Math.max(0, u.statueTimer - dt);
+        var sunLv = (state.villageLevels && state.villageLevels.sunmeadow) || 1;
+        u.statueTimer = Math.max(0, u.statueTimer - dt * (1 + (sunLv - 1) * 0.12));
         if (u.statueTimer <= 0) {
           u.statueTimer = 0;
           u.hp = u.maxHp;
@@ -430,7 +450,8 @@
       if (u.regenDelay > 0) {
         u.regenDelay = Math.max(0, u.regenDelay - dt);
       } else if (u.hp > 0 && u.hp < u.maxHp) {
-        var regenRate = Math.max(3, u.maxHp * 0.025);
+        var sunRegenLv = (state.villageLevels && state.villageLevels.sunmeadow) || 1;
+        var regenRate = Math.max(3, u.maxHp * 0.025) * (1 + (sunRegenLv - 1) * 0.25);
         u.hp = Math.min(u.maxHp, u.hp + regenRate * dt);
       }
       if (u.curseTimer > 0) u.curseTimer = Math.max(0, u.curseTimer - dt);
@@ -440,21 +461,22 @@
         continue;
       }
       /* HERO_SPECIAL_COOLDOWNS */
-      if (u.specialCooldown > 0) u.specialCooldown = Math.max(0, u.specialCooldown - dt);
+      if (u.specialCooldown > 0) u.specialCooldown = Math.max(0, u.specialCooldown - dt * (u.synCdMult || 1));
       if (u.cooldown > 0) u.cooldown -= dt * (u.curseTimer > 0 ? 0.55 : 1);
       if (u.attackFlash > 0) u.attackFlash = Math.max(0, u.attackFlash - dt * 4);
       if (u.key === 'villager' && u.roleMode === 'worker') continue;
       if (u.cooldown <= 0 && state.activeEnemies.length > 0) {
-        var target = pickUnitTarget(u, def, state.activeEnemies);
+        var hwLv = (state.villageLevels && state.villageLevels.highwatch) || 1;
+        var target = pickUnitTarget(u, def, state.activeEnemies, (1 + (hwLv - 1) * 0.06) * (u.synRangeMult || 1));
         if (target) {
           var lv = u.level || 1;
           var st = getStatsAtLevel(u.key, lv);
           u.shotCount = (u.shotCount || 0) + 1;
           var isUlt = lv >= 8 && u.shotCount % 4 === 0;
           u.facing = target.x < u.x ? -1 : 1;
-          u.cooldown = 1 / st.attackSpeed;
+          u.cooldown = 1 / (st.attackSpeed * (u.synSpdMult || 1));
           u.attackFlash = 1;
-          var baseSplash = u.key === 'alchemist' ? (lv >= 3 ? 70 : 54) : (u.key === 'young_dragon' ? (lv >= 3 ? 86 : 68) : 0);
+          var baseSplash = u.key === 'alchemist' ? (lv >= 3 ? 70 : 54) : (u.key === 'young_dragon' ? (lv >= 3 ? 86 : 68) : (u.key === 'paladin' ? (lv >= 3 ? 68 : 50) : (u.key === 'chronomancer' && lv >= 5 ? 44 : 0)));
           if (u.key === 'archmage' && lv >= 3) baseSplash = Math.max(baseSplash, 32);
           if (u.key === 'elementalist' && lv >= 3) baseSplash = Math.max(baseSplash, 46);
           if (isUlt) baseSplash = Math.max(baseSplash + 24, 64);
@@ -466,12 +488,14 @@
             hedge_witch: 3.5,
             druid: 3.0,
             exorcist: 3.0,
-            elementalist: 2.5
+            elementalist: 2.5,
+            chronomancer: 3.2,
+            paladin: 3.5
           };
           if (specialReady && specialCds[u.key]) {
             u.specialCooldown = specialCds[u.key];
           }
-          var chainCnt = u.key === 'sorceress' ? (lv >= 8 ? 5 : (lv >= 5 ? 4 : (lv >= 3 ? 3 : 2))) : 0;
+          var chainCnt = (u.key === 'sorceress' ? (lv >= 8 ? 5 : (lv >= 5 ? 4 : (lv >= 3 ? 3 : 2))) : 0) + (u.synChainBonus || 0);
           var proj = {
             x: u.x,
             y: u.y - 14,
@@ -479,13 +503,13 @@
             tx: target.x,
             ty: target.y,
             speed: u.key === 'villager' ? 300 : (u.key === 'sorceress' ? 270 : 230),
-            damage: Math.round((isUlt ? st.damage * 1.65 : st.damage) * (u.weakenTimer > 0 ? 0.7 : 1)),
+            damage: Math.round((isUlt ? st.damage * 1.65 : st.damage) * (u.synDmgMult || 1) * (u.weakenTimer > 0 ? 0.7 : 1)),
             splash: baseSplash,
             splashAll: u.key === 'young_dragon' || isUlt,
             chainCount: chainCnt,
-            pierceArmour: u.key === 'archmage' || u.key === 'elementalist' || u.key === 'sorceress' || u.key === 'hedge_witch' || u.key === 'young_dragon' || u.key === 'enchantress' || u.key === 'seer' || u.key === 'exorcist' || u.key === 'summoner' || (u.key === 'villager' && lv >= 3),
-            slow: (u.key === 'druid' && specialReady) ? (lv >= 3 ? 3.2 : 2.2) : (u.key === 'archmage' && lv >= 5 ? 1.0 : 0),
-            armourShred: (u.key === 'alchemist' && specialReady) ? (lv >= 5 ? 9 : 5) : (u.key === 'young_dragon' && lv >= 5 ? 5 : 0),
+            pierceArmour: u.key === 'archmage' || u.key === 'elementalist' || u.key === 'sorceress' || u.key === 'hedge_witch' || u.key === 'young_dragon' || u.key === 'enchantress' || u.key === 'seer' || u.key === 'exorcist' || u.key === 'summoner' || u.key === 'chronomancer' || u.key === 'valkyrie' || (u.key === 'villager' && lv >= 3),
+            slow: (u.key === 'chronomancer' && specialReady) ? (lv >= 3 ? 4.2 : 3.2) : ((u.key === 'druid' && specialReady) ? (lv >= 3 ? 3.2 : 2.2) : (u.key === 'archmage' && lv >= 5 ? 1.0 : 0)),
+            armourShred: (u.key === 'alchemist' && specialReady) ? (lv >= 5 ? 9 : 5) : (u.key === 'valkyrie' ? (lv >= 3 ? 8 : 5) : (u.key === 'young_dragon' && lv >= 5 ? 5 : 0)),
             charm: (u.key === 'enchantress' && specialReady) ? (lv >= 3 ? 3.2 : 2.2) : 0,
             mark: (u.key === 'seer' && specialReady) ? (lv >= 3 ? 6.0 : 4.2) : 0,
             antiUndead: u.key === 'exorcist' && specialReady,
@@ -500,7 +524,7 @@
             });
           }
           // Hedge Witch & Lv 5 Druid mend nearby allies (and Lv 5 Hedge Witch cleanses curses)
-          if (specialReady && (u.key === 'hedge_witch' || (u.key === 'druid' && lv >= 5))) {
+          if (specialReady && (u.key === 'hedge_witch' || (u.key === 'druid' && lv >= 5) || (u.key === 'paladin' && lv >= 5))) {
             var healAmt = u.key === 'hedge_witch' ? (lv >= 3 ? 30 : 18) : 14;
             var allies = state.deployedUnits.concat(state.towers);
             for (var h = 0; h < allies.length; h++) {
@@ -654,10 +678,58 @@
     state.spiritWolves = activeWolves;
   }
 
+  function computeHeroSynergies(state) {
+    var defs = (RR.DATA && RR.DATA.HERO_SYNERGIES) || [];
+    var units = state.deployedUnits || [];
+    for (var i = 0; i < units.length; i++) {
+      units[i].synDmgMult = 1;
+      units[i].synSpdMult = 1;
+      units[i].synRangeMult = 1;
+      units[i].synCdMult = 1;
+      units[i].synChainBonus = 0;
+      units[i].synColours = [];
+      units[i].synNames = [];
+    }
+    var links = [];
+    var maxDist = 148;
+    for (var a = 0; a < units.length; a++) {
+      var ua = units[a];
+      if (ua.statueTimer > 0) continue;
+      for (var b = a + 1; b < units.length; b++) {
+        var ub = units[b];
+        if (ub.statueTimer > 0) continue;
+        if (RR.COMBAT.distance(ua.x, ua.y, ub.x, ub.y) > maxDist) continue;
+        for (var s = 0; s < defs.length; s++) {
+          var syn = defs[s];
+          var match = (ua.key === syn.pair[0] && ub.key === syn.pair[1]) ||
+            (ua.key === syn.pair[1] && ub.key === syn.pair[0]);
+          if (!match) continue;
+          links.push({ id: syn.id, name: syn.name, colour: syn.colour, ax: ua.x, ay: ua.y, bx: ub.x, by: ub.y });
+          var pairUnits = [ua, ub];
+          for (var p = 0; p < 2; p++) {
+            var pu = pairUnits[p];
+            if (pu.synNames.indexOf(syn.name) === -1) {
+              pu.synNames.push(syn.name);
+              pu.synColours.push(syn.colour);
+              pu.synDmgMult = Math.min(1.8, pu.synDmgMult * (syn.dmgMult || 1));
+              pu.synSpdMult = Math.min(1.6, pu.synSpdMult * (syn.spdMult || 1));
+              pu.synRangeMult = Math.min(1.35, pu.synRangeMult * (syn.rangeMult || 1));
+              pu.synCdMult = Math.min(1.6, pu.synCdMult * (syn.cdMult || 1));
+              pu.synChainBonus += (syn.chainBonus || 0);
+              if (syn.cleanse && pu.curseTimer > 0) pu.curseTimer = 0;
+            }
+          }
+        }
+      }
+    }
+    state.activeSynergies = links;
+  }
+
   RR.UNITS = {
     getDefinition: getDefinition,
     listAll: listAll,
     getDeployableGroundKeys: getDeployableGroundKeys,
+    snapToTile: snapToTile,
     canPlaceAt: canPlaceAt,
     getStatsAtLevel: getStatsAtLevel,
     getUpgradeCost: getUpgradeCost,

@@ -31,11 +31,13 @@
 
   /* === ANCHOR: DATA_WORLD === */
   var WORLD = {
-    width: 1600,
-    height: 960,
-    minZoom: 0.55,
+    /* EPIC_REALM_OVERHAUL */
+    width: 2800,
+    height: 1800,
+    tileSize: 80,
+    minZoom: 0.35,
     maxZoom: 1.85,
-    defaultZoom: 0.92,
+    defaultZoom: 0.62,
     saveKey: 'runes_and_ramparts_save_v1',
     saveVersion: 1,
     lighting: {
@@ -216,6 +218,40 @@
       unlockTier: 'basic',
       cost: { gold: 50, nectar: 0, diamonds: 0 },
       stats: { hp: 145, damage: 12, range: 70, attackSpeed: 1.1, armour: 4 }
+    },
+    /* ROSTER_POLISH_EXPANSION */
+    paladin: {
+      id: 'paladin',
+      name: 'Paladin',
+      type: 'ground',
+      targetType: 'ground',
+      role: 'Radiant young knight whose sun-blade unleashes golden shockwaves and mends nearby allies.',
+      rangeColour: '#e6c365',
+      unlockTier: 'specialist',
+      cost: { gold: 135, nectar: 15, diamonds: 0 },
+      stats: { hp: 310, damage: 26, range: 130, attackSpeed: 0.95, armour: 14 }
+    },
+    chronomancer: {
+      id: 'chronomancer',
+      name: 'Chronomancer',
+      type: 'ground',
+      targetType: 'both',
+      role: 'Silver-haired time-mage warping enemy speed with armour-piercing temporal orbs.',
+      rangeColour: '#63b8c9',
+      unlockTier: 'elite',
+      cost: { gold: 145, nectar: 22, diamonds: 3 },
+      stats: { hp: 185, damage: 25, range: 195, attackSpeed: 0.9, armour: 4 }
+    },
+    valkyrie: {
+      id: 'valkyrie',
+      name: 'Valkyrie',
+      type: 'flying',
+      targetType: 'both',
+      role: 'Winged sky-lancer hurling radiant javelins that pierce and shred heavy armour.',
+      rangeColour: '#7db5e8',
+      unlockTier: 'elite',
+      cost: { gold: 165, nectar: 24, diamonds: 5 },
+      stats: { hp: 250, damage: 36, range: 200, attackSpeed: 1.05, armour: 8 }
     }
   };
 
@@ -455,17 +491,67 @@
         { x: 318, y: 485 }
       ]
     },
+    mid: {
+      id: 'mid',
+      name: 'Sunmeadow Causeway',
+      waypoints: [
+        { x: 2520, y: 920 },
+        { x: 2040, y: 900 },
+        { x: 1560, y: 940 },
+        { x: 1120, y: 910 },
+        { x: 760, y: 920 },
+        { x: 420, y: 920 },
+        { x: 318, y: 920 }
+      ]
+    },
+    south: {
+      id: 'south',
+      name: 'Briarford Road',
+      waypoints: [
+        { x: 2520, y: 1360 },
+        { x: 2040, y: 1390 },
+        { x: 1540, y: 1330 },
+        { x: 1100, y: 1370 },
+        { x: 760, y: 1360 },
+        { x: 420, y: 1360 },
+        { x: 318, y: 1360 }
+      ]
+    },
+    spire_lane: {
+      id: 'spire_lane',
+      name: 'Highwatch Pass',
+      waypoints: [
+        { x: 2380, y: 1620 },
+        { x: 1960, y: 1480 },
+        { x: 1640, y: 1120 },
+        { x: 1420, y: 680 },
+        { x: 1240, y: 340 },
+        { x: 1120, y: 205 }
+      ]
+    },
     air: {
       id: 'air',
       name: 'Highland Skyway',
       isAir: true,
       waypoints: [
-        { x: 1410, y: 390 },
-        { x: 1160, y: 310 },
-        { x: 880, y: 270 },
-        { x: 640, y: 330 },
-        { x: 440, y: 430 },
+        { x: 2540, y: 420 },
+        { x: 1960, y: 340 },
+        { x: 1380, y: 300 },
+        { x: 880, y: 290 },
+        { x: 480, y: 420 },
         { x: 318, y: 485 }
+      ]
+    },
+    air_south: {
+      id: 'air_south',
+      name: 'Southern Skyway',
+      isAir: true,
+      waypoints: [
+        { x: 2540, y: 1280 },
+        { x: 1920, y: 1160 },
+        { x: 1340, y: 1120 },
+        { x: 820, y: 1220 },
+        { x: 318, y: 1360 }
       ]
     }
   };
@@ -512,7 +598,23 @@
     { id: 'pad_5', x: 870, y: 555 },
     { id: 'pad_6', x: 1030, y: 565 },
     { id: 'pad_7', x: 755, y: 282 },
-    { id: 'pad_8', x: 965, y: 318 }
+    { id: 'pad_8', x: 965, y: 318 },
+    { id: 'pad_9', x: 1220, y: 410 },
+    { id: 'pad_10', x: 1520, y: 540 },
+    { id: 'pad_11', x: 1860, y: 420 },
+    { id: 'pad_12', x: 2180, y: 545 },
+    { id: 'pad_13', x: 560, y: 845 },
+    { id: 'pad_14', x: 960, y: 985 },
+    { id: 'pad_15', x: 1360, y: 845 },
+    { id: 'pad_16', x: 1780, y: 990 },
+    { id: 'pad_17', x: 2180, y: 845 },
+    { id: 'pad_18', x: 580, y: 1285 },
+    { id: 'pad_19', x: 980, y: 1435 },
+    { id: 'pad_20', x: 1400, y: 1275 },
+    { id: 'pad_21', x: 1840, y: 1435 },
+    { id: 'pad_22', x: 2200, y: 1285 },
+    { id: 'pad_23', x: 1190, y: 265 },
+    { id: 'pad_24', x: 1620, y: 740 }
   ];
 
   /* === ANCHOR: DATA_WAVES === */
@@ -600,15 +702,15 @@
     { id: 15, name: 'Skyway Cataclysm', clearGold: 360, groups: [{ key: 'elder_dragon', count: 2, path: 'air', interval: 1.9 }, { key: 'cinder_wyvern', count: 5, path: 'air', interval: 1.0 }, { key: 'dread_knight', count: 5, path: 'main', interval: 1.2 }] },
     { id: 16, name: 'Void Sovereign', clearGold: 450, groups: [{ key: 'void_sovereign', count: 1, path: 'main', interval: 1.0 }, { key: 'elder_dragon', count: 1, path: 'air', interval: 2.0 }, { key: 'dread_knight', count: 4, path: 'north', interval: 1.3 }] },
     { id: 17, name: 'Crimson Reavers', clearGold: 480, groups: [{ key: 'blood_reaver', count: 7, path: 'north', interval: 0.72 }, { key: 'bone_juggernaut', count: 4, path: 'main', interval: 1.25 }, { key: 'shadow_drake', count: 4, path: 'air', interval: 1.15 }] },
-    { id: 18, name: 'Blighted March', clearGold: 505, groups: [{ key: 'plague_colossus', count: 5, path: 'main', interval: 1.4 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.65 }, { key: 'soul_reaper', count: 4, path: 'air', interval: 1.1 }] },
+    { id: 18, name: 'Blighted March', clearGold: 505, groups: [{ key: 'flesh_golem', count: 4, path: 'main', interval: 1.5 }, { key: 'hollow_stalker', count: 8, path: 'north', interval: 0.65 }, { key: 'soul_reaper', count: 4, path: 'air', interval: 1.1 }] },
     { id: 19, name: 'Shadow Wings', clearGold: 530, groups: [{ key: 'shadow_drake', count: 7, path: 'air', interval: 0.9 }, { key: 'soul_reaper', count: 5, path: 'air', interval: 1.0 }, { key: 'bone_juggernaut', count: 5, path: 'main', interval: 1.15 }] },
     { id: 20, name: 'Abyssal Behemoth', clearGold: 590, groups: [{ key: 'abyssal_behemoth', count: 1, path: 'main', interval: 1.0 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.65 }, { key: 'plague_colossus', count: 3, path: 'main', interval: 1.5 }] },
-    { id: 21, name: 'Scythe & Bone', clearGold: 620, groups: [{ key: 'soul_reaper', count: 7, path: 'air', interval: 0.85 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 1.05 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.6 }] },
+    { id: 21, name: 'Scythe & Bone', clearGold: 620, groups: [{ key: 'nightmare_fiend', count: 6, path: 'air', interval: 0.9 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 1.05 }, { key: 'hollow_stalker', count: 9, path: 'north', interval: 0.58 }] },
     { id: 22, name: 'Venom Juggernauts', clearGold: 650, groups: [{ key: 'plague_colossus', count: 6, path: 'main', interval: 1.2 }, { key: 'shadow_drake', count: 6, path: 'air', interval: 0.9 }, { key: 'blood_reaver', count: 9, path: 'north', interval: 0.58 }] },
     { id: 23, name: 'Obsidian Skies', clearGold: 685, groups: [{ key: 'shadow_drake', count: 8, path: 'air', interval: 0.8 }, { key: 'soul_reaper', count: 6, path: 'air', interval: 0.88 }, { key: 'plague_colossus', count: 5, path: 'main', interval: 1.25 }] },
     { id: 24, name: 'Dread Seraph', clearGold: 740, groups: [{ key: 'dread_seraph', count: 1, path: 'air', interval: 1.0 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 1.0 }, { key: 'blood_reaver', count: 8, path: 'north', interval: 0.58 }] },
     { id: 25, name: 'Reaper Tide', clearGold: 775, groups: [{ key: 'soul_reaper', count: 9, path: 'air', interval: 0.72 }, { key: 'blood_reaver', count: 12, path: 'north', interval: 0.48 }, { key: 'bone_juggernaut', count: 6, path: 'main', interval: 0.95 }] },
-    { id: 26, name: 'Plague Titans', clearGold: 815, groups: [{ key: 'plague_colossus', count: 8, path: 'main', interval: 1.05 }, { key: 'bone_juggernaut', count: 7, path: 'north', interval: 0.95 }, { key: 'shadow_drake', count: 7, path: 'air', interval: 0.82 }] },
+    { id: 26, name: 'Plague Titans', clearGold: 815, groups: [{ key: 'flesh_golem', count: 6, path: 'main', interval: 1.15 }, { key: 'plague_colossus', count: 6, path: 'north', interval: 1.05 }, { key: 'nightmare_fiend', count: 7, path: 'air', interval: 0.82 }] },
     { id: 27, name: 'Crimson Harvest', clearGold: 860, groups: [{ key: 'blood_reaver', count: 14, path: 'north', interval: 0.45 }, { key: 'soul_reaper', count: 8, path: 'air', interval: 0.72 }, { key: 'plague_colossus', count: 6, path: 'main', interval: 1.05 }] },
     { id: 28, name: 'Twin Behemoths', clearGold: 920, groups: [{ key: 'abyssal_behemoth', count: 2, path: 'main', interval: 2.6 }, { key: 'shadow_drake', count: 8, path: 'air', interval: 0.75 }, { key: 'blood_reaver', count: 10, path: 'north', interval: 0.52 }] },
     { id: 29, name: 'Bone Legion', clearGold: 960, groups: [{ key: 'bone_juggernaut', count: 10, path: 'main', interval: 0.8 }, { key: 'plague_colossus', count: 7, path: 'north', interval: 1.0 }, { key: 'soul_reaper', count: 8, path: 'air', interval: 0.7 }] },
@@ -648,7 +750,10 @@
       runesmith: { 3: 'Deep Sigil (traps shatter frosted foes)', 5: 'Twin Anvil (holds up to 3 active traps)', 8: 'Master Forge Form: Runic Quake every 4th cast' },
       seer: { 3: 'True Sight (+25% damage mark lasts 6s)', 5: 'Foresight Aura (boosts nearby ally range)', 8: 'Oracle Prime Form: Astral Revelation every 4th cast' },
       exorcist: { 3: 'Silver Chime (2.5x anti-undead damage)', 5: 'Hallowed Ground (splash sanctification)', 8: 'High Inquisitor Form: Banishing Bell every 4th cast' },
-      summoner: { 3: 'Alpha Pack (up to 2 Spirit Wolves)', 5: 'Dire Spirits (+40% wolf bite damage)', 8: 'Spirit Lord Form: Pack Howl every 4th cast' }
+      summoner: { 3: 'Alpha Pack (up to 2 Spirit Wolves)', 5: 'Dire Spirits (+40% wolf bite damage)', 8: 'Spirit Lord Form: Pack Howl every 4th cast' },
+      paladin: { 3: 'Sunburst Cleave (+18 splash radius)', 5: 'Aegis Aura (heals nearby allies on strike)', 8: 'Solar Champion Form: Radiant Nova every 4th strike' },
+      chronomancer: { 3: 'Time Dilation (4.2s heavy slow)', 5: 'Chrono Rift (splash 44 on cast)', 8: 'Timeless Sovereign Form: Temporal Surge every 4th cast' },
+      valkyrie: { 3: 'Skybreaker Lance (+5 armour shred)', 5: 'Gale Wings (faster javelin throws)', 8: 'Celestial Seraph Form: Spear Volley every 4th throw' }
     }
   };
 
@@ -661,6 +766,78 @@
     ENEMIES: ENEMIES,
     SHOWCASE_ENTITIES: SHOWCASE_ENTITIES,
     VILLAGE: VILLAGE,
+    /* EPIC6_RELICS_DATA */
+    RELICS: [
+      {
+        id: 'phoenix_feather', name: 'Phoenix Feather', colour: '#e88b4a',
+        cost: { gold: 5000, nectar: 0, diamonds: 15 },
+        desc: 'Once per wave, the first hero who would turn to stone revives immediately at 100% HP in a burst of fire.'
+      },
+      {
+        id: 'runic_hourglass', name: 'Runic Hourglass', colour: '#72bce0',
+        cost: { gold: 6500, nectar: 0, diamonds: 20 },
+        desc: 'Permanently extends the duration of all ground Runes (Ward, Lightning, Fire, Frost Wall) by +35%.'
+      },
+      {
+        id: 'kings_banner', name: 'King\'s Banner', colour: '#ebd07c',
+        cost: { gold: 8000, nectar: 0, diamonds: 25 },
+        desc: 'Unlocks the paid All-Village Barrage (1,500g · 20s CD) raining golden arrows & arcane bolts across every enemy.'
+      }
+    ],
+    /* EPIC3_REALM_EVENTS */
+    REALM_EVENTS: [
+      {
+        id: 'blood_moon', name: 'Blood Moon', colour: '#d94f5a',
+        tint: 'rgba(128, 22, 34, 0.14)',
+        desc: 'Foes +15% faster · 2× Gold & +1◆ on elites'
+      },
+      {
+        id: 'arcane_tempest', name: 'Arcane Tempest', colour: '#72bce0',
+        tint: 'rgba(28, 58, 92, 0.15)',
+        desc: 'All Rune cooldowns halved (50% faster)'
+      },
+      {
+        id: 'eclipse_dusk', name: 'Eclipse Dusk', colour: '#e3a244',
+        tint: 'rgba(46, 26, 56, 0.17)',
+        desc: '+2 Extra Elites · Clear for +180g & Grimoire Page'
+      }
+    ],
+    /* EPIC2_SYNERGIES_DATA */
+    HERO_SYNERGIES: [
+      { id: 'sacred_vanguard', name: 'Sacred Vanguard', pair: ['paladin', 'exorcist'], colour: '#f0d878', dmgMult: 1.22, spdMult: 1.0, rangeMult: 1.0, cdMult: 1.0, chainBonus: 0, cleanse: true, desc: '+22% damage & auto-cleanses curses on both heroes' },
+      { id: 'temporal_arc', name: 'Temporal Arc', pair: ['chronomancer', 'sorceress'], colour: '#6ecce0', dmgMult: 1.0, spdMult: 1.18, rangeMult: 1.0, cdMult: 1.0, chainBonus: 1, desc: '+18% attack speed & +1 extra chain lightning jump' },
+      { id: 'blighted_roots', name: 'Blighted Roots', pair: ['druid', 'alchemist'], colour: '#7ec456', dmgMult: 1.20, spdMult: 1.0, rangeMult: 1.0, cdMult: 1.20, chainBonus: 0, desc: '+20% damage & 20% faster special ability recharge' },
+      { id: 'astral_sight', name: 'Astral Sight', pair: ['archmage', 'seer'], colour: '#b8d4f5', dmgMult: 1.22, spdMult: 1.0, rangeMult: 1.15, cdMult: 1.0, chainBonus: 0, desc: '+22% damage & +15% attack range for both casters' },
+      { id: 'skybreakers', name: 'Skybreakers', pair: ['valkyrie', 'young_dragon'], colour: '#e88c4a', dmgMult: 1.20, spdMult: 1.15, rangeMult: 1.0, cdMult: 1.0, chainBonus: 0, desc: '+20% damage & +15% attack speed in the skies' },
+      { id: 'runic_forge', name: 'Runic Forge', pair: ['runesmith', 'elementalist'], colour: '#5ec2c9', dmgMult: 1.20, spdMult: 1.0, rangeMult: 1.0, cdMult: 1.15, chainBonus: 0, desc: '+20% damage & 15% faster elemental/trap recharge' },
+      { id: 'moonlit_coven', name: 'Moonlit Coven', pair: ['hedge_witch', 'enchantress'], colour: '#e394b8', dmgMult: 1.0, spdMult: 1.20, rangeMult: 1.0, cdMult: 1.25, chainBonus: 0, desc: '+20% attack speed & 25% faster special recharge' },
+      { id: 'pack_wardens', name: 'Pack Wardens', pair: ['summoner', 'villager'], colour: '#a98ae0', dmgMult: 1.25, spdMult: 1.20, rangeMult: 1.0, cdMult: 1.0, chainBonus: 0, desc: '+25% damage & +20% attack speed for both' },
+      { id: 'twin_arcana', name: 'Twin Arcana', pair: ['archmage', 'sorceress'], colour: '#d68cd4', dmgMult: 1.18, spdMult: 1.0, rangeMult: 1.0, cdMult: 1.0, chainBonus: 1, desc: '+18% damage & +1 extra chain lightning target' },
+      { id: 'aegis_bastion', name: 'Aegis Bastion', pair: ['paladin', 'runesmith'], colour: '#e6b85c', dmgMult: 1.20, spdMult: 1.0, rangeMult: 1.0, cdMult: 1.0, chainBonus: 0, regenMult: 1.35, desc: '+20% damage & +35% faster out-of-combat HP regen' }
+    ],
+    /* EPIC1_VILLAGES_DATA */
+    VILLAGES: {
+      oakhaven: {
+        id: 'oakhaven', name: 'Oakhaven', role: 'Heartland', x: 310, y: 485, colour: '#d9b259',
+        maxLevel: 5, baseCost: 350,
+        desc: 'Fires golden Rampart Arrow Volleys (Lv 2+) and strengthens the realm heartland.'
+      },
+      sunmeadow: {
+        id: 'sunmeadow', name: 'Sunmeadow', role: 'Sanctuary', x: 310, y: 920, colour: '#78b86a',
+        maxLevel: 5, baseCost: 400,
+        desc: 'Speeds up hero statue recovery (+12%/lv) and boosts out-of-combat HP regen.'
+      },
+      briarford: {
+        id: 'briarford', name: 'Briarford', role: 'Forge & Garrison', x: 310, y: 1360, colour: '#d47c38',
+        maxLevel: 5, baseCost: 450,
+        desc: 'Fortifies all Towers (+10% damage/lv) and repairs +4 Village HP on upgrade.'
+      },
+      highwatch: {
+        id: 'highwatch', name: 'Highwatch', role: 'Observatory', x: 1120, y: 185, colour: '#7ab4d9',
+        maxLevel: 5, baseCost: 450,
+        desc: 'Expands all hero attack range (+6%/lv) and cuts Rune cooldowns (-8%/lv).'
+      }
+    },
     PATHS: PATHS,
     TOWERS: TOWERS,
     BUILD_PADS: BUILD_PADS,
@@ -835,7 +1012,10 @@
       hedge_witch: 3,
       sorceress: 3,
       summoner: 2,
-      young_dragon: 2
+      young_dragon: 2,
+      paladin: 2,
+      chronomancer: 2,
+      valkyrie: 2
     },
     TUTORIAL_STEPS: [
       {
@@ -984,6 +1164,30 @@
       rangeColour: '#d48a3b',
       stats: { hp: 6200, speed: 30, armour: 18, damage: 78, range: 225 },
       rewards: { gold: 450, diamonds: 15 }
+    },
+    hollow_stalker: {
+      id: 'hollow_stalker', name: 'Hollow Stalker', type: 'ground', targetType: 'ground',
+      role: 'Six-eyed masked shadow predator lunging through the lanes with razor claws.',
+      ability: 'Shadow Lunge (blistering speed)', counter: 'Chronomancer & Frost Wall',
+      rangeColour: '#c9384e',
+      stats: { hp: 340, speed: 88, armour: 4, damage: 32, range: 75 },
+      rewards: { gold: 40, diamonds: 0 }
+    },
+    flesh_golem: {
+      id: 'flesh_golem', name: 'Flesh Golem', type: 'ground', targetType: 'ground',
+      role: 'Stitched iron-bolted abomination swinging a rusted cleaver.',
+      ability: 'Stitched Hide (massive HP & heavy hits)', counter: 'Valkyrie & Alchemist',
+      rangeColour: '#7ca84c',
+      stats: { hp: 1150, speed: 30, armour: 15, damage: 48, range: 80 },
+      rewards: { gold: 72, diamonds: 0 }
+    },
+    nightmare_fiend: {
+      id: 'nightmare_fiend', name: 'Nightmare Fiend', type: 'flying', targetType: 'both',
+      role: 'Horned abyssal demon swooping down with a flaming crimson maw.',
+      ability: 'Hellfire Dive (armoured flying terror)', counter: 'Valkyrie, Archmage & Watchtower',
+      rangeColour: '#d94a38',
+      stats: { hp: 680, speed: 64, armour: 9, damage: 44, range: 150 },
+      rewards: { gold: 66, diamonds: 0 }
     }
   });
 })(window.RR = window.RR || {});

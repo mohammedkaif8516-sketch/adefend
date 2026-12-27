@@ -76,6 +76,26 @@
       g.restore();
     }
 
+    /* MAP_TILES_OVERLAY */
+    // 3. Subtle tactical tile grid across the entire realm
+    var ts = RR.DATA.WORLD.tileSize || 80;
+    g.save();
+    for (var tx = 0; tx < W; tx += ts) {
+      for (var ty = 0; ty < H; ty += ts) {
+        if (((tx / ts) + (ty / ts)) % 2 === 0) {
+          g.fillStyle = 'rgba(255, 250, 232, 0.024)';
+          g.fillRect(tx, ty, ts, ts);
+        }
+      }
+    }
+    g.strokeStyle = 'rgba(20, 26, 18, 0.14)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (var gx = ts; gx < W; gx += ts) { g.moveTo(gx, 0); g.lineTo(gx, H); }
+    for (var gy = ts; gy < H; gy += ts) { g.moveTo(0, gy); g.lineTo(W, gy); }
+    g.stroke();
+    g.restore();
+
     // 4. Winding stream & enchanted pond cutting north-to-south
     drawStreamAndPond(g, P);
 
@@ -88,30 +108,12 @@
     // 7. Village ramparts, timber palisade, cottages & enchanted garden (West)
     drawVillageArea(g, P, rand);
 
-    // 8. Warlock monoliths, fractured slate crags & dark gate (East)
-    drawWarlockLairArea(g, P, rand);
-
-    // 9. Populate tree canopy positions (trunks + static canopies baked; subtle sway in High mode)
-    treePositions = [
-      { x: 115, y: 145, r: 44, kind: 'oak' },
-      { x: 215, y: 110, r: 38, kind: 'pine' },
-      { x: 345, y: 135, r: 46, kind: 'oak' },
-      { x: 520, y: 120, r: 40, kind: 'pine' },
-      { x: 645, y: 145, r: 36, kind: 'oak' },
-      { x: 910, y: 140, r: 42, kind: 'pine' },
-      { x: 1055, y: 155, r: 38, kind: 'pine' },
-      { x: 130, y: 805, r: 48, kind: 'oak' },
-      { x: 290, y: 840, r: 42, kind: 'oak' },
-      { x: 475, y: 825, r: 40, kind: 'pine' },
-      { x: 635, y: 850, r: 44, kind: 'oak' },
-      { x: 945, y: 820, r: 42, kind: 'pine' },
-      { x: 1115, y: 845, r: 38, kind: 'pine' }
-    ];
-    for (var tr = 0; tr < treePositions.length; tr++) {
-      drawTree(g, treePositions[tr], P);
-    }
-
-    drawScenicRocksAndBushes(g, P);
+    /* EPIC_REALM_RENDERER */
+    // 8. Four Enemy Lairs & Three Additional Fortified Villages (zero tree/rock clutter)
+    drawEpicExtraRoads(g);
+    drawExtraVillages(g, P);
+    drawExtraEnemyBases(g, P);
+    treePositions = [];
 
     mapCache = c;
   }
@@ -661,12 +663,27 @@
     var deployLift = opts.deploy > 0 ? -Math.sin(opts.deploy * Math.PI) * 14 : 0;
     var deployScale = opts.deploy > 0 ? (1 - opts.deploy * 0.16) : 1;
 
-    // Grounded contact shadow (consistent top-left light -> shadow offset slightly bottom-right)
+    /* ROSTER_POLISH_ART */
+    var isHeroKey = !!(RR.DATA.UNITS && RR.DATA.UNITS[key]);
+    // Grounded contact shadow + subtle noble hero glow / scary enemy menace aura
     if (!isPortrait) {
-      g.fillStyle = isFlying ? 'rgba(15, 18, 22, 0.26)' : 'rgba(16, 18, 15, 0.36)';
+      g.fillStyle = isHeroKey
+        ? (isFlying ? 'rgba(18, 22, 26, 0.24)' : 'rgba(16, 20, 16, 0.34)')
+        : (isFlying ? 'rgba(28, 10, 18, 0.36)' : 'rgba(24, 8, 14, 0.46)');
       g.beginPath();
-      g.ellipse(2.5, isFlying ? 32 : 17.5, isFlying ? 18 : 16.5, isFlying ? 7 : 6.5, 0, 0, Math.PI * 2);
+      g.ellipse(2.5, isFlying ? 32 : 17.5, isFlying ? 19 : 17.5, isFlying ? 7.5 : 7, 0, 0, Math.PI * 2);
       g.fill();
+      if (!isLow) {
+        if (isHeroKey) {
+          g.strokeStyle = 'rgba(245, 224, 166, 0.22)';
+          g.lineWidth = 1.4;
+          g.beginPath(); g.ellipse(0, isFlying ? 31 : 16.5, 16, 6, 0, 0, Math.PI * 2); g.stroke();
+        } else {
+          g.strokeStyle = 'rgba(184, 48, 64, 0.34)';
+          g.lineWidth = 1.8;
+          g.beginPath(); g.ellipse(0, isFlying ? 31 : 16.5, 19, 7.2, 0, 0, Math.PI * 2); g.stroke();
+        }
+      }
     }
 
     /* DEADLY_ENDGAME_ART */
@@ -759,6 +776,18 @@
       drawDreadSeraph(g, phase, opts);
     } else if (key === 'eclipse_overlord') {
       drawEclipseOverlord(g, phase, opts);
+    } else if (key === 'paladin') {
+      drawPaladin(g, phase, opts);
+    } else if (key === 'chronomancer') {
+      drawChronomancer(g, phase, opts);
+    } else if (key === 'valkyrie') {
+      drawValkyrie(g, phase, opts);
+    } else if (key === 'hollow_stalker') {
+      drawHollowStalker(g, phase, opts);
+    } else if (key === 'flesh_golem') {
+      drawFleshGolem(g, phase, opts);
+    } else if (key === 'nightmare_fiend') {
+      drawNightmareFiend(g, phase, opts);
     } else {
       drawArchmage(g, animPhase);
     }
@@ -1479,12 +1508,16 @@
     drawEnchantedGarden(ctx, state);
     drawBuildPadsAndTowers(ctx, state);
     drawSpecialistsExtras(ctx, state);
+    drawBossTelegraphs(ctx, state);
+    drawHeroSynergies(ctx, state);
     drawDeployedUnits(ctx, state);
     drawRaidElements(ctx, state);
     drawPlacementPreview(ctx, state);
     drawVillageStatus(ctx, state);
+    drawVillageUpgradesOverlay(ctx, state);
     drawDeathEffects(ctx, state);
     drawActiveEnemies(ctx, state);
+    drawBossBarriers(ctx, state);
     drawEngagementLinks(ctx, state);
     drawProjectilesAndEffects(ctx, state);
     drawRuneZonesAndStroke(ctx, state);
@@ -1510,6 +1543,9 @@
     vig.addColorStop(1, light.vignette);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, viewW, viewH);
+
+    drawRealmEventOverlay(ctx, viewW, viewH, state);
+    drawTacticalMinimap(ctx, viewW, viewH, state);
 
     ctx.restore();
   }
@@ -1731,8 +1767,9 @@
       var def = RR.DATA.TOWERS[tw.key];
       if (!def) continue;
       var isSel = state.selectedUid === tw.uid;
+      var twSt = RR.COMBAT.getTowerStatsAtLevel ? RR.COMBAT.getTowerStatsAtLevel(tw.key, tw.level || 1) : def.stats;
       if (state.showAllRanges || isSel) {
-        drawRangeCircle(g, tw.x, tw.y, def.stats.range, def.rangeColour, false, isSel);
+        drawRangeCircle(g, tw.x, tw.y, twSt.range, def.rangeColour, false, isSel);
       }
       if (isSel) {
         g.save();
@@ -1744,6 +1781,9 @@
         g.restore();
       }
       drawTowerArt(g, tw, state);
+      if ((tw.level || 1) > 1) {
+        drawUnitLevelBadge(g, { x: tw.x, y: tw.y - 2, level: tw.level >= 5 ? 8 : tw.level });
+      }
       if (tw.curseTimer > 0) {
         g.save();
         g.strokeStyle = '#9e5c8e';
@@ -2407,9 +2447,18 @@
     if (!state.placingUnitKey || !state.hoverWorld.active) return;
     var def = RR.DATA.UNITS[state.placingUnitKey];
     if (!def) return;
-    var hx = state.hoverWorld.x;
-    var hy = state.hoverWorld.y;
+    var snapped = RR.UNITS.snapToTile ? RR.UNITS.snapToTile(state.hoverWorld.x, state.hoverWorld.y) : state.hoverWorld;
+    var hx = snapped.x;
+    var hy = snapped.y;
     var valid = RR.UNITS.canPlaceAt(state, hx, hy, state.placingUnitKey);
+    var ts = RR.DATA.WORLD.tileSize || 80;
+    g.save();
+    g.fillStyle = valid ? 'rgba(217, 184, 112, 0.22)' : 'rgba(184, 75, 62, 0.26)';
+    g.strokeStyle = valid ? '#e8cf8a' : '#d45a4c';
+    g.lineWidth = 2;
+    g.fillRect(hx - ts * 0.5 + 2, hy - ts * 0.5 + 2, ts - 4, ts - 4);
+    g.strokeRect(hx - ts * 0.5 + 2, hy - ts * 0.5 + 2, ts - 4, ts - 4);
+    g.restore();
     drawRangeCircle(g, hx, hy, def.stats.range, valid ? def.rangeColour : '#b84b3e', false, true);
     g.save();
     g.globalAlpha = 0.72;
@@ -3736,6 +3785,601 @@
       }
       drawSmallGlint(g, 0, -34 + bob, 5.2, 0.65, '#ffe2a3');
     }
+    g.restore();
+  }
+
+  function drawEpicExtraRoads(g) {
+    var laneKeys = ['mid', 'south', 'spire_lane'];
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (var i = 0; i < laneKeys.length; i++) {
+      var route = RR.DATA.PATHS[laneKeys[i]];
+      if (!route || !route.waypoints.length) continue;
+      var pts = route.waypoints;
+      var widths = [[56, '#473928'], [48, '#8e7553'], [30, '#a88e68']];
+      for (var w = 0; w < widths.length; w++) {
+        g.strokeStyle = widths[w][1];
+        g.lineWidth = widths[w][0];
+        g.beginPath();
+        g.moveTo(pts[0].x, pts[0].y);
+        for (var k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function drawExtraVillages(g, P) {
+    var extra = [
+      { name: 'SUNMEADOW', x: 310, y: 920 },
+      { name: 'BRIARFORD', x: 310, y: 1360 },
+      { name: 'HIGHWATCH', x: 1120, y: 185 }
+    ];
+    for (var i = 0; i < extra.length; i++) {
+      var v = extra[i];
+      g.save();
+      drawCottage(g, v.x - 52, v.y - 38, 84, 56, P.thatch, P);
+      drawCottage(g, v.x - 58, v.y + 42, 90, 60, P.slateRoof, P);
+      drawStoneTowerBase(g, v.x + 56, v.y - 36, 17, P);
+      drawStoneTowerBase(g, v.x + 56, v.y + 36, 17, P);
+      g.fillStyle = 'rgba(34, 30, 26, 0.84)';
+      g.fillRect(v.x - 42, v.y - 12, 84, 16);
+      g.font = '700 10px "Trebuchet MS", sans-serif';
+      g.fillStyle = '#efe2c6'; g.textAlign = 'center';
+      g.fillText(v.name, v.x, v.y);
+      g.restore();
+    }
+  }
+
+  function drawExtraEnemyBases(g, P) {
+    var bases = [
+      { name: 'OBSIDIAN CITADEL', x: 2560, y: 475, col: '#9e486d' },
+      { name: 'ASHEN RIFT', x: 2560, y: 920, col: '#c95b38' },
+      { name: 'BLIGHT CRYPT', x: 2560, y: 1360, col: '#6da33e' },
+      { name: 'VOID SPIRE', x: 2380, y: 1620, col: '#8a59bd' }
+    ];
+    for (var i = 0; i < bases.length; i++) {
+      var b = bases[i];
+      g.save();
+      g.fillStyle = 'rgba(42, 24, 44, 0.34)';
+      g.beginPath(); g.ellipse(b.x, b.y, 130, 120, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#34303b';
+      g.beginPath(); g.arc(b.x, b.y, 62, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#1a1820'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = b.col; g.lineWidth = 4;
+      g.beginPath(); g.arc(b.x, b.y, 40, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = b.col;
+      g.beginPath(); g.arc(b.x, b.y, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(26, 20, 28, 0.86)';
+      g.fillRect(b.x - 56, b.y - 78, 112, 16);
+      g.font = '700 9.5px "Trebuchet MS", sans-serif';
+      g.fillStyle = '#f0dfb8'; g.textAlign = 'center';
+      g.fillText(b.name, b.x, b.y - 67);
+      g.restore();
+    }
+    void P;
+  }
+
+  function drawPaladin(g, t, opts) {
+    opts = opts || {};
+    var lv = opts.level || 1, atk = opts.attack || 0, isLow = !!opts.low, isPortrait = !!opts.isPortrait;
+    var sway = isPortrait ? 0 : Math.sin(t * 1.5) * 1.4;
+    g.save();
+    g.translate(sway, 0);
+    // Flowing crimson noble cape
+    g.fillStyle = '#8f2d34';
+    g.beginPath(); g.moveTo(-8, -10); g.quadraticCurveTo(-15, 3, -13, 15.5); g.lineTo(-3, 15); g.closePath(); g.fill();
+    // Greaves & ivory-and-gold plate armour
+    g.fillStyle = '#474b54';
+    g.beginPath(); g.ellipse(-4, 16, 3.6, 2.1, 0, 0, Math.PI * 2); g.ellipse(4, 16, 3.6, 2.1, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#dcd8cc'; g.beginPath(); g.roundRect(-10.5, -10, 21, 25, 4); g.fill();
+    g.fillStyle = 'rgba(36, 40, 52, 0.24)'; g.fillRect(1.5, -10, 9, 25);
+    g.strokeStyle = '#d4ab53'; g.lineWidth = 1.6; g.strokeRect(-10.5, -10, 21, 25);
+    // Golden pauldrons & sun emblem
+    g.fillStyle = '#e0b85c';
+    g.beginPath(); g.ellipse(-10.5, -7.5, 4.5, 3.2, -0.25, 0, Math.PI * 2); g.ellipse(10.5, -7.5, 4.5, 3.2, 0.25, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, -2, 3, 0, Math.PI * 2); g.fill();
+    // Youthful face, bright eyes & golden hair with circlet
+    g.fillStyle = '#e8c6a8'; g.beginPath(); g.arc(0, -14.5, 5.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.6, -15.4, 1.4, 1.7); g.fillRect(1.8, -15.4, 1.4, 1.7);
+    g.fillStyle = '#e0b85c'; g.beginPath(); g.arc(0, -16.5, 6.4, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Kite shield & radiant sun-blade
+    g.fillStyle = '#e8e2d5'; g.strokeStyle = '#d4ab53'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-14, -4); g.lineTo(-6, -4); g.lineTo(-6, 5); g.lineTo(-10, 10); g.lineTo(-14, 5); g.closePath(); g.fill(); g.stroke();
+    var sx = 12.5 + atk * 5;
+    g.strokeStyle = '#f5d782'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(10, 6); g.lineTo(sx, -19); g.stroke();
+    if (!isLow && !isPortrait) drawSmallGlint(g, sx, -18, 4.2, 0.45 + atk * 0.5, '#fff6d1');
+    void lv;
+    g.restore();
+  }
+
+  function drawChronomancer(g, t, opts) {
+    opts = opts || {};
+    var lv = opts.level || 1, atk = opts.attack || 0, isLow = !!opts.low, isPortrait = !!opts.isPortrait;
+    var bob = isPortrait ? 0 : Math.sin(t * 2.2) * 1.6;
+    g.save();
+    // Floating golden clockwork halo behind head
+    if (!isLow && !isPortrait) {
+      g.strokeStyle = 'rgba(224, 184, 92, 0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, -14, 11.5, 0, Math.PI * 2); g.stroke();
+    }
+    // Midnight-teal scholar coat with brass trim
+    g.fillStyle = '#244957';
+    g.beginPath(); g.moveTo(-11.5, 15.5); g.quadraticCurveTo(-12, -2, -6.5, -11); g.lineTo(6.5, -11); g.quadraticCurveTo(12, -2, 11.5, 15.5); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(12, 24, 30, 0.34)';
+    g.beginPath(); g.moveTo(1.5, -11); g.lineTo(6.5, -11); g.quadraticCurveTo(12, -2, 11.5, 15.5); g.lineTo(2, 15.5); g.closePath(); g.fill();
+    g.strokeStyle = '#d4ab53'; g.lineWidth = 1.3; g.stroke();
+    // Youthful face & sleek silver hair
+    g.fillStyle = '#e6c2a2'; g.beginPath(); g.arc(0, -14.2, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -15, 1.4, 1.6); g.fillRect(1.7, -15, 1.4, 1.6);
+    g.fillStyle = '#dce4eb'; g.beginPath(); g.arc(0, -16, 6.4, Math.PI * 0.88, Math.PI * 2.12); g.fill();
+    // Glowing hourglass staff
+    var hx = 13 + atk * 4;
+    g.strokeStyle = '#c49a4a'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(10.5, 15); g.lineTo(hx, -14 + bob); g.stroke();
+    g.fillStyle = '#7dd4e6';
+    g.beginPath(); g.moveTo(hx - 4, -20 + bob); g.lineTo(hx + 4, -20 + bob); g.lineTo(hx, -15 + bob); g.lineTo(hx + 4, -10 + bob); g.lineTo(hx - 4, -10 + bob); g.lineTo(hx, -15 + bob); g.closePath(); g.fill();
+    if (!isLow && !isPortrait) drawSmallGlint(g, hx, -15 + bob, 3.8, 0.45 + atk * 0.5, '#d6f8ff');
+    void lv;
+    g.restore();
+  }
+
+  function drawValkyrie(g, t, opts) {
+    opts = opts || {};
+    var lv = opts.level || 1, atk = opts.attack || 0, isLow = !!opts.low, isPortrait = !!opts.isPortrait;
+    var flap = isPortrait ? 0 : Math.sin(t * 4.5) * 7;
+    g.save();
+    // Graceful white-and-gold feathered wings
+    g.fillStyle = '#f0ece1'; g.strokeStyle = '#d4ab53'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-4, -5); g.lineTo(-24, -18 - flap); g.lineTo(-14, 2); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(4, -5); g.lineTo(24, -18 - flap); g.lineTo(14, 2); g.closePath(); g.fill(); g.stroke();
+    // Sky-blue & silver battle-dress
+    g.fillStyle = '#4a7ba8';
+    g.beginPath(); g.moveTo(-10, 14); g.lineTo(-6, -10); g.lineTo(6, -10); g.lineTo(10, 14); g.closePath(); g.fill();
+    g.fillStyle = '#e0dcd0'; g.fillRect(-6, -9, 12, 9);
+    // Youthful face, braided golden hair & winged circlet
+    g.fillStyle = '#e8c6a8'; g.beginPath(); g.arc(0, -14.5, 5.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#241c17'; g.fillRect(-1.5, -15.2, 1.4, 1.6); g.fillRect(1.7, -15.2, 1.4, 1.6);
+    g.fillStyle = '#ebd07c'; g.beginPath(); g.arc(0, -16.2, 6.2, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+    // Radiant golden spear
+    var jx = 14 + atk * 6;
+    g.strokeStyle = '#d4ab53'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(-8, 4); g.lineTo(jx, -14); g.stroke();
+    g.fillStyle = '#fff4c2'; g.beginPath(); g.moveTo(jx + 5, -18); g.lineTo(jx - 1, -15); g.lineTo(jx + 2, -11); g.closePath(); g.fill();
+    if (!isLow && !isPortrait) drawSmallGlint(g, jx + 3, -16, 4, 0.45 + atk * 0.5, '#fff7d6');
+    void lv;
+    g.restore();
+  }
+
+  function drawHollowStalker(g, t, opts) {
+    opts = opts || {};
+    var lunge = Math.sin(t * 7.6) * 3.5;
+    g.save();
+    // Hunched pitch-black jagged shadow body
+    g.fillStyle = '#141117';
+    g.beginPath(); g.moveTo(-13, 15); g.lineTo(-7, -11); g.lineTo(9, -9); g.lineTo(14, 15); g.lineTo(5, 10); g.lineTo(0, 17); g.lineTo(-6, 10); g.closePath(); g.fill();
+    // Cracked white hollow mask with 6 glowing crimson spider-eyes
+    g.fillStyle = '#e6dfd3'; g.beginPath(); g.ellipse(3, -13, 5.8, 7, 0.15, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ff2e4c';
+    g.fillRect(0.5, -16, 1.8, 1.8); g.fillRect(4.5, -16, 1.8, 1.8);
+    g.fillRect(0, -13, 1.6, 1.6); g.fillRect(5, -13, 1.6, 1.6);
+    g.fillRect(1.5, -10.5, 1.5, 1.5); g.fillRect(4, -10.5, 1.5, 1.5);
+    // Long crimson-tipped razor claws
+    g.strokeStyle = '#c9384e'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(8, 0 + lunge); g.lineTo(20, -6 + lunge); g.moveTo(9, 4 + lunge); g.lineTo(21, 1 + lunge); g.stroke();
+    g.restore();
+  }
+
+  function drawFleshGolem(g, t, opts) {
+    opts = opts || {};
+    var stomp = Math.sin(t * 2.2) * 1.8;
+    g.save();
+    // Hulking stitched torso & exposed ribs
+    g.fillStyle = '#59634e';
+    g.beginPath(); g.ellipse(0, 1 + stomp * 0.4, 19, 16, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#24291e'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = '#d9ccb4'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-7, -3 + stomp); g.lineTo(7, -3 + stomp); g.moveTo(-6, 3 + stomp); g.lineTo(6, 3 + stomp); g.stroke();
+    // Iron neck bolts & glowing green eyes
+    g.fillStyle = '#6a755d'; g.beginPath(); g.arc(0, -14 + stomp * 0.5, 7.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#858b94'; g.fillRect(-10, -15 + stomp * 0.5, 3, 2.5); g.fillRect(7, -15 + stomp * 0.5, 3, 2.5);
+    g.fillStyle = '#b5ff5c'; g.fillRect(-3, -15 + stomp * 0.5, 2.5, 2); g.fillRect(1.5, -15 + stomp * 0.5, 2.5, 2);
+    // Massive rusted cleaver arm
+    g.fillStyle = '#6e564c';
+    g.beginPath(); g.moveTo(14, 2); g.lineTo(26, -12 + stomp); g.lineTo(28, 4 + stomp); g.lineTo(15, 11); g.closePath(); g.fill();
+    g.restore();
+  }
+
+  function drawNightmareFiend(g, t, opts) {
+    opts = opts || {};
+    var flap = Math.sin(t * 5.8) * 12;
+    g.save();
+    // Jagged crimson-black bat wings
+    g.fillStyle = '#38161c';
+    g.beginPath(); g.moveTo(-3, -4); g.lineTo(-28, -24 - flap); g.lineTo(-16, 4); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(3, -4); g.lineTo(28, -24 - flap); g.lineTo(16, 4); g.closePath(); g.fill();
+    // Horned demon torso & flaming maw
+    g.fillStyle = '#5c1c24'; g.beginPath(); g.ellipse(0, 1, 11, 12, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#240d11'; g.lineWidth = 1.8; g.stroke();
+    g.strokeStyle = '#1f1a1d'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(-5, -12); g.quadraticCurveTo(-13, -22, -9, -27); g.moveTo(5, -12); g.quadraticCurveTo(13, -22, 9, -27); g.stroke();
+    g.fillStyle = '#ffcf5c'; g.fillRect(-4, -10, 2.6, 2.2); g.fillRect(1.5, -10, 2.6, 2.2);
+    g.fillStyle = '#ff5e3a'; g.beginPath(); g.arc(0, -4, 3.8, 0, Math.PI); g.fill();
+    if (!opts.low) drawSmallGlint(g, 0, -4, 4, 0.55, '#ffbd85');
+    g.restore();
+  }
+
+  /* EPIC1_VILLAGE_VISUALS */
+  function drawVillageUpgradesOverlay(g, state) {
+    if (!RR.DATA.VILLAGES) return;
+    var isHigh = state.graphics === 'high';
+    var t = state.elapsed || 0;
+    var ids = Object.keys(RR.DATA.VILLAGES);
+    for (var i = 0; i < ids.length; i++) {
+      var v = RR.DATA.VILLAGES[ids[i]];
+      var lv = (state.villageLevels && state.villageLevels[v.id]) || 1;
+      var isSel = state.selectedVillageId === v.id;
+      g.save();
+      // Steady aesthetic selection & tier aura
+      if (isSel) {
+        g.strokeStyle = '#f0d890';
+        g.lineWidth = 2.6;
+        g.beginPath(); g.ellipse(v.x, v.y + 8, 72, 46, 0, 0, Math.PI * 2); g.stroke();
+      }
+      if (lv > 1) {
+        g.strokeStyle = v.colour;
+        g.globalAlpha = isHigh ? (0.34 + 0.14 * Math.sin(t * 2.0 + i)) : 0.35;
+        g.lineWidth = 1.8 + lv * 0.25;
+        g.beginPath(); g.ellipse(v.x, v.y + 8, 56 + lv * 3, 34 + lv * 2, 0, 0, Math.PI * 2); g.stroke();
+        if (isHigh) {
+          // Steady orbiting motes matching each village theme
+          var moteCount = Math.min(4, lv);
+          for (var m = 0; m < moteCount; m++) {
+            var ang = t * 0.75 + (m / moteCount) * Math.PI * 2;
+            var mx = v.x + Math.cos(ang) * (58 + lv * 2);
+            var my = v.y + 8 + Math.sin(ang) * (35 + lv * 1.5);
+            g.globalAlpha = 0.78;
+            g.fillStyle = v.colour;
+            g.beginPath(); g.arc(mx, my, 2.8, 0, Math.PI * 2); g.fill();
+          }
+        }
+      }
+      // Crisp tier pill below village
+      g.globalAlpha = 1;
+      g.fillStyle = 'rgba(28, 24, 20, 0.86)';
+      g.strokeStyle = v.colour;
+      g.lineWidth = 1.2;
+      g.fillRect(v.x - 36, v.y + 14, 72, 15);
+      g.strokeRect(v.x - 36, v.y + 14, 72, 15);
+      g.font = '700 9.5px "Trebuchet MS", sans-serif';
+      g.fillStyle = '#f5e8cc'; g.textAlign = 'center';
+      g.fillText(v.role.split(' ')[0] + ' Lv ' + lv, v.x, v.y + 25);
+      g.restore();
+    }
+  }
+
+  /* EPIC2_SYNERGIES_VISUALS */
+  function drawHeroSynergies(g, state) {
+    var links = state.activeSynergies;
+    if (!links || !links.length) return;
+    var isHigh = state.graphics === 'high';
+    var t = state.elapsed || 0;
+    for (var i = 0; i < links.length; i++) {
+      var lk = links[i];
+      var mx = (lk.ax + lk.bx) * 0.5;
+      var my = (lk.ay + lk.by) * 0.5;
+      g.save();
+      // Matching ground synergy rings under both linked heroes
+      g.strokeStyle = lk.colour;
+      g.globalAlpha = isHigh ? (0.48 + 0.16 * Math.sin(t * 2.6 + i)) : 0.45;
+      g.lineWidth = 2;
+      g.beginPath(); g.ellipse(lk.ax, lk.ay + 15, 24, 10, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.ellipse(lk.bx, lk.by + 15, 24, 10, 0, 0, Math.PI * 2); g.stroke();
+      // Outer soft aura tether (High mode) + crisp core braided beam
+      if (isHigh) {
+        g.globalAlpha = 0.24;
+        g.lineWidth = 8;
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(lk.ax, lk.ay + 6); g.lineTo(lk.bx, lk.by + 6); g.stroke();
+      }
+      g.globalAlpha = 0.85;
+      g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(lk.ax, lk.ay + 6); g.lineTo(lk.bx, lk.by + 6); g.stroke();
+      // Steadily travelling luminous energy beads along the tether (High mode)
+      if (isHigh) {
+        for (var b = 0; b < 2; b++) {
+          var frac = ((t * 0.55 + b * 0.5 + i * 0.17) % 1);
+          var bx = lk.ax + (lk.bx - lk.ax) * frac;
+          var by = (lk.ay + 6) + (lk.by - lk.ay) * frac;
+          g.fillStyle = '#fff7de';
+          g.globalAlpha = 0.92;
+          g.beginPath(); g.arc(bx, by, 3, 0, Math.PI * 2); g.fill();
+        }
+      }
+      // Crisp midpoint synergy crest label
+      g.globalAlpha = 0.94;
+      g.font = '700 9.5px "Trebuchet MS", sans-serif';
+      g.textAlign = 'center';
+      var label = '★ ' + lk.name;
+      var tw = g.measureText(label).width + 12;
+      g.fillStyle = 'rgba(26, 22, 18, 0.86)';
+      g.fillRect(mx - tw * 0.5, my - 3, tw, 15);
+      g.strokeStyle = lk.colour;
+      g.lineWidth = 1.2;
+      g.strokeRect(mx - tw * 0.5, my - 3, tw, 15);
+      g.fillStyle = lk.colour;
+      g.fillText(label, mx, my + 8);
+      g.restore();
+    }
+  }
+
+  /* EPIC3_EVENT_VISUALS */
+  function drawRealmEventOverlay(g, viewW, viewH, state) {
+    var ev = state.realmEvent;
+    if (!ev) return;
+    var isHigh = state.graphics === 'high';
+    var t = state.elapsed || 0;
+    g.save();
+    // Atmospheric colour wash
+    g.fillStyle = ev.tint;
+    g.fillRect(0, 0, viewW, viewH);
+    if (isHigh) {
+      if (ev.id === 'arcane_tempest') {
+        // Steady diagonal arcane rain streaks
+        g.strokeStyle = 'rgba(148, 210, 240, 0.24)';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        for (var r = 0; r < 22; r++) {
+          var rx = ((r * 97 + t * 140) % (viewW + 120)) - 60;
+          var ry = ((r * 67 + t * 260) % (viewH + 100)) - 50;
+          g.moveTo(rx, ry); g.lineTo(rx - 14, ry + 26);
+        }
+        g.stroke();
+      } else if (ev.id === 'blood_moon') {
+        // Slowly rising crimson embers
+        for (var em = 0; em < 14; em++) {
+          var ex = ((em * 131 + Math.sin(t + em) * 28) % viewW + viewW) % viewW;
+          var ey = viewH - ((em * 73 + t * 36) % (viewH + 40));
+          g.fillStyle = 'rgba(235, 96, 108, 0.42)';
+          g.beginPath(); g.arc(ex, ey, 2.2, 0, Math.PI * 2); g.fill();
+        }
+      } else if (ev.id === 'eclipse_dusk') {
+        // Steady drifting golden eclipse motes
+        for (var m = 0; m < 14; m++) {
+          var mx = ((m * 149 + t * 22) % viewW);
+          var my = ((m * 83 + Math.sin(t * 0.9 + m) * 24) % viewH + viewH) % viewH;
+          g.fillStyle = 'rgba(240, 184, 88, 0.36)';
+          g.beginPath(); g.arc(mx, my, 2.0, 0, Math.PI * 2); g.fill();
+        }
+      }
+    }
+    // Crisp top-center event banner
+    var txt = '✦ ' + ev.name.toUpperCase() + ' · ' + ev.desc;
+    g.font = '700 11.5px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center';
+    var bw = Math.min(viewW - 24, g.measureText(txt).width + 30);
+    var bx = (viewW - bw) * 0.5;
+    var by = 60;
+    g.fillStyle = 'rgba(24, 20, 18, 0.86)';
+    g.fillRect(bx, by, bw, 24);
+    g.strokeStyle = ev.colour;
+    g.lineWidth = 1.5;
+    g.strokeRect(bx, by, bw, 24);
+    g.fillStyle = '#f5e8cc';
+    g.fillText(txt, viewW * 0.5, by + 16);
+    g.restore();
+  }
+
+  /* EPIC4_BOSS_VISUALS */
+  function drawBossTelegraphs(g, state) {
+    var list = state.bossTelegraphs;
+    if (!list || !list.length) return;
+    var isHigh = state.graphics === 'high';
+    var ts = (RR.DATA.WORLD && RR.DATA.WORLD.tileSize) || 80;
+    for (var i = 0; i < list.length; i++) {
+      var tg = list[i];
+      var prog = Math.max(0, Math.min(1, 1 - tg.timer / tg.maxTimer));
+      var half = ts * 0.46;
+      g.save();
+      // Danger tile frame
+      g.fillStyle = tg.colour;
+      g.globalAlpha = 0.14 + prog * 0.22;
+      g.fillRect(tg.x - half, tg.y - half, half * 2, half * 2);
+      g.globalAlpha = 0.85;
+      g.strokeStyle = tg.colour;
+      g.lineWidth = 2;
+      g.strokeRect(tg.x - half, tg.y - half, half * 2, half * 2);
+      // Steadily expanding inner impact ring
+      g.globalAlpha = isHigh ? 0.78 : 0.6;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.arc(tg.x, tg.y, Math.max(4, tg.radius * prog), 0, Math.PI * 2);
+      g.stroke();
+      // Compact warning tag
+      g.globalAlpha = 0.92;
+      g.font = '700 9.5px "Trebuchet MS", sans-serif';
+      g.textAlign = 'center';
+      g.fillStyle = '#fff2db';
+      g.fillText('⚠ WARD!', tg.x, tg.y - half - 4);
+      g.restore();
+    }
+  }
+
+  function drawBossBarriers(g, state) {
+    var foes = state.activeEnemies;
+    if (!foes || !foes.length) return;
+    var isHigh = state.graphics === 'high';
+    var t = state.elapsed || 0;
+    for (var i = 0; i < foes.length; i++) {
+      var f = foes[i];
+      if (!(f.barrierHp > 0)) continue;
+      var col = f.barrierType === 'fire' ? '#e88b4a' : '#75c6e0';
+      var pct = f.barrierMax > 0 ? Math.max(0, f.barrierHp / f.barrierMax) : 0;
+      g.save();
+      // Arcane dome ring
+      g.strokeStyle = col;
+      g.globalAlpha = isHigh ? (0.65 + 0.15 * Math.sin(t * 3.5)) : 0.7;
+      g.lineWidth = 2.8;
+      g.beginPath(); g.arc(f.x, f.y - 6, 32, 0, Math.PI * 2); g.stroke();
+      if (isHigh) {
+        g.lineWidth = 1.6;
+        g.setLineDash([7, 7]);
+        g.lineDashOffset = -(t * 18) % 14;
+        g.beginPath(); g.arc(f.x, f.y - 6, 37, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([]);
+      }
+      // Shield bar directly above boss HP bar
+      g.globalAlpha = 1;
+      g.fillStyle = 'rgba(20, 22, 28, 0.85)';
+      g.fillRect(f.x - 21, f.y - 45, 42, 5);
+      g.fillStyle = col;
+      g.fillRect(f.x - 20, f.y - 44, Math.max(0, 40 * pct), 3);
+      g.restore();
+    }
+  }
+
+  /* EPIC5_TACTICAL_MINIMAP */
+  var minimapRect = null;
+  var minimapStateRef = null;
+  var minimapDragging = false;
+  var minimapListenersBound = false;
+
+  function panCameraFromMinimap(clientX, clientY, canvas) {
+    if (!minimapRect || !minimapStateRef || !canvas) return false;
+    var bounds = canvas.getBoundingClientRect();
+    var sx = clientX - bounds.left;
+    var sy = clientY - bounds.top;
+    var r = minimapRect;
+    if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) return false;
+    var W = (RR.DATA.WORLD && RR.DATA.WORLD.width) || 2800;
+    var H = (RR.DATA.WORLD && RR.DATA.WORLD.height) || 1800;
+    var wx = ((sx - r.x) / r.w) * W;
+    var wy = ((sy - r.y) / r.h) * H;
+    minimapStateRef.camera.x = Math.max(0, Math.min(W, wx));
+    minimapStateRef.camera.y = Math.max(0, Math.min(H, wy));
+    return true;
+  }
+
+  function ensureMinimapListeners() {
+    if (minimapListenersBound || typeof document === 'undefined') return;
+    minimapListenersBound = true;
+    document.addEventListener('pointerdown', function (e) {
+      if (!e.target || e.target.tagName !== 'CANVAS') return;
+      if (panCameraFromMinimap(e.clientX, e.clientY, e.target)) {
+        minimapDragging = true;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    document.addEventListener('pointermove', function (e) {
+      if (!minimapDragging) return;
+      var cvs = document.querySelector('canvas');
+      if (cvs) {
+        panCameraFromMinimap(e.clientX, e.clientY, cvs);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    window.addEventListener('pointerup', function () {
+      minimapDragging = false;
+    }, true);
+  }
+
+  function drawTacticalMinimap(g, viewW, viewH, state) {
+    ensureMinimapListeners();
+    minimapStateRef = state;
+    var W = (RR.DATA.WORLD && RR.DATA.WORLD.width) || 2800;
+    var H = (RR.DATA.WORLD && RR.DATA.WORLD.height) || 1800;
+    var mw = viewW < 640 ? 128 : 168;
+    var mh = Math.round(mw * (H / W));
+    var mx = viewW - mw - 12;
+    var my = 62;
+    minimapRect = { x: mx, y: my, w: mw, h: mh };
+    var sx = mw / W;
+    var sy = mh / H;
+    var isHigh = state.graphics === 'high';
+    var t = state.elapsed || 0;
+
+    // Check if any enemy is close to breaching a village
+    var breachAlert = false;
+    var foes = state.activeEnemies || [];
+    for (var b = 0; b < foes.length; b++) {
+      if (foes[b].hp > 0 && (foes[b].x < 560 || (foes[b].pathId === 'spire_lane' && foes[b].y < 420))) {
+        breachAlert = true;
+        break;
+      }
+    }
+
+    g.save();
+    // Parchment-and-iron frame
+    g.fillStyle = 'rgba(20, 26, 22, 0.86)';
+    g.fillRect(mx, my, mw, mh);
+    // Subtle road paths
+    var pathKeys = Object.keys((RR.DATA && RR.DATA.PATHS) || {});
+    g.strokeStyle = 'rgba(168, 142, 104, 0.45)';
+    g.lineWidth = 1.6;
+    for (var p = 0; p < pathKeys.length; p++) {
+      var rt = RR.DATA.PATHS[pathKeys[p]];
+      if (!rt || rt.isAir || !rt.waypoints || !rt.waypoints.length) continue;
+      g.beginPath();
+      g.moveTo(mx + rt.waypoints[0].x * sx, my + rt.waypoints[0].y * sy);
+      for (var w = 1; w < rt.waypoints.length; w++) {
+        g.lineTo(mx + rt.waypoints[w].x * sx, my + rt.waypoints[w].y * sy);
+      }
+      g.stroke();
+    }
+    // 4 Villages (gold squares)
+    var vMap = (RR.DATA && RR.DATA.VILLAGES) || {};
+    var vIds = Object.keys(vMap);
+    for (var v = 0; v < vIds.length; v++) {
+      var vil = vMap[vIds[v]];
+      g.fillStyle = vil.colour || '#ebd07c';
+      g.fillRect(mx + vil.x * sx - 3, my + vil.y * sy - 3, 6, 6);
+    }
+    // 4 Enemy Bases (crimson circles)
+    var bases = [[2560, 475], [2560, 920], [2560, 1360], [2380, 1620]];
+    g.fillStyle = '#b84256';
+    for (var eb = 0; eb < bases.length; eb++) {
+      g.beginPath(); g.arc(mx + bases[eb][0] * sx, my + bases[eb][1] * sy, 3.2, 0, Math.PI * 2); g.fill();
+    }
+    // Towers (amber dots) & Deployed Heroes (emerald dots)
+    var tws = state.towers || [];
+    g.fillStyle = '#d9a54a';
+    for (var ti = 0; ti < tws.length; ti++) {
+      g.fillRect(mx + tws[ti].x * sx - 1.5, my + tws[ti].y * sy - 1.5, 3, 3);
+    }
+    var units = state.deployedUnits || [];
+    for (var ui = 0; ui < units.length; ui++) {
+      g.fillStyle = units[ui].statueTimer > 0 ? '#9fa6b2' : '#78c97a';
+      g.beginPath(); g.arc(mx + units[ui].x * sx, my + units[ui].y * sy, 2.2, 0, Math.PI * 2); g.fill();
+    }
+    // Active Enemies (crimson dots; bosses slightly larger & gold-rimmed)
+    for (var ei = 0; ei < foes.length; ei++) {
+      if (foes[ei].hp <= 0) continue;
+      var ex = mx + foes[ei].x * sx;
+      var ey = my + foes[ei].y * sy;
+      g.fillStyle = foes[ei].isBoss ? '#ffcf5c' : '#eb4d55';
+      g.beginPath(); g.arc(ex, ey, foes[ei].isBoss ? 3.4 : 2.1, 0, Math.PI * 2); g.fill();
+    }
+    // Current camera viewport rectangle
+    var cam = state.camera;
+    var vw = (viewW / cam.zoom) * sx;
+    var vh = (viewH / cam.zoom) * sy;
+    var vx = mx + cam.x * sx - vw * 0.5;
+    var vy = my + cam.y * sy - vh * 0.5;
+    g.strokeStyle = '#f5e8cc';
+    g.lineWidth = 1.2;
+    g.strokeRect(Math.max(mx, vx), Math.max(my, vy), Math.min(mw, vw), Math.min(mh, vh));
+    // Outer border (pulses crimson during breach alert)
+    if (breachAlert) {
+      g.strokeStyle = isHigh ? ('rgba(235, 77, 85, ' + (0.55 + 0.4 * Math.sin(t * 6)).toFixed(2) + ')') : '#eb4d55';
+      g.lineWidth = 2.4;
+    } else {
+      g.strokeStyle = '#8c7a5b';
+      g.lineWidth = 1.6;
+    }
+    g.strokeRect(mx, my, mw, mh);
     g.restore();
   }
 

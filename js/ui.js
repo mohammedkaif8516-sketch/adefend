@@ -830,6 +830,37 @@
   }
 
   function syncInspector(state) {
+    /* EPIC1_VILLAGE_INSPECTOR */
+    if (state.selectedVillageId && RR.DATA.VILLAGES && RR.DATA.VILLAGES[state.selectedVillageId]) {
+      var vil = RR.DATA.VILLAGES[state.selectedVillageId];
+      var vLv = (state.villageLevels && state.villageLevels[vil.id]) || 1;
+      els.inspectorCard.classList.remove('hidden');
+      els.inspSwatch.style.background = vil.colour;
+      els.inspSwatch.className = 'range-dot';
+      els.inspName.textContent = vil.name;
+      els.inspMeta.textContent = 'Stronghold · ' + vil.role;
+      els.inspRole.textContent = vil.desc;
+      els.inspAbility.classList.add('hidden');
+      els.inspStats.innerHTML =
+        '<div class="stat-box"><span class="stat-label">Tier</span><span class="stat-val">Lv ' + vLv + '/' + vil.maxLevel + '</span></div>' +
+        '<div class="stat-box"><span class="stat-label">Realm HP</span><span class="stat-val">' + state.village.hp + '/' + state.village.maxHp + '</span></div>';
+      els.inspTowerActions.classList.add('hidden');
+      els.inspVillagerRole.classList.add('hidden');
+      els.inspUpgradeBox.classList.remove('hidden');
+      els.inspLevelBadge.textContent = vLv >= vil.maxLevel ? 'Lv 5 · Grand Stronghold' : 'Lv ' + vLv + ' / 5';
+      els.inspUpgradeMilestone.textContent = vil.desc;
+      if (vLv >= vil.maxLevel) {
+        els.inspUpgradePreview.textContent = 'Maximum Stronghold Blessing Active';
+        els.btnUpgradeUnit.textContent = 'Max Level (Lv 5)';
+        els.btnUpgradeUnit.disabled = true;
+      } else {
+        var vCost = Math.round(vil.baseCost * Math.pow(1.75, vLv - 1));
+        els.inspUpgradePreview.textContent = 'Upgrade to Lv ' + (vLv + 1) + ' to strengthen realm blessing';
+        els.btnUpgradeUnit.textContent = 'Upgrade ' + vil.name + ' (' + vCost + 'g)';
+        els.btnUpgradeUnit.disabled = !RR.ECONOMY.canAfford(state, { gold: vCost });
+      }
+      return;
+    }
     var ent = RR.STATE.getSelectedEntity(state);
     if (!ent) {
       els.inspectorCard.classList.add('hidden');
@@ -859,7 +890,8 @@
       els.inspAbility.classList.add('hidden');
     }
 
-    var st = ent.kind === 'unit' ? RR.UNITS.getStatsAtLevel(ent.key, ent.level || 1) : def.stats;
+    /* TOWER_UPGRADE_UI */
+    var st = ent.kind === 'unit' ? RR.UNITS.getStatsAtLevel(ent.key, ent.level || 1) : (ent.kind === 'tower' ? RR.COMBAT.getTowerStatsAtLevel(ent.key, ent.level || 1) : def.stats);
     var statList = [
       { label: 'HP', val: (ent.kind === 'unit' && ent.statueTimer > 0) ? 'Statued (' + Math.ceil(ent.statueTimer) + 's)' : (ent.isActive ? Math.ceil(ent.hp) + '/' + ent.maxHp : st.hp) },
       { label: 'Damage', val: st.damage },
@@ -883,12 +915,29 @@
       for (var p = 0; p < priBtns.length; p++) {
         priBtns[p].setAttribute('aria-pressed', priBtns[p].dataset.priority === ent.priority ? 'true' : 'false');
       }
-      var baseGold = ent.kind === 'unit' ? (ent.totalGoldSpent || def.cost.gold || 0) : (def.cost.gold || 0);
+      var baseGold = ent.totalGoldSpent || def.cost.gold || 0;
       var refund = Math.round(baseGold * 0.7);
       els.btnSellTower.textContent = (ent.kind === 'unit' ? 'Dismiss' : 'Sell') + ' (+' + refund + 'g)';
     }
     var isUnit = ent.kind === 'unit';
-    els.inspUpgradeBox.classList.toggle('hidden', !isUnit);
+    var canUpgrade = isUnit || ent.kind === 'tower';
+    els.inspUpgradeBox.classList.toggle('hidden', !canUpgrade);
+    if (ent.kind === 'tower') {
+      var tLv = ent.level || 1;
+      els.inspLevelBadge.textContent = tLv >= 5 ? 'Lv 5 · Fortress' : 'Lv ' + tLv + ' / 5';
+      els.inspUpgradeMilestone.textContent = 'Fortifies damage, range & attack speed';
+      if (tLv >= 5) {
+        els.inspUpgradePreview.textContent = 'Max Tower Tier Reached';
+        els.btnUpgradeUnit.textContent = 'Max Level (Lv 5)';
+        els.btnUpgradeUnit.disabled = true;
+      } else {
+        var tNext = RR.COMBAT.getTowerStatsAtLevel(ent.key, tLv + 1);
+        var tCost = RR.COMBAT.getTowerUpgradeCost(ent.key, tLv + 1);
+        els.inspUpgradePreview.textContent = 'DMG ' + st.damage + '→' + tNext.damage + ' · RNG ' + st.range + '→' + tNext.range + ' · SPD ' + st.attackSpeed + '→' + tNext.attackSpeed;
+        els.btnUpgradeUnit.textContent = 'Upgrade Tower to Lv ' + (tLv + 1) + ' (' + tCost.gold + 'g)';
+        els.btnUpgradeUnit.disabled = !RR.ECONOMY.canAfford(state, tCost);
+      }
+    }
     var isVillager = isUnit && ent.key === 'villager';
     els.inspVillagerRole.classList.toggle('hidden', !isVillager);
     if (isVillager) {
@@ -1151,4 +1200,125 @@
     closeContextMenu: closeContextMenu,
     isContextMenuOpen: function () { return ctxState.open; }
   };
+  /* EPIC2_CODEX_SYNERGIES_TAB */
+  function injectHeroSynergiesIntoCodex() {
+    var defs = (RR.DATA && RR.DATA.HERO_SYNERGIES) || [];
+    if (!defs.length) return;
+    var activeTab = document.querySelector('.codex-tab.active, [data-codex-tab].active');
+    if (!activeTab || !/synerg/i.test(activeTab.textContent || '')) return;
+    var container = document.getElementById('codex-list') || document.getElementById('codex-body') || document.querySelector('.codex-list, .codex-body');
+    if (!container || container.querySelector('.hero-synergies-section')) return;
+    var activeIds = {};
+    var stLinks = (RR.STATE && RR.STATE.current && RR.STATE.current.activeSynergies) || [];
+    for (var k = 0; k < stLinks.length; k++) activeIds[stLinks[k].id] = true;
+    var wrap = document.createElement('div');
+    wrap.className = 'hero-synergies-section';
+    wrap.style.marginTop = '10px';
+    var html = '<div style="font-weight:700;color:#ebd07c;margin:6px 0 8px;letter-spacing:0.4px;">Hero Adjacency Synergies (Place on Neighbouring Tiles)</div>';
+    for (var i = 0; i < defs.length; i++) {
+      var s = defs[i];
+      var uA = (RR.DATA.UNITS && RR.DATA.UNITS[s.pair[0]]) ? RR.DATA.UNITS[s.pair[0]].name : s.pair[0];
+      var uB = (RR.DATA.UNITS && RR.DATA.UNITS[s.pair[1]]) ? RR.DATA.UNITS[s.pair[1]].name : s.pair[1];
+      html += '<div style="border:1px solid ' + s.colour + ';border-radius:6px;padding:7px 9px;margin-bottom:7px;background:rgba(28,24,20,0.68);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;color:' + s.colour + ';">' +
+        '<span>★ ' + s.name + '</span>' +
+        '<span style="font-size:11px;color:#efe2c6;">' + uA + ' + ' + uB + (activeIds[s.id] ? ' · ACTIVE' : '') + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#ded4be;margin-top:3px;">' + s.desc + '</div>' +
+        '</div>';
+    }
+    wrap.innerHTML = html;
+    container.appendChild(wrap);
+  }
+  document.addEventListener('click', function () {
+    setTimeout(injectHeroSynergiesIntoCodex, 30);
+  });
+  /* EPIC6_RELICS_UI */
+  var relicUiInit = false;
+  var relicModalOpen = false;
+  var relicBtnEl = null;
+  var barrageBtnEl = null;
+  var relicModalEl = null;
+
+  function ensureRelicUi() {
+    if (relicUiInit || typeof document === 'undefined') return;
+    relicUiInit = true;
+    var bar = document.createElement('div');
+    bar.id = 'relic-hud-bar';
+    bar.style.cssText = 'position:fixed;left:12px;top:112px;z-index:35;display:flex;gap:6px;flex-wrap:wrap;';
+    relicBtnEl = document.createElement('button');
+    relicBtnEl.textContent = '✦ Relics';
+    relicBtnEl.style.cssText = 'padding:6px 10px;border-radius:6px;border:1.5px solid #d4ab53;background:rgba(32,26,20,0.9);color:#f2e2be;font:700 12px "Trebuchet MS",sans-serif;cursor:pointer;';
+    relicBtnEl.addEventListener('click', function () {
+      relicModalOpen = !relicModalOpen;
+      renderRelicModal();
+    });
+    barrageBtnEl = document.createElement('button');
+    barrageBtnEl.style.cssText = 'display:none;padding:6px 10px;border-radius:6px;border:1.5px solid #e88b4a;background:rgba(58,28,22,0.92);color:#ffdf9e;font:700 12px "Trebuchet MS",sans-serif;cursor:pointer;';
+    barrageBtnEl.addEventListener('click', function () {
+      var st = RR.STATE && RR.STATE.current;
+      if (st && RR.COMBAT.triggerVillageBarrage) RR.COMBAT.triggerVillageBarrage(st);
+    });
+    bar.appendChild(relicBtnEl);
+    bar.appendChild(barrageBtnEl);
+    document.body.appendChild(bar);
+
+    relicModalEl = document.createElement('div');
+    relicModalEl.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;width:min(92vw,390px);max-height:80vh;overflow-y:auto;background:#241e18;border:2px solid #c9a252;border-radius:10px;padding:14px;color:#efe2c6;font-family:"Trebuchet MS",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.65);';
+    document.body.appendChild(relicModalEl);
+  }
+
+  function renderRelicModal() {
+    ensureRelicUi();
+    var st = RR.STATE && RR.STATE.current;
+    if (!relicModalEl || !st) return;
+    if (barrageBtnEl) {
+      var hasBanner = st.relics && st.relics.kings_banner;
+      barrageBtnEl.style.display = hasBanner ? 'inline-block' : 'none';
+      if (hasBanner) {
+        var cd = Math.ceil(st.barrageCooldown || 0);
+        barrageBtnEl.textContent = cd > 0 ? ('⚔ Barrage (' + cd + 's)') : '⚔ Barrage (1500g)';
+        barrageBtnEl.disabled = cd > 0 || !RR.ECONOMY.canAfford(st, { gold: 1500 });
+        barrageBtnEl.style.opacity = barrageBtnEl.disabled ? '0.55' : '1';
+      }
+    }
+    relicModalEl.style.display = relicModalOpen ? 'block' : 'none';
+    if (!relicModalOpen) return;
+    var list = (RR.DATA && RR.DATA.RELICS) || [];
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+      '<strong style="font-size:15px;color:#f0d27a;">✦ Grimoire Relic Vault</strong>' +
+      '<button id="btn-close-relics" style="background:#3d3228;color:#efe2c6;border:1px solid #8c7858;border-radius:4px;padding:2px 8px;cursor:pointer;">✕</button>' +
+      '</div>';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      var owned = st.relics && st.relics[r.id];
+      var canBuy = !owned && RR.ECONOMY.canAfford(st, r.cost);
+      html += '<div style="border:1px solid ' + r.colour + ';border-radius:7px;padding:9px;margin-bottom:8px;background:rgba(16,13,10,0.55);">' +
+        '<div style="font-weight:700;color:' + r.colour + ';">' + r.name + (owned ? ' · OWNED' : '') + '</div>' +
+        '<div style="font-size:12px;color:#ded4be;margin:4px 0 7px;">' + r.desc + '</div>' +
+        (owned ? '<span style="font-size:11px;color:#8cd47e;font-weight:700;">Active Permanently</span>' :
+          '<button data-buy-relic="' + r.id + '" ' + (canBuy ? '' : 'disabled') + ' style="padding:5px 10px;border-radius:5px;border:1px solid #d4ab53;background:' + (canBuy ? '#5c431d' : '#332c24') + ';color:#f5e8cc;font-weight:700;cursor:' + (canBuy ? 'pointer' : 'not-allowed') + ';">Forge Relic (' + r.cost.gold + 'g · ' + r.cost.diamonds + '◆)</button>') +
+        '</div>';
+    }
+    relicModalEl.innerHTML = html;
+    var closeBtn = relicModalEl.querySelector('#btn-close-relics');
+    if (closeBtn) closeBtn.addEventListener('click', function () { relicModalOpen = false; renderRelicModal(); });
+    var buyBtns = relicModalEl.querySelectorAll('[data-buy-relic]');
+    for (var b = 0; b < buyBtns.length; b++) {
+      buyBtns[b].addEventListener('click', function () {
+        var rid = this.getAttribute('data-buy-relic');
+        var def = list.filter(function (x) { return x.id === rid; })[0];
+        if (def && !st.relics[rid] && RR.ECONOMY.spend(st, def.cost)) {
+          st.relics[rid] = true;
+          st.toast.text = def.name + ' Forged!';
+          st.toast.timer = 2.6;
+          RR.AUDIO.playUpgrade(true);
+          RR.STATE.savePreferences(st);
+          RR.UI.sync(st);
+          renderRelicModal();
+        }
+      });
+    }
+  }
+  setInterval(renderRelicModal, 600);
 })(window.RR = window.RR || {});

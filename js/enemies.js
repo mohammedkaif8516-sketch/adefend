@@ -13,8 +13,19 @@
   }
 
   function spawn(state, key, pathId) {
+    /* CYCLE1_SINGLE_LANE */
     var def = getDefinition(key);
-    var route = RR.DATA.PATHS[pathId] || RR.DATA.PATHS.main;
+    var isCycleOne = (state.waveCycle || 1) <= 1;
+    var chosenPath = pathId;
+    if (isCycleOne) {
+      chosenPath = (def && def.type === 'flying') ? 'air' : 'main';
+    } else if (pathId === 'air' && Math.random() < 0.45 && RR.DATA.PATHS.air_south) {
+      chosenPath = 'air_south';
+    } else if (pathId === 'main' || pathId === 'north') {
+      var gLanes = ['main', 'north', 'mid', 'south', 'spire_lane'];
+      chosenPath = gLanes[state.nextEntityId % gLanes.length];
+    }
+    var route = RR.DATA.PATHS[chosenPath] || RR.DATA.PATHS[pathId] || RR.DATA.PATHS.main;
     if (!def || !route || !route.waypoints.length) return null;
     var start = route.waypoints[0];
     var uid = 'foe_' + state.nextEntityId++;
@@ -50,6 +61,12 @@
       stoneTimer: 0,
       targetsUnits: Math.random() < 0.6,
       attackCooldown: 0,
+      isBoss: isBoss,
+      barrierUsed: false,
+      barrierHp: 0,
+      barrierMax: 0,
+      barrierType: (key === 'elder_dragon' || key === 'dread_seraph' || key === 'eclipse_overlord') ? 'fire' : 'frost',
+      telegraphCooldown: 7.5,
       isActive: true
     };
     state.activeEnemies.push(foe);
@@ -67,6 +84,8 @@
 
   function update(state, dt) {
     /* === ANCHOR: ENEMIES_UPDATE === */
+    /* EPIC4_BOSS_PHASES */
+    updateBossTelegraphs(state, dt);
     if (state.village.hurtFlash > 0) {
       state.village.hurtFlash = Math.max(0, state.village.hurtFlash - dt);
     }
@@ -100,6 +119,45 @@
           var peer = state.activeEnemies[ch];
           if (peer.uid !== foe.uid && peer.hp > 0 && RR.COMBAT.distance(foe.x, foe.y, peer.x, peer.y) <= 68) {
             peer.hp = Math.max(0, peer.hp - 18 * dt);
+          }
+        }
+      }
+      // Boss Phase 2: Raise Rune Barrier at 50% HP & Telegraph Tile Strikes
+      if (foe.isBoss && foe.hp > 0) {
+        if (!foe.barrierUsed && foe.hp <= foe.maxHp * 0.5) {
+          foe.barrierUsed = true;
+          foe.barrierMax = Math.round(foe.maxHp * 0.25);
+          foe.barrierHp = foe.barrierMax;
+          var shCol = foe.barrierType === 'fire' ? '#e88b4a' : '#75c6e0';
+          state.impactEffects.push({ x: foe.x, y: foe.y - 6, r: 58, colour: shCol, life: 0.42, maxLife: 0.42 });
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 46, text: 'RUNE BARRIER!', colour: shCol, life: 1.5, maxLife: 1.5 });
+          RR.AUDIO.playUiClick(200);
+        }
+        foe.telegraphCooldown = (typeof foe.telegraphCooldown === 'number' ? foe.telegraphCooldown : 7.5) - dt;
+        if (foe.telegraphCooldown <= 0 && state.deployedUnits.length > 0) {
+          foe.telegraphCooldown = 8.2;
+          if (!state.bossTelegraphs) state.bossTelegraphs = [];
+          var liveHeroes = state.deployedUnits.filter(function (u) { return u.hp > 0 && !(u.statueTimer > 0); });
+          liveHeroes.sort(function (a, b) {
+            return RR.COMBAT.distance(foe.x, foe.y, a.x, a.y) - RR.COMBAT.distance(foe.x, foe.y, b.x, b.y);
+          });
+          var pickCount = Math.min(2, liveHeroes.length);
+          var tCol = foe.barrierType === 'fire' ? '#e05846' : '#a85cc9';
+          var cycDmg = 48 + ((state.waveCycle || 1) - 1) * 16;
+          for (var tp = 0; tp < pickCount; tp++) {
+            state.bossTelegraphs.push({
+              x: liveHeroes[tp].x,
+              y: liveHeroes[tp].y,
+              radius: 44,
+              timer: 2.2,
+              maxTimer: 2.2,
+              damage: cycDmg,
+              colour: tCol
+            });
+          }
+          if (pickCount > 0) {
+            state.floatingTexts.push({ x: foe.x, y: foe.y - 44, text: 'Boss Strike Incoming!', colour: tCol, life: 1.2, maxLife: 1.2 });
+            RR.AUDIO.playUiClick(165);
           }
         }
       }
@@ -290,7 +348,8 @@
           foe.engagedUnitUid = null;
         }
       }
-      var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0 || engagingUnit) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed);
+      var evSpeedMult = (state.realmEvent && state.realmEvent.id === 'blood_moon') ? 1.15 : 1.0;
+      var effSpeed = (foe.stoneTimer > 0 || foe.charmTimer > 0 || engagingUnit) ? 0 : (foe.slowTimer > 0 ? foe.speed * 0.55 : foe.speed) * evSpeedMult;
       var step = effSpeed * dt;
       if (Math.abs(dx) > 0.5) {
         foe.facing = dx < 0 ? -1 : 1;
@@ -405,8 +464,21 @@
         });
       }
     }
+    /* EPIC3_EVENTS_WAVE */
+    state.realmEvent = null;
+    var evPool = (RR.DATA && RR.DATA.REALM_EVENTS) || [];
+    if (evPool.length && state.wave.current % 3 === 0) {
+      var evIdx = (Math.floor(state.wave.current / 3) - 1) % evPool.length;
+      state.realmEvent = evPool[evIdx];
+      if (state.realmEvent.id === 'eclipse_dusk') {
+        state.wave.spawnQueue.push({ key: 'dread_knight', path: 'main', interval: 1.1 });
+        state.wave.spawnQueue.push({ key: 'cinder_wyvern', path: 'air', interval: 1.2 });
+      }
+    }
+    state.phoenixUsedThisWave = false;
     state.wave.spawnTimer = 0.2;
-    showToast(state, 'Wave ' + state.wave.current + ': ' + waveDef.name, 2.6);
+    var evTag = state.realmEvent ? (' · ' + state.realmEvent.name + '!') : '';
+    showToast(state, 'Wave ' + state.wave.current + ': ' + waveDef.name + evTag, 3.0);
     RR.AUDIO.playUiClick(460);
     RR.UI.sync(state);
     return true;
@@ -420,6 +492,20 @@
     }
     var noHarm = state.village.hp >= state.wave.villageHpAtStart;
     var noHarmBonus = noHarm ? RR.DATA.ECONOMY.rewards.noHarmBonus : 0;
+    if (state.realmEvent && state.realmEvent.id === 'eclipse_dusk') {
+      clearGold += 180;
+      if (state.grimoireDrops) {
+        var pKeys = Object.keys((RR.DATA.GRIMOIRE && RR.DATA.GRIMOIRE.pages) || {});
+        if (pKeys.length) {
+          state.grimoireDrops.push({
+            uid: 'drop_' + state.nextEntityId++,
+            pageId: pKeys[Math.floor(Math.random() * pKeys.length)],
+            x: 470, y: 485, life: 20
+          });
+        }
+      }
+    }
+    state.realmEvent = null;
     RR.ECONOMY.earn(state, { gold: clearGold + noHarmBonus });
     state.floatingTexts.push({
       x: RR.DATA.VILLAGE.x,
@@ -461,6 +547,7 @@
     state.spiritWolves = [];
     state.activeRuneZones = [];
     state.grimoireDrops = [];
+    state.bossTelegraphs = [];
     state.selectedUid = null;
     var ch = getCurrentChapter(state);
     state.wave.total = ch && ch.waveCount ? ch.waveCount : RR.DATA.WAVES.length;
@@ -471,6 +558,60 @@
     state.wave.kills = 0;
     showToast(state, 'Siege Ready — Place towers & start Wave 1', 2.6);
     RR.UI.sync(state);
+  }
+
+  function updateBossTelegraphs(state, dt) {
+    if (!state.bossTelegraphs || !state.bossTelegraphs.length) return;
+    var active = [];
+    for (var i = 0; i < state.bossTelegraphs.length; i++) {
+      var tg = state.bossTelegraphs[i];
+      tg.timer -= dt;
+      if (tg.timer > 0) {
+        active.push(tg);
+        continue;
+      }
+      // Detonate telegraphed boss strike
+      state.impactEffects.push({ x: tg.x, y: tg.y, r: tg.radius + 14, colour: tg.colour, life: 0.42, maxLife: 0.42 });
+      RR.AUDIO.playUiClick(140);
+      for (var uIdx = 0; uIdx < state.deployedUnits.length; uIdx++) {
+        var u = state.deployedUnits[uIdx];
+        if (u.statueTimer > 0 || u.hp <= 0) continue;
+        if (RR.COMBAT.distance(tg.x, tg.y, u.x, u.y) > tg.radius) continue;
+        // Check if protected by an active Ward Rune
+        var warded = false;
+        var zones = state.activeRuneZones || [];
+        for (var z = 0; z < zones.length; z++) {
+          if (zones[z].type === 'ward' && RR.COMBAT.distance(zones[z].x, zones[z].y, u.x, u.y) <= zones[z].radius) {
+            warded = true;
+            break;
+          }
+        }
+        if (warded) {
+          state.floatingTexts.push({ x: u.x, y: u.y - 30, text: 'WARDED!', colour: '#ebd07c', life: 1.1, maxLife: 1.1 });
+        } else {
+          u.hp = Math.max(0, u.hp - tg.damage);
+          u.hurtFlash = 0.35;
+          u.regenDelay = 3.0;
+          state.floatingTexts.push({ x: u.x, y: u.y - 28, text: '-' + tg.damage, colour: tg.colour, life: 0.9, maxLife: 0.9 });
+          if (u.hp <= 0) {
+            if (state.relics && state.relics.phoenix_feather && !state.phoenixUsedThisWave) {
+              state.phoenixUsedThisWave = true;
+              u.hp = u.maxHp;
+              state.impactEffects.push({ x: u.x, y: u.y - 6, r: 58, colour: '#e88b4a', life: 0.45, maxLife: 0.45 });
+              state.floatingTexts.push({ x: u.x, y: u.y - 38, text: 'PHOENIX REVIVE!', colour: '#f5c97a', life: 1.5, maxLife: 1.5 });
+              RR.AUDIO.playUpgrade(true);
+              continue;
+            }
+            var sDur = 30 + Math.floor(Math.random() * 31);
+            u.statueTimer = sDur;
+            u.statueMax = sDur;
+            state.floatingTexts.push({ x: u.x, y: u.y - 38, text: 'Statued (' + sDur + 's)!', colour: '#c2c7d0', life: 1.5, maxLife: 1.5 });
+            RR.STATE.savePreferences(state);
+          }
+        }
+      }
+    }
+    state.bossTelegraphs = active;
   }
 
   RR.ENEMIES = {

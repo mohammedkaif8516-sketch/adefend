@@ -45,6 +45,8 @@
       y: pad.y,
       cooldown: 0,
       priority: 'first',
+      level: 1,
+      totalGoldSpent: def.cost.gold || 0,
       recoil: 0,
       isActive: true
     };
@@ -60,8 +62,9 @@
     for (var i = 0; i < state.towers.length; i++) {
       if (state.towers[i].uid === towerUid) {
         var def = RR.DATA.TOWERS[state.towers[i].key];
-        if (def && def.cost) {
-          RR.ECONOMY.earn(state, { gold: Math.round((def.cost.gold || 0) * 0.7) });
+        var spent = state.towers[i].totalGoldSpent || (def && def.cost ? def.cost.gold : 0);
+        if (spent > 0) {
+          RR.ECONOMY.earn(state, { gold: Math.round(spent * 0.7) });
         }
         state.towers.splice(i, 1);
         if (state.selectedUid === towerUid) state.selectedUid = null;
@@ -81,7 +84,8 @@
       var fDef = RR.STATE.getEntityDef(foe);
       if (!fDef || !canTarget(def.targetType, fDef.type)) continue;
       var dist = distance(tower.x, tower.y, foe.x, foe.y);
-      if (dist > def.stats.range) continue;
+      var twSt = getTowerStatsAtLevel(tower.key, tower.level || 1);
+      if (dist > (twSt ? twSt.range : def.stats.range)) continue;
       var score = 0;
       if (tower.priority === 'strongest') {
         score = foe.hp;
@@ -177,12 +181,29 @@
     if (foe.stoneTimer > 0) {
       mitigated = Math.max(1, Math.round(mitigated * 0.25));
     }
-    foe.hp = Math.max(0, foe.hp - mitigated);
+    /* EPIC4_BARRIER_DAMAGE */
+    if (foe.barrierHp > 0) {
+      var isCounter = extra && (extra.element || extra.fromRune);
+      var shDmg = isCounter ? Math.round(mitigated * 2.5) : Math.max(2, Math.round(mitigated * 0.5));
+      foe.barrierHp = Math.max(0, foe.barrierHp - shDmg);
+      if (foe.barrierHp <= 0) {
+        foe.slowTimer = Math.max(foe.slowTimer || 0, 2.5);
+        if (state) {
+          state.impactEffects.push({ x: foe.x, y: foe.y - 6, r: 62, colour: '#f0d890', life: 0.38, maxLife: 0.38 });
+          state.floatingTexts.push({ x: foe.x, y: foe.y - 46, text: 'BARRIER SHATTERED!', colour: '#f0d890', life: 1.4, maxLife: 1.4 });
+        }
+        RR.AUDIO.playUiClick(560);
+      }
+    } else {
+      foe.hp = Math.max(0, foe.hp - mitigated);
+    }
     foe.hitFlash = 0.16;
   }
 
   function update(state, dt) {
     /* === ANCHOR: COMBAT_UPDATE === */
+    /* EPIC6_RELICS_COMBAT */
+    if (state.barrageCooldown > 0) state.barrageCooldown = Math.max(0, state.barrageCooldown - dt);
     // 1. Update towers & fire projectiles
     for (var i = 0; i < state.towers.length; i++) {
       var tw = state.towers[i];
@@ -194,7 +215,11 @@
       if (tw.cooldown <= 0 && state.activeEnemies.length > 0) {
         var target = pickTarget(tw, def, state.activeEnemies);
         if (target) {
-          tw.cooldown = 1 / def.stats.attackSpeed;
+          /* EPIC1_VILLAGE_COMBAT */
+          var twSt = getTowerStatsAtLevel(tw.key, tw.level || 1);
+          var briarLv = (state.villageLevels && state.villageLevels.briarford) || 1;
+          var briarMult = 1 + (briarLv - 1) * 0.10;
+          tw.cooldown = 1 / twSt.attackSpeed;
           tw.recoil = 1;
           state.projectiles.push({
             x: tw.x,
@@ -203,8 +228,8 @@
             tx: target.x,
             ty: target.y,
             speed: def.stats.projectileSpeed,
-            damage: def.stats.damage,
-            splash: def.stats.splash,
+            damage: Math.round(twSt.damage * briarMult),
+            splash: twSt.splash,
             pierceArmour: def.stats.pierceArmour,
             colour: def.rangeColour,
             style: tw.key
@@ -212,6 +237,27 @@
           if (tw.key === 'watchtower') RR.AUDIO.playArrow();
           else RR.AUDIO.playSpell(tw.key);
         }
+      }
+    }
+
+    // 1b. Oakhaven Heartland Rampart Arrow Volley (Lv 2+)
+    var oakLv = (state.villageLevels && state.villageLevels.oakhaven) || 1;
+    if (oakLv >= 2 && state.activeEnemies.length > 0) {
+      state.villageVolleyTimer = (typeof state.villageVolleyTimer === 'number' ? state.villageVolleyTimer : 4.0) - dt;
+      if (state.villageVolleyTimer <= 0) {
+        state.villageVolleyTimer = Math.max(2.2, 5.8 - (oakLv - 1) * 0.8);
+        var volleyTargets = state.activeEnemies.slice().sort(function (a, b) { return a.x - b.x; });
+        var shotCount = Math.min(oakLv, volleyTargets.length);
+        for (var vs = 0; vs < shotCount; vs++) {
+          var vt = volleyTargets[vs];
+          if (!vt || vt.hp <= 0) continue;
+          state.projectiles.push({
+            x: 345, y: 470 + (vs - 1) * 14, targetUid: vt.uid, tx: vt.x, ty: vt.y - 8,
+            speed: 340, damage: 24 + oakLv * 12, splash: 0, pierceArmour: true,
+            colour: '#ebd07c', style: 'watchtower', trail: []
+          });
+        }
+        RR.AUDIO.playArrow();
       }
     }
 
@@ -242,6 +288,13 @@
               x: uTgt.x, y: uTgt.y - 26, text: '-' + pr.damage, colour: pr.colour, life: 0.75, maxLife: 0.75
             });
             if (uTgt.hp <= 0) {
+              if (state.relics && state.relics.phoenix_feather && !state.phoenixUsedThisWave) {
+                state.phoenixUsedThisWave = true;
+                uTgt.hp = uTgt.maxHp;
+                state.impactEffects.push({ x: uTgt.x, y: uTgt.y - 6, r: 58, colour: '#e88b4a', life: 0.45, maxLife: 0.45 });
+                state.floatingTexts.push({ x: uTgt.x, y: uTgt.y - 38, text: 'PHOENIX REVIVE!', colour: '#f5c97a', life: 1.5, maxLife: 1.5 });
+                RR.AUDIO.playUpgrade(true);
+              } else {
               var statueDur = 30 + Math.floor(Math.random() * 31);
               uTgt.statueTimer = statueDur;
               uTgt.statueMax = statueDur;
@@ -252,6 +305,7 @@
               RR.AUDIO.playUiClick(165);
               RR.STATE.savePreferences(state);
               RR.UI.sync(state);
+              }
             }
           }
           state.impactEffects.push({
@@ -361,8 +415,13 @@
       } else {
         var eDef = RR.STATE.getEntityDef(en);
         if (eDef && eDef.rewards) {
+          /* EPIC3_BLOOD_MOON_LOOT */
           var gGain = eDef.rewards.gold || 0;
           var dGain = eDef.rewards.diamonds || 0;
+          if (state.realmEvent && state.realmEvent.id === 'blood_moon') {
+            gGain = gGain * 2;
+            if (eDef.stats && eDef.stats.hp >= 450) dGain += 1;
+          }
           RR.ECONOMY.earn(state, { gold: gGain, diamonds: dGain });
           state.wave.kills++;
           if (state.records) {
@@ -432,11 +491,89 @@
     state.deathEffects = aliveDeaths;
   }
 
+  function getTowerStatsAtLevel(towerKey, level) {
+    var def = RR.DATA.TOWERS[towerKey];
+    if (!def) return null;
+    var lv = Math.max(1, Math.min(5, level || 1));
+    var idx = lv - 1;
+    var dMult = [1.0, 1.35, 1.75, 2.25, 2.9][idx];
+    var sMult = [1.0, 1.1, 1.2, 1.32, 1.45][idx];
+    var rAdd = [0, 18, 36, 56, 80][idx];
+    return {
+      hp: Math.round(def.stats.hp * (1 + idx * 0.25)),
+      damage: Math.round(def.stats.damage * dMult),
+      range: def.stats.range + rAdd,
+      attackSpeed: Number((def.stats.attackSpeed * sMult).toFixed(2)),
+      armour: def.stats.armour + idx * 2,
+      splash: def.stats.splash > 0 ? def.stats.splash + idx * 10 : 0
+    };
+  }
+
+  function getTowerUpgradeCost(towerKey, nextLevel) {
+    var def = RR.DATA.TOWERS[towerKey];
+    if (!def || nextLevel > 5) return null;
+    var mults = { 2: 1.8, 3: 3.4, 4: 5.8, 5: 9.5 };
+    return { gold: Math.round((def.cost.gold || 60) * (mults[nextLevel] || 2)), nectar: 0, diamonds: 0 };
+  }
+
+  function upgradeTower(state, uid) {
+    for (var i = 0; i < state.towers.length; i++) {
+      var tw = state.towers[i];
+      if (tw.uid !== uid) continue;
+      var nextLv = (tw.level || 1) + 1;
+      if (nextLv > 5) return false;
+      var cost = getTowerUpgradeCost(tw.key, nextLv);
+      if (!cost || !RR.ECONOMY.spend(state, cost)) return false;
+      tw.level = nextLv;
+      tw.totalGoldSpent = (tw.totalGoldSpent || (RR.DATA.TOWERS[tw.key].cost.gold || 0)) + cost.gold;
+      state.floatingTexts.push({
+        x: tw.x, y: tw.y - 42,
+        text: nextLv === 5 ? 'MAX TOWER!' : 'Tower Lv ' + nextLv + '!',
+        colour: '#f0d27a', life: 1.3, maxLife: 1.3
+      });
+      RR.AUDIO.playUpgrade(nextLv === 5);
+      return true;
+    }
+    return false;
+  }
+
+  function triggerVillageBarrage(state) {
+    if (!state || !state.relics || !state.relics.kings_banner) return false;
+    if (state.barrageCooldown > 0 || !state.activeEnemies.length) return false;
+    if (!RR.ECONOMY.spend(state, { gold: 1500, nectar: 0, diamonds: 0 })) return false;
+    state.barrageCooldown = 20;
+    var vMap = (RR.DATA && RR.DATA.VILLAGES) || { oakhaven: { x: 310, y: 485 } };
+    var vList = Object.keys(vMap).map(function (k) { return vMap[k]; });
+    var cycBonus = 1 + ((state.waveCycle || 1) - 1) * 0.35;
+    var dmg = Math.round(180 * cycBonus);
+    for (var i = 0; i < state.activeEnemies.length; i++) {
+      var foe = state.activeEnemies[i];
+      if (foe.hp <= 0) continue;
+      var src = vList[i % vList.length];
+      state.projectiles.push({
+        x: src.x, y: src.y - 20, targetUid: foe.uid, tx: foe.x, ty: foe.y - 8,
+        speed: 360, damage: dmg, splash: 42, splashAll: true, pierceArmour: true,
+        fromRune: true, colour: '#f0d27a', style: 'archmage', trail: []
+      });
+    }
+    state.toast.text = 'All-Village Barrage Unleashed!';
+    state.toast.timer = 2.6;
+    RR.AUDIO.playVictory();
+    RR.STATE.savePreferences(state);
+    RR.UI.sync(state);
+    return true;
+  }
+
   RR.COMBAT = {
     distance: distance,
     canTarget: canTarget,
     getPadById: getPadById,
     getTowerOnPad: getTowerOnPad,
+    /* TOWER_UPGRADES_CORE */
+    getTowerStatsAtLevel: getTowerStatsAtLevel,
+    getTowerUpgradeCost: getTowerUpgradeCost,
+    triggerVillageBarrage: triggerVillageBarrage,
+    upgradeTower: upgradeTower,
     buildTower: buildTower,
     sellTower: sellTower,
     update: update
